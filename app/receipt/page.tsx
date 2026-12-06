@@ -1,11 +1,13 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+export const dynamic = 'force-dynamic';
+
+import { useEffect, useState, Suspense } from 'react';
 import { useSearchParams } from 'next/navigation';
 import Link from 'next/link';
-import { supabase } from '../supabase';
+import { supabase } from '../../supabase';
 
-export default function Receipt() {
+function ReceiptContent() {
   const searchParams = useSearchParams();
   const saleId = searchParams.get('id');
   const warranty = searchParams.get('warranty');
@@ -113,7 +115,7 @@ export default function Receipt() {
       </div>
 
       {/* প্রিন্ট বাটন */}
-      <div className="mt-6 flex gap-4">
+      <div className="mt-6 flex gap-4 print:hidden">
         <button onClick={handlePrint} className="bg-blue-600 text-white px-6 py-2 rounded hover:bg-blue-700">
           মেমো প্রিন্ট করুন
         </button>
@@ -126,10 +128,18 @@ export default function Receipt() {
       <style jsx global>{`
         @media print {
           body { background: white; }
-          .mt-6 { display: none; }
+          .print\\:hidden { display: none !important; }
           #memo-section { box-shadow: none; border: 1px solid #ccc; margin: 0; padding: 20px; }
         }
       `}</style>
     </div>
+  );
+}
+
+export default function Receipt() {
+  return (
+    <Suspense fallback={<div className="p-10 text-center">লোড হচ্ছে...</div>}>
+      <ReceiptContent />
+    </Suspense>
   );
 }
