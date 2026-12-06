@@ -10,15 +10,10 @@ export default function Home() {
   const [loading, setLoading] = useState(false);
 
   const startScanner = () => {
-    // এখানে facingMode: "environment" দিলে এটি সরাসরি পেছনের ক্যামেরা ধরবে
     const scanner = new Html5QrcodeScanner(
       "reader",
-      { 
-        fps: 10, 
-        qrbox: { width: 250, height: 250 },
-        facingMode: "environment" 
-      },
-      /* verbose= */ false
+      { fps: 10, qrbox: { width: 250, height: 250 } },
+      false
     );
 
     scanner.render(
@@ -27,8 +22,7 @@ export default function Home() {
         setScanResult(decodedText);
         setLoading(true);
 
-        // ডাটাবেস থেকে স্ক্যান করা সিরিয়াল নম্বরটি খোঁজা
-        const { data, error } = await supabase
+        const { data } = await supabase
           .from('product_serials')
           .select(`
             id, serial_no, status,
@@ -44,9 +38,7 @@ export default function Home() {
         }
         setLoading(false);
       },
-      (error) => {
-        // console.warn(error);
-      }
+      (error) => {}
     );
   };
 

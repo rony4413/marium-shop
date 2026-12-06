@@ -18,7 +18,6 @@ export default function Dashboard() {
 
   const startScanner = () => {
     setShowScanner(true);
-    // TypeScript এরর এড়াতে facingMode সরানো হয়েছে
     const scanner = new Html5QrcodeScanner(
       "reader",
       { fps: 10, qrbox: { width: 250, height: 250 } },
@@ -56,7 +55,6 @@ export default function Dashboard() {
 
       const productId = serialData.product_id;
       const serialId = serialData.id;
-      // TypeScript এরর এড়াতে as any ব্যবহার করা হয়েছে
       const purchasePrice = (serialData.products as any)?.purchase_price || 0;
       
       const totalAmount = Number(sellPrice);
