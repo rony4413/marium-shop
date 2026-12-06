@@ -18,13 +18,12 @@ export default function Dashboard() {
   const [sellPrice, setSellPrice] = useState('');
   const [paidAmount, setPaidAmount] = useState('');
   const [dueDate, setDueDate] = useState('');
-  const [warranty, setWarranty] = useState(''); // নতুন ওয়ারেন্টি স্টেট
+  const [warranty, setWarranty] = useState(''); 
 
-    const checkSerial = async (serial: string) => {
+  const checkSerial = async (serial: string) => {
     if (!serial) return;
     
-    // এখানে select এর ভেতরে ঠিকভাবে রিলেশন দেওয়া হলো
-    const { data, error } = await supabase
+    const { data } = await supabase
       .from('product_serials')
       .select(`
         id, serial_no,
@@ -33,20 +32,11 @@ export default function Dashboard() {
       .eq('serial_no', serial)
       .single();
     
-    if (data && data.products) {
-      const prod = data.products as any;
-      setProductName(prod.name);
-      setSellPrice(prod.sell_price.toString());
-    } else {
-      setProductName('প্রোডাক্ট পাওয়া যায়নি');
-      setSellPrice('');
-    }
-  };
-  
+    const productsData = data?.products as any;
     
-    if (data && data.products) {
-      setProductName((data.products as any).name);
-      setSellPrice((data.products as any).sell_price.toString());
+    if (productsData) {
+      setProductName(productsData.name);
+      setSellPrice(productsData.sell_price.toString());
     } else {
       setProductName('প্রোডাক্ট পাওয়া যায়নি');
       setSellPrice('');
@@ -108,7 +98,6 @@ export default function Dashboard() {
         if (customerData) customerId = customerData.id;
       }
 
-      // সেল টেবিলে ডাটা ঢোকানো
       const { data: saleData, error: saleError } = await supabase
         .from('sales')
         .insert([{
@@ -123,7 +112,6 @@ export default function Dashboard() {
 
       if (saleError) throw saleError;
 
-      // সেল আইটেমে ডাটা ঢোকানো (এখানে ওয়ারেন্টি সেভ করা হবে)
       await supabase.from('sale_items').insert([{
         sale_id: saleData.id,
         product_id: productId,
@@ -133,7 +121,6 @@ export default function Dashboard() {
         unit_cost: purchasePrice
       }]);
 
-      // সিরিয়াল স্ট্যাটাস 'sold' করা এবং স্টক কমানো
       await supabase.from('product_serials').update({ status: 'sold', sale_id: saleData.id }).eq('id', serialId);
       
       const { data: product } = await supabase.from('products').select('stock_qty').eq('id', productId).single();
@@ -142,9 +129,8 @@ export default function Dashboard() {
       }
 
       alert("বিক্রয় সফলভাবে সম্পন্ন হয়েছে!");
-            router.push(`/receipt?id=${saleData.id}&warranty=${warranty}`);
       
-     
+      router.push(`/receipt?id=${saleData.id}&warranty=${warranty}`);
 
     } catch (error: any) {
       alert(error.message);
