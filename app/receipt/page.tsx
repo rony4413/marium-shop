@@ -2,26 +2,20 @@
 
 export const dynamic = 'force-dynamic';
 
-import { useEffect, useState, Suspense } from 'react';
-import { useSearchParams } from 'next/navigation';
+import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { supabase } from '../supabase';
 
-function ReceiptContent() {
-  const searchParams = useSearchParams();
-  const saleId = searchParams.get('id');
-  const warranty = searchParams.get('warranty');
-  
+export default function Receipt() {
   const [saleData, setSaleData] = useState<any>(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    if (saleId) {
-      fetchSaleData();
-    }
-  }, [saleId]);
+    fetchLatestSale();
+  }, []);
 
-  const fetchSaleData = async () => {
+  const fetchLatestSale = async () => {
+    // সবচেয়ে নতুন সেলটি খুঁজে বের করা
     const { data } = await supabase
       .from('sales')
       .select(`
@@ -33,7 +27,8 @@ function ReceiptContent() {
           product_serials ( serial_no )
         )
       `)
-      .eq('id', saleId)
+      .order('created_at', { ascending: false })
+      .limit(1)
       .single();
 
     if (data) setSaleData(data);
@@ -53,7 +48,6 @@ function ReceiptContent() {
   return (
     <div className="min-h-screen bg-gray-100 p-4 flex flex-col items-center">
       
-      {/* মেমো কার্ড */}
       <div className="bg-white p-8 rounded-lg shadow-md w-full max-w-md" id="memo-section">
         <div className="text-center mb-6 border-b pb-4">
           <h1 className="text-2xl font-bold text-gray-800">Marium Computer Shop</h1>
@@ -83,7 +77,6 @@ function ReceiptContent() {
               <td className="py-2">
                 <p className="font-semibold">{item?.products?.name}</p>
                 <p className="text-xs text-gray-500">সিরিয়াল: {item?.product_serials?.serial_no}</p>
-                {warranty && <p className="text-xs text-blue-600">ওয়ারেন্টি: {warranty}</p>}
               </td>
               <td className="py-2 text-right">৳ {saleData.total_amount}</td>
             </tr>
@@ -114,7 +107,6 @@ function ReceiptContent() {
         </div>
       </div>
 
-      {/* প্রিন্ট বাটন */}
       <div className="mt-6 flex gap-4 print:hidden">
         <button onClick={handlePrint} className="bg-blue-600 text-white px-6 py-2 rounded hover:bg-blue-700">
           মেমো প্রিন্ট করুন
@@ -124,7 +116,6 @@ function ReceiptContent() {
         </Link>
       </div>
 
-      {/* প্রিন্ট করার জন্য সিএসএস */}
       <style jsx global>{`
         @media print {
           body { background: white; }
@@ -133,13 +124,5 @@ function ReceiptContent() {
         }
       `}</style>
     </div>
-  );
-}
-
-export default function Receipt() {
-  return (
-    <Suspense fallback={<div className="p-10 text-center">লোড হচ্ছে...</div>}>
-      <ReceiptContent />
-    </Suspense>
   );
 }
