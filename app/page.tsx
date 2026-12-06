@@ -10,9 +10,14 @@ export default function Home() {
   const [loading, setLoading] = useState(false);
 
   const startScanner = () => {
+    // এখানে facingMode: "environment" দিলে এটি সরাসরি পেছনের ক্যামেরা ধরবে
     const scanner = new Html5QrcodeScanner(
       "reader",
-      { fps: 10, qrbox: { width: 250, height: 250 } },
+      { 
+        fps: 10, 
+        qrbox: { width: 250, height: 250 },
+        facingMode: "environment" 
+      },
       /* verbose= */ false
     );
 
