@@ -23,22 +23,31 @@ export default function Dashboard() {
   const checkSerial = async (serial: string) => {
     if (!serial) return;
     
-    const { data } = await supabase
+    // ১. প্রথমে সিরিয়াল টেবিল থেকে product_id বের করা
+    const { data: serialData, error: serialError } = await supabase
       .from('product_serials')
-      .select(`
-        id, serial_no,
-        products ( name, sell_price )
-      `)
+      .select('product_id')
       .eq('serial_no', serial)
       .single();
     
-    const productsData = data?.products as any;
-    
-    if (productsData) {
-      setProductName(productsData.name);
-      setSellPrice(productsData.sell_price.toString());
-    } else {
+    if (serialError || !serialData) {
       setProductName('প্রোডাক্ট পাওয়া যায়নি');
+      setSellPrice('');
+      return;
+    }
+
+    // ২. এবার product_id দিয়ে প্রোডাক্ট টেবিল থেকে নাম ও দাম বের করা
+    const { data: productData, error: productError } = await supabase
+      .from('products')
+      .select('name, sell_price')
+      .eq('id', serialData.product_id)
+      .single();
+
+    if (productData) {
+      setProductName(productData.name);
+      setSellPrice(productData.sell_price.toString());
+    } else {
+      setProductName('প্রোডাক্টের নাম পাওয়া যায়নি');
       setSellPrice('');
     }
   };
