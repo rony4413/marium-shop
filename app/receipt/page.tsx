@@ -5,7 +5,7 @@ export const dynamic = 'force-dynamic';
 import { useEffect, useState, Suspense } from 'react';
 import { useSearchParams } from 'next/navigation';
 import Link from 'next/link';
-import { supabase } from '../../supabase';
+import { supabase } from '../supabase';
 
 function ReceiptContent() {
   const searchParams = useSearchParams();
