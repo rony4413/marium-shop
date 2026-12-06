@@ -22,33 +22,39 @@ export default function Dashboard() {
 
   const checkSerial = async (serial: string) => {
     if (!serial) return;
-    
-    // ১. প্রথমে সিরিয়াল টেবিল থেকে product_id বের করা
-    const { data: serialData, error: serialError } = await supabase
-      .from('product_serials')
-      .select('product_id')
-      .eq('serial_no', serial)
-      .single();
-    
-    if (serialError || !serialData) {
-      setProductName('প্রোডাক্ট পাওয়া যায়নি');
-      setSellPrice('');
-      return;
-    }
+    setProductName('খোঁজা হচ্ছে...');
 
-    // ২. এবার product_id দিয়ে প্রোডাক্ট টেবিল থেকে নাম ও দাম বের করা
-    const { data: productData, error: productError } = await supabase
-      .from('products')
-      .select('name, sell_price')
-      .eq('id', serialData.product_id)
-      .single();
+    try {
+      // ১. সিরিয়াল টেবিল থেকে ডাটা খোঁজা
+      const { data: serialData, error: serialError } = await supabase
+        .from('product_serials')
+        .select('*')
+        .eq('serial_no', serial)
+        .single();
 
-    if (productData) {
-      setProductName(productData.name);
-      setSellPrice(productData.sell_price.toString());
-    } else {
-      setProductName('প্রোডাক্টের নাম পাওয়া যায়নি');
-      setSellPrice('');
+      if (serialError) {
+        console.error("Serial Error:", serialError);
+        setProductName('প্রোডাক্ট পাওয়া যায়নি');
+        return;
+      }
+
+      // ২. প্রোডাক্ট আইডি দিয়ে প্রোডাক্ট টেবিল থেকে নাম ও দাম আনা
+      const { data: prodData, error: prodError } = await supabase
+        .from('products')
+        .select('name, sell_price')
+        .eq('id', serialData.product_id)
+        .single();
+
+      if (prodData) {
+        setProductName(prodData.name);
+        setSellPrice(prodData.sell_price.toString());
+      } else {
+        setProductName('প্রোডাক্টের নাম পাওয়া যায়নি');
+        console.error("Product Error:", prodError);
+      }
+    } catch (err) {
+      console.error("Catch Error:", err);
+      setProductName('এরর হয়েছে');
     }
   };
 
@@ -139,7 +145,9 @@ export default function Dashboard() {
 
       alert("বিক্রয় সফলভাবে সম্পন্ন হয়েছে!");
       
-      router.push(`/receipt?id=${saleData.id}&warranty=${warranty}`);
+      // ডাটা পাঠানোর জন্য localStorage ব্যবহার (যাতে এরর না আসে)
+      localStorage.setItem('warranty', warranty);
+      router.push(`/receipt?id=${saleData.id}`);
 
     } catch (error: any) {
       alert(error.message);
@@ -180,7 +188,16 @@ export default function Dashboard() {
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-1">সিরিয়াল নম্বর</label>
               <div className="flex gap-2">
-                <input type="text" value={serialNo} onChange={(e) => {setSerialNo(e.target.value); checkSerial(e.target.value);}} className="w-full border p-2 rounded focus:outline-blue-500" placeholder="যেমন: MSI-12345" />
+                <input 
+                  type="text" 
+                  value={serialNo} 
+                  onChange={(e) => {
+                    setSerialNo(e.target.value); 
+                    checkSerial(e.target.value);
+                  }} 
+                  className="w-full border p-2 rounded focus:outline-blue-500" 
+                  placeholder="যেমন: MSI-12345" 
+                />
                 <button type="button" onClick={startScanner} className="bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700 whitespace-nowrap">স্ক্যান করুন</button>
               </div>
             </div>
