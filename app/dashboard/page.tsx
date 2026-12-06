@@ -9,7 +9,6 @@ export default function Dashboard() {
   const [showScanner, setShowScanner] = useState(false);
   const [loading, setLoading] = useState(false);
   
-  // ফর্মের স্টেট
   const [serialNo, setSerialNo] = useState('');
   const [customerName, setCustomerName] = useState('');
   const [customerPhone, setCustomerPhone] = useState('');
@@ -45,19 +44,14 @@ export default function Dashboard() {
     setLoading(true);
 
     try {
-      // ১. সিরিয়াল নম্বর দিয়ে প্রোডাক্ট খোঁজা
       const { data: serialData, error: serialError } = await supabase
         .from('product_serials')
         .select('id, product_id, status, products(purchase_price)')
         .eq('serial_no', serialNo)
         .single();
 
-      if (serialError || !serialData) {
-        throw new Error("এই সিরিয়াল নম্বরের কোনো প্রোডাক্ট পাওয়া যায়নি!");
-      }
-      if (serialData.status === 'sold') {
-        throw new Error("এই প্রোডাক্টটি ইতিমধ্যেই বিক্রি হয়ে গেছে!");
-      }
+      if (serialError || !serialData) throw new Error("প্রোডাক্ট পাওয়া যায়নি!");
+      if (serialData.status === 'sold') throw new Error("প্রোডাক্টটি বিক্রি হয়ে গেছে!");
 
       const productId = serialData.product_id;
       const serialId = serialData.id;
@@ -67,19 +61,15 @@ export default function Dashboard() {
       const paid = Number(paidAmount) || 0;
       const due = totalAmount - paid;
 
-      // ২. কাস্টমার তৈরি করা (যদি নাম দেওয়া থাকে)
       let customerId = null;
       if (customerName.trim() !== '') {
-        const { data: customerData, error: customerError } = await supabase
+        const { data: customerData } = await supabase
           .from('customers')
           .insert([{ name: customerName, phone: customerPhone }])
-          .select()
-          .single();
-        
+          .select().single();
         if (customerData) customerId = customerData.id;
       }
 
-      // ৩. সেল টেবিলে ডাটা ঢোকানো
       const { data: saleData, error: saleError } = await supabase
         .from('sales')
         .insert([{
@@ -90,12 +80,10 @@ export default function Dashboard() {
           due_amount: due,
           due_date: dueDate || null
         }])
-        .select()
-        .single();
+        .select().single();
 
       if (saleError) throw saleError;
 
-      // ৪. সেল আইটেমে ডাটা ঢোকানো
       await supabase.from('sale_items').insert([{
         sale_id: saleData.id,
         product_id: productId,
@@ -105,10 +93,8 @@ export default function Dashboard() {
         unit_cost: purchasePrice
       }]);
 
-      // ৫. সিরিয়াল স্ট্যাটাস 'sold' করা এবং স্টক কমানো
       await supabase.from('product_serials').update({ status: 'sold', sale_id: saleData.id }).eq('id', serialId);
       
-      // স্টক কমানোর জন্য RPC বা ম্যানুয়াল আপডেট (এখানে ম্যানুয়ালি করছি)
       const { data: product } = await supabase.from('products').select('stock_qty').eq('id', productId).single();
       if (product) {
         await supabase.from('products').update({ stock_qty: product.stock_qty - 1 }).eq('id', productId);
@@ -116,7 +102,6 @@ export default function Dashboard() {
 
       alert("বিক্রয় সফলভাবে সম্পন্ন হয়েছে!");
       
-      // ফর্ম রিসেট
       setSerialNo('');
       setCustomerName('');
       setCustomerPhone('');
@@ -134,7 +119,6 @@ export default function Dashboard() {
   return (
     <div className="min-h-screen bg-gray-100 p-4">
       <div className="max-w-4xl mx-auto">
-        {/* হেডার */}
         <div className="flex justify-between items-center mb-6 bg-white p-4 rounded-lg shadow">
           <h1 className="text-2xl font-bold text-gray-800">ড্যাশবোর্ড</h1>
           <Link href="/" className="bg-gray-800 text-white px-4 py-2 rounded hover:bg-gray-700">
@@ -157,7 +141,6 @@ export default function Dashboard() {
           </div>
         </div>
 
-        {/* সেল ফর্ম */}
         <form onSubmit={handleSale} className="bg-white p-6 rounded-lg shadow">
           <h2 className="text-xl font-bold mb-4 text-gray-800 border-b pb-2">নতুন বিক্রয় (New Sale)</h2>
           
@@ -165,90 +148,43 @@ export default function Dashboard() {
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-1">সিরিয়াল নম্বর</label>
               <div className="flex gap-2">
-                <input 
-                  type="text" 
-                  value={serialNo}
-                  onChange={(e) => setSerialNo(e.target.value)}
-                  className="w-full border p-2 rounded focus:outline-blue-500" 
-                  placeholder="যেমন: MSI-12345"
-                />
-                <button 
-                  type="button"
-                  onClick={startScanner}
-                  className="bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700 whitespace-nowrap"
-                >
-                  স্ক্যান করুন
-                </button>
+                <input type="text" value={serialNo} onChange={(e) => setSerialNo(e.target.value)} className="w-full border p-2 rounded focus:outline-blue-500" placeholder="যেমন: MSI-12345" />
+                <button type="button" onClick={startScanner} className="bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700 whitespace-nowrap">স্ক্যান করুন</button>
               </div>
             </div>
 
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-1">কাস্টমারের নাম</label>
-              <input 
-                type="text" 
-                value={customerName}
-                onChange={(e) => setCustomerName(e.target.value)}
-                className="w-full border p-2 rounded focus:outline-blue-500" 
-                placeholder="কাস্টমারের নাম লিখুন"
-              />
+              <input type="text" value={customerName} onChange={(e) => setCustomerName(e.target.value)} className="w-full border p-2 rounded focus:outline-blue-500" placeholder="কাস্টমারের নাম লিখুন" />
             </div>
 
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-1">বিক্রয় মূল্য (৳)</label>
-              <input 
-                type="number" 
-                value={sellPrice}
-                onChange={(e) => setSellPrice(e.target.value)}
-                className="w-full border p-2 rounded focus:outline-blue-500" 
-                placeholder="টাকার পরিমাণ"
-                required
-              />
+              <input type="number" value={sellPrice} onChange={(e) => setSellPrice(e.target.value)} className="w-full border p-2 rounded focus:outline-blue-500" placeholder="টাকার পরিমাণ" required />
             </div>
 
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-1">জমা টাকা (৳)</label>
-              <input 
-                type="number" 
-                value={paidAmount}
-                onChange={(e) => setPaidAmount(e.target.value)}
-                className="w-full border p-2 rounded focus:outline-blue-500" 
-                placeholder="কাস্টমার কত টাকা দিলো"
-              />
+              <input type="number" value={paidAmount} onChange={(e) => setPaidAmount(e.target.value)} className="w-full border p-2 rounded focus:outline-blue-500" placeholder="কাস্টমার কত টাকা দিলো" />
             </div>
 
             <div className="md:col-span-2">
               <label className="block text-sm font-medium text-gray-700 mb-1">বাকি পরিশোধের তারিখ (যদি থাকে)</label>
-              <input 
-                type="date" 
-                value={dueDate}
-                onChange={(e) => setDueDate(e.target.value)}
-                className="w-full border p-2 rounded focus:outline-blue-500" 
-              />
+              <input type="date" value={dueDate} onChange={(e) => setDueDate(e.target.value)} className="w-full border p-2 rounded focus:outline-blue-500" />
             </div>
           </div>
 
-          <button 
-            type="submit" 
-            disabled={loading}
-            className={`w-full mt-6 font-bold py-3 rounded transition ${loading ? 'bg-gray-400' : 'bg-green-600 hover:bg-green-700 text-white'}`}
-          >
+          <button type="submit" disabled={loading} className={`w-full mt-6 font-bold py-3 rounded transition ${loading ? 'bg-gray-400' : 'bg-green-600 hover:bg-green-700 text-white'}`}>
             {loading ? 'প্রসেস হচ্ছে...' : 'বিক্রয় সম্পন্ন করুন'}
           </button>
         </form>
 
-        {/* স্ক্যানার মডাল */}
         {showScanner && (
           <div className="fixed inset-0 bg-black bg-opacity-75 flex items-center justify-center p-4 z-50">
             <div className="bg-white p-4 rounded-lg w-full max-w-md">
               <h3 className="text-lg font-bold mb-4 text-center">সিরিয়াল নম্বর স্ক্যান করুন</h3>
               <div id="reader" className="w-full"></div>
-              <button 
-                type="button"
-                onClick={() => setShowScanner(false)}
-                className="w-full mt-4 bg-red-500 text-white py-2 rounded hover:bg-red-600"
-              >
-                বাতিল করুন
-              </button>
+              <button type="button" onClick={() => setShowScanner(false)} className="w-full mt-4 bg-red-500 text-white py-2 rounded hover:bg-red-600">বাতিল করুন</button>
             </div>
           </div>
         )}
