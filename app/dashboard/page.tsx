@@ -24,37 +24,31 @@ export default function Dashboard() {
     if (!serial) return;
     setProductName('খোঁজা হচ্ছে...');
 
-    try {
-      // ১. সিরিয়াল টেবিল থেকে ডাটা খোঁজা
-      const { data: serialData, error: serialError } = await supabase
-        .from('product_serials')
-        .select('*')
-        .eq('serial_no', serial)
-        .single();
+    // ডাটাবেস থেকে সিরিয়াল নম্বর খোঁজা
+    const { data, error } = await supabase
+      .from('product_serials')
+      .select('product_id')
+      .eq('serial_no', serial)
+      .single();
 
-      if (serialError) {
-        console.error("Serial Error:", serialError);
-        setProductName('প্রোডাক্ট পাওয়া যায়নি');
-        return;
-      }
+    if (error || !data) {
+      setProductName('প্রোডাক্ট পাওয়া যায়নি');
+      setSellPrice('');
+      return;
+    }
 
-      // ২. প্রোডাক্ট আইডি দিয়ে প্রোডাক্ট টেবিল থেকে নাম ও দাম আনা
-      const { data: prodData, error: prodError } = await supabase
-        .from('products')
-        .select('name, sell_price')
-        .eq('id', serialData.product_id)
-        .single();
+    // প্রোডাক্ট আইডি দিয়ে নাম ও দাম আনা
+    const { data: prodData } = await supabase
+      .from('products')
+      .select('name, sell_price')
+      .eq('id', data.product_id)
+      .single();
 
-      if (prodData) {
-        setProductName(prodData.name);
-        setSellPrice(prodData.sell_price.toString());
-      } else {
-        setProductName('প্রোডাক্টের নাম পাওয়া যায়নি');
-        console.error("Product Error:", prodError);
-      }
-    } catch (err) {
-      console.error("Catch Error:", err);
-      setProductName('এরর হয়েছে');
+    if (prodData) {
+      setProductName(prodData.name);
+      setSellPrice(prodData.sell_price.toString());
+    } else {
+      setProductName('প্রোডাক্টের নাম পাওয়া যায়নি');
     }
   };
 
@@ -145,9 +139,7 @@ export default function Dashboard() {
 
       alert("বিক্রয় সফলভাবে সম্পন্ন হয়েছে!");
       
-      // ডাটা পাঠানোর জন্য localStorage ব্যবহার (যাতে এরর না আসে)
-      localStorage.setItem('warranty', warranty);
-      router.push(`/receipt?id=${saleData.id}`);
+      router.push(`/receipt?id=${saleData.id}&warranty=${warranty}`);
 
     } catch (error: any) {
       alert(error.message);
@@ -188,16 +180,7 @@ export default function Dashboard() {
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-1">সিরিয়াল নম্বর</label>
               <div className="flex gap-2">
-                <input 
-                  type="text" 
-                  value={serialNo} 
-                  onChange={(e) => {
-                    setSerialNo(e.target.value); 
-                    checkSerial(e.target.value);
-                  }} 
-                  className="w-full border p-2 rounded focus:outline-blue-500" 
-                  placeholder="যেমন: MSI-12345" 
-                />
+                <input type="text" value={serialNo} onChange={(e) => {setSerialNo(e.target.value); checkSerial(e.target.value);}} className="w-full border p-2 rounded focus:outline-blue-500" placeholder="যেমন: MSI-12345" />
                 <button type="button" onClick={startScanner} className="bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700 whitespace-nowrap">স্ক্যান করুন</button>
               </div>
             </div>
