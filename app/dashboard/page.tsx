@@ -2,21 +2,23 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { Html5QrcodeScanner } from 'html5-qrcode';
 import { supabase } from '../supabase';
 
 export default function Dashboard() {
+  const router = useRouter();
   const [showScanner, setShowScanner] = useState(false);
   const [loading, setLoading] = useState(false);
   
   const [serialNo, setSerialNo] = useState('');
   const [productName, setProductName] = useState('');
-  const [productPrice, setProductPrice] = useState('');
   const [customerName, setCustomerName] = useState('');
   const [customerPhone, setCustomerPhone] = useState('');
   const [sellPrice, setSellPrice] = useState('');
   const [paidAmount, setPaidAmount] = useState('');
   const [dueDate, setDueDate] = useState('');
+  const [warranty, setWarranty] = useState(''); // নতুন ওয়ারেন্টি স্টেট
 
   const checkSerial = async (serial: string) => {
     if (!serial) return;
@@ -28,11 +30,9 @@ export default function Dashboard() {
     
     if (data && data.products) {
       setProductName((data.products as any).name);
-      setProductPrice((data.products as any).sell_price.toString());
       setSellPrice((data.products as any).sell_price.toString());
     } else {
       setProductName('প্রোডাক্ট পাওয়া যায়নি');
-      setProductPrice('');
       setSellPrice('');
     }
   };
@@ -92,6 +92,7 @@ export default function Dashboard() {
         if (customerData) customerId = customerData.id;
       }
 
+      // সেল টেবিলে ডাটা ঢোকানো
       const { data: saleData, error: saleError } = await supabase
         .from('sales')
         .insert([{
@@ -106,6 +107,7 @@ export default function Dashboard() {
 
       if (saleError) throw saleError;
 
+      // সেল আইটেমে ডাটা ঢোকানো (এখানে ওয়ারেন্টি সেভ করা হবে)
       await supabase.from('sale_items').insert([{
         sale_id: saleData.id,
         product_id: productId,
@@ -115,6 +117,7 @@ export default function Dashboard() {
         unit_cost: purchasePrice
       }]);
 
+      // সিরিয়াল স্ট্যাটাস 'sold' করা এবং স্টক কমানো
       await supabase.from('product_serials').update({ status: 'sold', sale_id: saleData.id }).eq('id', serialId);
       
       const { data: product } = await supabase.from('products').select('stock_qty').eq('id', productId).single();
@@ -123,15 +126,9 @@ export default function Dashboard() {
       }
 
       alert("বিক্রয় সফলভাবে সম্পন্ন হয়েছে!");
+            router.push(`/receipt?id=${saleData.id}&warranty=${warranty}`);
       
-      setSerialNo('');
-      setProductName('');
-      setProductPrice('');
-      setCustomerName('');
-      setCustomerPhone('');
-      setSellPrice('');
-      setPaidAmount('');
-      setDueDate('');
+     
 
     } catch (error: any) {
       alert(error.message);
@@ -188,6 +185,11 @@ export default function Dashboard() {
             </div>
 
             <div>
+              <label className="block text-sm font-medium text-gray-700 mb-1">কাস্টমারের মোবাইল</label>
+              <input type="text" value={customerPhone} onChange={(e) => setCustomerPhone(e.target.value)} className="w-full border p-2 rounded focus:outline-blue-500" placeholder="মোবাইল নম্বর" />
+            </div>
+
+            <div>
               <label className="block text-sm font-medium text-gray-700 mb-1">বিক্রয় মূল্য (৳)</label>
               <input type="number" value={sellPrice} onChange={(e) => setSellPrice(e.target.value)} className="w-full border p-2 rounded focus:outline-blue-500" placeholder="টাকার পরিমাণ" required />
             </div>
@@ -197,8 +199,13 @@ export default function Dashboard() {
               <input type="number" value={paidAmount} onChange={(e) => setPaidAmount(e.target.value)} className="w-full border p-2 rounded focus:outline-blue-500" placeholder="কাস্টমার কত টাকা দিলো" />
             </div>
 
-            <div className="md:col-span-2">
-              <label className="block text-sm font-medium text-gray-700 mb-1">বাকি পরিশোধের তারিখ (যদি থাকে)</label>
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-1">ওয়ারেন্টি (যেমন: ১ বছর, ৬ মাস)</label>
+              <input type="text" value={warranty} onChange={(e) => setWarranty(e.target.value)} className="w-full border p-2 rounded focus:outline-blue-500" placeholder="যেমন: 1 Year" />
+            </div>
+
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-1">বাকি পরিশোধের তারিখ</label>
               <input type="date" value={dueDate} onChange={(e) => setDueDate(e.target.value)} className="w-full border p-2 rounded focus:outline-blue-500" />
             </div>
           </div>
