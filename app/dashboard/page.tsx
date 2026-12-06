@@ -10,11 +10,32 @@ export default function Dashboard() {
   const [loading, setLoading] = useState(false);
   
   const [serialNo, setSerialNo] = useState('');
+  const [productName, setProductName] = useState('');
+  const [productPrice, setProductPrice] = useState('');
   const [customerName, setCustomerName] = useState('');
   const [customerPhone, setCustomerPhone] = useState('');
   const [sellPrice, setSellPrice] = useState('');
   const [paidAmount, setPaidAmount] = useState('');
   const [dueDate, setDueDate] = useState('');
+
+  const checkSerial = async (serial: string) => {
+    if (!serial) return;
+    const { data } = await supabase
+      .from('product_serials')
+      .select('products(name, sell_price)')
+      .eq('serial_no', serial)
+      .single();
+    
+    if (data && data.products) {
+      setProductName((data.products as any).name);
+      setProductPrice((data.products as any).sell_price.toString());
+      setSellPrice((data.products as any).sell_price.toString());
+    } else {
+      setProductName('প্রোডাক্ট পাওয়া যায়নি');
+      setProductPrice('');
+      setSellPrice('');
+    }
+  };
 
   const startScanner = () => {
     setShowScanner(true);
@@ -27,6 +48,7 @@ export default function Dashboard() {
     scanner.render(
       (decodedText) => {
         setSerialNo(decodedText);
+        checkSerial(decodedText);
         setShowScanner(false);
         scanner.clear();
       },
@@ -103,6 +125,8 @@ export default function Dashboard() {
       alert("বিক্রয় সফলভাবে সম্পন্ন হয়েছে!");
       
       setSerialNo('');
+      setProductName('');
+      setProductPrice('');
       setCustomerName('');
       setCustomerPhone('');
       setSellPrice('');
@@ -148,9 +172,14 @@ export default function Dashboard() {
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-1">সিরিয়াল নম্বর</label>
               <div className="flex gap-2">
-                <input type="text" value={serialNo} onChange={(e) => setSerialNo(e.target.value)} className="w-full border p-2 rounded focus:outline-blue-500" placeholder="যেমন: MSI-12345" />
+                <input type="text" value={serialNo} onChange={(e) => {setSerialNo(e.target.value); checkSerial(e.target.value);}} className="w-full border p-2 rounded focus:outline-blue-500" placeholder="যেমন: MSI-12345" />
                 <button type="button" onClick={startScanner} className="bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700 whitespace-nowrap">স্ক্যান করুন</button>
               </div>
+            </div>
+
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-1">প্রোডাক্টের নাম</label>
+              <input type="text" value={productName} readOnly className="w-full border p-2 rounded bg-gray-100 focus:outline-none" placeholder="সিরিয়াল দিলে এখানে নাম আসবে" />
             </div>
 
             <div>
