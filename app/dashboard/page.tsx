@@ -20,13 +20,29 @@ export default function Dashboard() {
   const [dueDate, setDueDate] = useState('');
   const [warranty, setWarranty] = useState(''); // নতুন ওয়ারেন্টি স্টেট
 
-  const checkSerial = async (serial: string) => {
+    const checkSerial = async (serial: string) => {
     if (!serial) return;
-    const { data } = await supabase
+    
+    // এখানে select এর ভেতরে ঠিকভাবে রিলেশন দেওয়া হলো
+    const { data, error } = await supabase
       .from('product_serials')
-      .select('products(name, sell_price)')
+      .select(`
+        id, serial_no,
+        products ( name, sell_price )
+      `)
       .eq('serial_no', serial)
       .single();
+    
+    if (data && data.products) {
+      const prod = data.products as any;
+      setProductName(prod.name);
+      setSellPrice(prod.sell_price.toString());
+    } else {
+      setProductName('প্রোডাক্ট পাওয়া যায়নি');
+      setSellPrice('');
+    }
+  };
+  
     
     if (data && data.products) {
       setProductName((data.products as any).name);
