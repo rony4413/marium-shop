@@ -32,7 +32,7 @@ export default function Dashboard() {
   const [dueDate, setDueDate] = useState('');
   const [showDueDate, setShowDueDate] = useState(false);
   const [warranty, setWarranty] = useState(''); 
-  const [paymentMethod, setPaymentMethod] = useState('ক্যাশ'); // পেমেন্ট মেথড
+  const [paymentMethod, setPaymentMethod] = useState('ক্যাশ');
 
   useEffect(() => {
     fetchDashboardData();
@@ -67,7 +67,6 @@ export default function Dashboard() {
       return;
     }
 
-    // প্রোডাক্টের নাম বা সিরিয়াল দিয়ে সার্চ
     const { data: serials } = await supabase
       .from('product_serials')
       .select(`
@@ -175,8 +174,7 @@ export default function Dashboard() {
         total_cost: actualPurchasePrice,
         paid_amount: paid,
         due_amount: due,
-        due_date: showDueDate ? dueDate : null,
-        // payment_method: paymentMethod // যদি ডাটাবেসে কলাম থাকে
+        due_date: showDueDate ? dueDate : null
       }]).select().single();
 
       if (saleError) throw saleError;
@@ -325,7 +323,7 @@ export default function Dashboard() {
                 <option value="নগদ">নগদ</option>
                 <option value="ব্যাংক">ব্যাংক</option>
               </select>
-              <p className="text-xs text-gray-500 mt-1">(ক্যাশ / ওয়ালেট- পেমেন্ট করেছে সেটা একটু যদি লিখতেন ভাই তাহলে হিসাবে সুবিধা হতো)</p>
+              <p className="text-xs text-gray-500 mt-1">(রনি ভাই কিসে পেমেন্ট করেছে? একটু যদি বলতেন তাহলে হিসাবে সুবিধা হতো)</p>
             </div>
 
             <div>
