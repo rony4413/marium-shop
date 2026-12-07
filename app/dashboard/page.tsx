@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { Html5QrcodeScanner } from 'html5-qrcode';
@@ -11,6 +11,11 @@ export default function Dashboard() {
   const [showScanner, setShowScanner] = useState(false);
   const [loading, setLoading] = useState(false);
   
+  // ড্যাশবোর্ডের সামারি স্টেট
+  const [totalStock, setTotalStock] = useState(0);
+  const [todayProfit, setTodayProfit] = useState(0);
+  const [totalDue, setTotalDue] = useState(0);
+
   const [serialNo, setSerialNo] = useState('');
   const [productName, setProductName] = useState('');
   const [customerName, setCustomerName] = useState('');
@@ -20,35 +25,70 @@ export default function Dashboard() {
   const [dueDate, setDueDate] = useState('');
   const [warranty, setWarranty] = useState(''); 
 
+  // পেজ লোড হওয়ার সময় ডাটা আনা
+  useEffect(() => {
+    fetchDashboardData();
+  }, []);
+
+  const fetchDashboardData = async () => {
+    // ১. মোট স্টক বের করা
+    const { data: stockData } = await supabase.from('products').select('stock_qty');
+    if (stockData) {
+      const total = stockData.reduce((sum, item) => sum + (item.stock_qty || 0), 0);
+      setTotalStock(total);
+    }
+
+    // ২. আজকের প্রফিট বের করা
+    const today = new Date().toISOString().split('T')[0];
+    const { data: salesData } = await supabase
+      .from('sales')
+      .select('total_amount, total_cost')
+      .eq('sale_date', today);
+    
+    if (salesData) {
+      const profit = salesData.reduce((sum, sale) => sum + (sale.total_amount - sale.total_cost), 0);
+      setTodayProfit(profit);
+    }
+
+    // ৩. মোট বাকি বের করা
+    const { data: dueData } = await supabase.from('sales').select('due_amount');
+    if (dueData) {
+      const due = dueData.reduce((sum, sale) => sum + (sale.due_amount || 0), 0);
+      setTotalDue(due);
+    }
+  };
+
   const checkSerial = async (serial: string) => {
     if (!serial) return;
     setProductName('খোঁজা হচ্ছে...');
 
-    // ডাটাবেস থেকে সিরিয়াল নম্বর খোঁজা
-    const { data, error } = await supabase
-      .from('product_serials')
-      .select('product_id')
-      .eq('serial_no', serial)
-      .single();
+    try {
+      const { data: serialData, error: serialError } = await supabase
+        .from('product_serials')
+        .select('product_id')
+        .eq('serial_no', serial)
+        .single();
 
-    if (error || !data) {
-      setProductName('প্রোডাক্ট পাওয়া যায়নি');
-      setSellPrice('');
-      return;
-    }
+      if (serialError || !serialData) {
+        setProductName('প্রোডাক্ট পাওয়া যায়নি');
+        setSellPrice('');
+        return;
+      }
 
-    // প্রোডাক্ট আইডি দিয়ে নাম ও দাম আনা
-    const { data: prodData } = await supabase
-      .from('products')
-      .select('name, sell_price')
-      .eq('id', data.product_id)
-      .single();
+      const { data: prodData } = await supabase
+        .from('products')
+        .select('name, sell_price')
+        .eq('id', serialData.product_id)
+        .single();
 
-    if (prodData) {
-      setProductName(prodData.name);
-      setSellPrice(prodData.sell_price.toString());
-    } else {
-      setProductName('প্রোডাক্টের নাম পাওয়া যায়নি');
+      if (prodData) {
+        setProductName(prodData.name);
+        setSellPrice(prodData.sell_price.toString());
+      } else {
+        setProductName('প্রোডাক্টের নাম পাওয়া যায়নি');
+      }
+    } catch (err) {
+      setProductName('এরর হয়েছে');
     }
   };
 
@@ -139,6 +179,7 @@ export default function Dashboard() {
 
       alert("বিক্রয় সফলভাবে সম্পন্ন হয়েছে!");
       
+      fetchDashboardData(); // সেল শেষে সামারি আপডেট করা
       router.push(`/receipt?id=${saleData.id}&warranty=${warranty}`);
 
     } catch (error: any) {
@@ -158,18 +199,19 @@ export default function Dashboard() {
           </Link>
         </div>
 
+        {/* সামারি কার্ডসমূহ */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
           <div className="bg-white p-4 rounded-lg shadow border-l-4 border-blue-500">
             <h3 className="text-gray-500 text-sm">মোট স্টক</h3>
-            <p className="text-2xl font-bold text-gray-800">০ আইটেম</p>
+            <p className="text-2xl font-bold text-gray-800">{totalStock} আইটেম</p>
           </div>
           <div className="bg-white p-4 rounded-lg shadow border-l-4 border-green-500">
             <h3 className="text-gray-500 text-sm">আজকের প্রফিট</h3>
-            <p className="text-2xl font-bold text-gray-800">৳ ০</p>
+            <p className="text-2xl font-bold text-gray-800">৳ {todayProfit}</p>
           </div>
           <div className="bg-white p-4 rounded-lg shadow border-l-4 border-red-500">
             <h3 className="text-gray-500 text-sm">মোট বাকি</h3>
-            <p className="text-2xl font-bold text-gray-800">৳ ০</p>
+            <p className="text-2xl font-bold text-gray-800">৳ {totalDue}</p>
           </div>
         </div>
 
@@ -180,7 +222,7 @@ export default function Dashboard() {
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-1">সিরিয়াল নম্বর</label>
               <div className="flex gap-2">
-                <input type="text" value={serialNo} onChange={(e) => {setSerialNo(e.target.value); checkSerial(e.target.value);}} className="w-full border p-2 rounded focus:outline-blue-500" placeholder="যেমন: MSI-12345" />
+                <input type="text" value={serialNo} onChange={(e) => {setSerialNo(e.target.value); checkSerial(e.target.value);}} className="w-full border p-2 rounded focus:outline-blue-500" placeholder="যেমন: ASUS-H110-01" />
                 <button type="button" onClick={startScanner} className="bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700 whitespace-nowrap">স্ক্যান করুন</button>
               </div>
             </div>
