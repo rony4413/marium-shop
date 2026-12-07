@@ -11,10 +11,16 @@ export default function Dashboard() {
   const [showScanner, setShowScanner] = useState(false);
   const [loading, setLoading] = useState(false);
   
+  // ড্যাশবোর্ড সামারি
   const [totalStock, setTotalStock] = useState(0);
   const [todayProfit, setTodayProfit] = useState(0);
   const [totalDue, setTotalDue] = useState(0);
 
+  // সার্চ স্টেট
+  const [searchQuery, setSearchQuery] = useState('');
+  const [searchResults, setSearchResults] = useState<any[]>([]);
+
+  // সেল ফর্ম স্টেট
   const [serialNo, setSerialNo] = useState('');
   const [productName, setProductName] = useState('');
   const [purchasePrice, setPurchasePrice] = useState('');
@@ -52,22 +58,76 @@ export default function Dashboard() {
     }
   };
 
-  const checkSerial = async (serial: string) => {
-    if (!serial) return;
-    setProductName('খোঁজা হচ্ছে...');
-
-    const { data: serialData, error } = await supabase.from('product_serials').select('product_id').eq('serial_no', serial).single();
-    if (error || !serialData) {
-      setProductName('প্রোডাক্ট পাওয়া যায়নি');
-      setSellPrice(''); setPurchasePrice('');
+  // সার্চ ফাংশন
+  const handleSearch = async (query: string) => {
+    setSearchQuery(query);
+    if (query.length < 2) {
+      setSearchResults([]);
       return;
     }
 
-    const { data: prodData } = await supabase.from('products').select('name, purchase_price').eq('id', serialData.product_id).single();
-    if (prodData) {
-      setProductName(prodData.name);
-      setPurchasePrice(prodData.purchase_price.toString());
+    // প্রোডাক্টের নাম বা সিরিয়াল দিয়ে সার্চ
+    const { data: serials } = await supabase
+      .from('product_serials')
+      .select(`
+        id, serial_no, status,
+        products ( name, sell_price, purchase_price )
+      `)
+      .ilike('serial_no', `%${query}%`)
+      .limit(5);
+
+    const { data: products } = await supabase
+      .from('products')
+      .select(`
+        id, name, sell_price, purchase_price,
+        product_serials ( serial_no, status )
+      `)
+      .ilike('name', `%${query}%`)
+      .limit(5);
+
+    // ফলাফল একত্রিত করা
+    const combinedResults: any[] = [];
+    
+    if (serials) {
+      serials.forEach(s => {
+        combinedResults.push({
+          type: 'serial',
+          serial_no: s.serial_no,
+          status: s.status,
+          name: (s.products as any).name,
+          sell_price: (s.products as any).sell_price,
+          purchase_price: (s.products as any).purchase_price
+        });
+      });
     }
+
+    if (products) {
+      products.forEach(p => {
+        p.product_serials.forEach((s: any) => {
+          if (!combinedResults.find(r => r.serial_no === s.serial_no)) {
+            combinedResults.push({
+              type: 'product',
+              serial_no: s.serial_no,
+              status: s.status,
+              name: p.name,
+              sell_price: p.sell_price,
+              purchase_price: p.purchase_price
+            });
+          }
+        });
+      });
+    }
+
+    setSearchResults(combinedResults);
+  };
+
+  // সার্চ রেজাল্টে ক্লিক করলে ফর্মে বসানো
+  const selectProduct = (result: any) => {
+    setSerialNo(result.serial_no);
+    setProductName(result.name);
+    setPurchasePrice(result.purchase_price.toString());
+    setSearchQuery('');
+    setSearchResults([]);
   };
 
   const startScanner = () => {
@@ -76,7 +136,7 @@ export default function Dashboard() {
     scanner.render(
       (decodedText) => {
         setSerialNo(decodedText);
-        checkSerial(decodedText);
+        handleSearch(decodedText);
         setShowScanner(false);
         scanner.clear();
       }, (error) => {}
@@ -172,6 +232,39 @@ export default function Dashboard() {
           </div>
         </div>
 
+        {/* সার্চ বার */}
+        <div className="bg-white p-4 rounded-lg shadow mb-6">
+          <label className="block text-sm font-medium text-gray-700 mb-2">প্রোডাক্ট সার্চ (নাম বা সিরিয়াল নম্বর)</label>
+          <div className="relative">
+            <input 
+              type="text" 
+              value={searchQuery}
+              onChange={(e) => handleSearch(e.target.value)}
+              className="w-full border p-2 rounded focus:outline-blue-500" 
+              placeholder="যেমন: Asus অথবা ASUS-H110-01" 
+            />
+            {searchResults.length > 0 && (
+              <div className="absolute top-full left-0 right-0 bg-white border mt-1 rounded shadow-lg max-h-60 overflow-y-auto z-10">
+                {searchResults.map((res, index) => (
+                  <div 
+                    key={index} 
+                    onClick={() => selectProduct(res)}
+                    className="p-3 border-b hover:bg-blue-50 cursor-pointer flex justify-between items-center"
+                  >
+                    <div>
+                      <p className="font-semibold">{res.name}</p>
+                      <p className="text-xs text-gray-500">সিরিয়াল: {res.serial_no}</p>
+                    </div>
+                    <span className={`text-xs px-2 py-1 rounded ${res.status === 'in_stock' ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'}`}>
+                      {res.status === 'in_stock' ? 'স্টকে আছে' : 'বিক্রি হয়েছে'}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
+
         <form onSubmit={handleSale} className="bg-white p-6 rounded-lg shadow">
           <h2 className="text-xl font-bold mb-4 text-gray-800 border-b pb-2">নতুন বিক্রয় (New Sale)</h2>
           
@@ -179,7 +272,7 @@ export default function Dashboard() {
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-1">সিরিয়াল নম্বর</label>
               <div className="flex gap-2">
-                <input type="text" value={serialNo} onChange={(e) => {setSerialNo(e.target.value); checkSerial(e.target.value);}} className="w-full border p-2 rounded focus:outline-blue-500" placeholder="যেমন: ASUS-H110-01" />
+                <input type="text" value={serialNo} onChange={(e) => {setSerialNo(e.target.value); handleSearch(e.target.value);}} className="w-full border p-2 rounded focus:outline-blue-500" placeholder="যেমন: ASUS-H110-01" />
                 <button type="button" onClick={startScanner} className="bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700">স্ক্যান</button>
               </div>
             </div>
