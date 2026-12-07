@@ -32,6 +32,7 @@ export default function Dashboard() {
   const [dueDate, setDueDate] = useState('');
   const [showDueDate, setShowDueDate] = useState(false);
   const [warranty, setWarranty] = useState(''); 
+  const [paymentMethod, setPaymentMethod] = useState('ক্যাশ'); // পেমেন্ট মেথড
 
   useEffect(() => {
     fetchDashboardData();
@@ -85,7 +86,6 @@ export default function Dashboard() {
       .ilike('name', `%${query}%`)
       .limit(5);
 
-    // ফলাফল একত্রিত করা
     const combinedResults: any[] = [];
     
     if (serials) {
@@ -175,7 +175,8 @@ export default function Dashboard() {
         total_cost: actualPurchasePrice,
         paid_amount: paid,
         due_amount: due,
-        due_date: showDueDate ? dueDate : null
+        due_date: showDueDate ? dueDate : null,
+        // payment_method: paymentMethod // যদি ডাটাবেসে কলাম থাকে
       }]).select().single();
 
       if (saleError) throw saleError;
@@ -302,18 +303,29 @@ export default function Dashboard() {
             </div>
 
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">কাস্টমারের নাম</label>
-              <input type="text" value={customerName} onChange={(e) => setCustomerName(e.target.value)} className="w-full border p-2 rounded" placeholder="কাস্টমারের নাম" />
+              <label className="block text-sm font-medium text-gray-700 mb-1">রনি ভাই, কাস্টমারের নাম কি?</label>
+              <input type="text" value={customerName} onChange={(e) => setCustomerName(e.target.value)} className="w-full border p-2 rounded" placeholder="কাস্টমারের নাম লিখুন..." />
             </div>
 
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">মোবাইল</label>
-              <input type="text" value={customerPhone} onChange={(e) => setCustomerPhone(e.target.value)} className="w-full border p-2 rounded" placeholder="মোবাইল নম্বর" />
+              <label className="block text-sm font-medium text-gray-700 mb-1">মোবাইল নম্বর</label>
+              <input type="text" value={customerPhone} onChange={(e) => setCustomerPhone(e.target.value)} className="w-full border p-2 rounded" placeholder="মোবাইল নম্বর..." />
             </div>
 
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">জমা টাকা (৳)</label>
-              <input type="number" value={paidAmount} onChange={(e) => setPaidAmount(e.target.value)} className="w-full border p-2 rounded" placeholder="কাস্টমার কত টাকা দিলো" />
+              <label className="block text-sm font-medium text-gray-700 mb-1">রনি ভাই, কাস্টমার কত টাকা দিলো আপনাকে?</label>
+              <input type="number" value={paidAmount} onChange={(e) => setPaidAmount(e.target.value)} className="w-full border p-2 rounded" placeholder="টাকার পরিমাণ..." />
+            </div>
+
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-1">পেমেন্ট মেথড</label>
+              <select value={paymentMethod} onChange={(e) => setPaymentMethod(e.target.value)} className="w-full border p-2 rounded">
+                <option value="ক্যাশ">ক্যাশ</option>
+                <option value="বিকাশ">বিকাশ</option>
+                <option value="নগদ">নগদ</option>
+                <option value="ব্যাংক">ব্যাংক</option>
+              </select>
+              <p className="text-xs text-gray-500 mt-1">(ক্যাশ / ওয়ালেট- পেমেন্ট করেছে সেটা একটু যদি লিখতেন ভাই তাহলে হিসাবে সুবিধা হতো)</p>
             </div>
 
             <div>
