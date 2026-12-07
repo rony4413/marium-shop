@@ -9,17 +9,11 @@ export default function Receipt() {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    const saleId = localStorage.getItem('last_sale_id');
-    const warranty = localStorage.getItem('warranty');
-    
-    if (saleId) {
-      fetchSaleData(saleId, warranty);
-    } else {
-      setLoading(false);
-    }
+    fetchLatestSale();
   }, []);
 
-  const fetchSaleData = async (saleId: string, warranty: string | null) => {
+  const fetchLatestSale = async () => {
+    // একদম শেষ সেলটি খুঁজে বের করা
     const { data } = await supabase
       .from('sales')
       .select(`
@@ -31,11 +25,12 @@ export default function Receipt() {
           product_serials ( serial_no )
         )
       `)
-      .eq('id', saleId)
+      .order('created_at', { ascending: false })
+      .limit(1)
       .single();
 
     if (data) {
-      setSaleData({ ...data, warranty });
+      setSaleData({ ...data, warranty: localStorage.getItem('warranty') });
     }
     setLoading(false);
   };
@@ -101,6 +96,9 @@ export default function Receipt() {
             <span>বাকি:</span>
             <span>৳ {saleData.due_amount}</span>
           </div>
+          {saleData.due_amount > 0 && (
+            <p className="text-xs text-gray-500 mt-1 text-right">বাকি পরিশোধের তারিখ: {saleData.due_date}</p>
+          )}
         </div>
 
         <div className="text-center mt-8 text-xs text-gray-500 border-t pt-4">

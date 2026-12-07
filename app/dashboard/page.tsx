@@ -11,7 +11,6 @@ export default function Dashboard() {
   const [showScanner, setShowScanner] = useState(false);
   const [loading, setLoading] = useState(false);
   
-  // ড্যাশবোর্ডের সামারি স্টেট
   const [totalStock, setTotalStock] = useState(0);
   const [todayProfit, setTodayProfit] = useState(0);
   const [totalDue, setTotalDue] = useState(0);
@@ -19,11 +18,13 @@ export default function Dashboard() {
   const [serialNo, setSerialNo] = useState('');
   const [productName, setProductName] = useState('');
   const [purchasePrice, setPurchasePrice] = useState('');
+  const [showPurchasePrice, setShowPurchasePrice] = useState(false); // চোখের বাটনের জন্য
   const [customerName, setCustomerName] = useState('');
   const [customerPhone, setCustomerPhone] = useState('');
   const [sellPrice, setSellPrice] = useState('');
   const [paidAmount, setPaidAmount] = useState('');
   const [dueDate, setDueDate] = useState('');
+  const [showDueDate, setShowDueDate] = useState(false); // বাকির তারিখের স্লাইডের জন্য
   const [warranty, setWarranty] = useState(''); 
 
   useEffect(() => {
@@ -31,26 +32,19 @@ export default function Dashboard() {
   }, []);
 
   const fetchDashboardData = async () => {
-    // ১. মোট স্টক
     const { data: stockData } = await supabase.from('products').select('stock_qty');
     if (stockData) {
       const total = stockData.reduce((sum, item) => sum + (item.stock_qty || 0), 0);
       setTotalStock(total);
     }
 
-    // ২. আজকের প্রফিট
     const today = new Date().toISOString().split('T')[0];
-    const { data: salesData } = await supabase
-      .from('sales')
-      .select('total_amount, total_cost')
-      .eq('sale_date', today);
-    
+    const { data: salesData } = await supabase.from('sales').select('total_amount, total_cost').eq('sale_date', today);
     if (salesData) {
       const profit = salesData.reduce((sum, sale) => sum + (sale.total_amount - sale.total_cost), 0);
       setTodayProfit(profit);
     }
 
-    // ৩. মোট বাকি
     const { data: dueData } = await supabase.from('sales').select('due_amount');
     if (dueData) {
       const due = dueData.reduce((sum, sale) => sum + (sale.due_amount || 0), 0);
@@ -62,74 +56,42 @@ export default function Dashboard() {
     if (!serial) return;
     setProductName('খোঁজা হচ্ছে...');
 
-    try {
-      const { data: serialData, error: serialError } = await supabase
-        .from('product_serials')
-        .select('product_id')
-        .eq('serial_no', serial)
-        .single();
+    const { data: serialData, error } = await supabase.from('product_serials').select('product_id').eq('serial_no', serial).single();
+    if (error || !serialData) {
+      setProductName('প্রোডাক্ট পাওয়া যায়নি');
+      setSellPrice(''); setPurchasePrice('');
+      return;
+    }
 
-      if (serialError || !serialData) {
-        setProductName('প্রোডাক্ট পাওয়া যায়নি');
-        setSellPrice('');
-        setPurchasePrice('');
-        return;
-      }
-
-      const { data: prodData } = await supabase
-        .from('products')
-        .select('name, sell_price, purchase_price')
-        .eq('id', serialData.product_id)
-        .single();
-
-      if (prodData) {
-        setProductName(prodData.name);
-        setPurchasePrice(prodData.purchase_price.toString());
-        // বিক্রয় মূল্য এখানে সেট করা হচ্ছে না, যাতে বক্স খালি থাকে
-      } else {
-        setProductName('প্রোডাক্টের নাম পাওয়া যায়নি');
-      }
-    } catch (err) {
-      setProductName('এরর হয়েছে');
+    const { data: prodData } = await supabase.from('products').select('name, purchase_price').eq('id', serialData.product_id).single();
+    if (prodData) {
+      setProductName(prodData.name);
+      setPurchasePrice(prodData.purchase_price.toString());
     }
   };
 
   const startScanner = () => {
     setShowScanner(true);
-    const scanner = new Html5QrcodeScanner(
-      "reader",
-      { fps: 10, qrbox: { width: 250, height: 250 } },
-      false
-    );
-
+    const scanner = new Html5QrcodeScanner("reader", { fps: 10, qrbox: { width: 250, height: 250 } }, false);
     scanner.render(
       (decodedText) => {
         setSerialNo(decodedText);
         checkSerial(decodedText);
         setShowScanner(false);
         scanner.clear();
-      },
-      (error) => {}
+      }, (error) => {}
     );
   };
 
   const handleSale = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!serialNo || !sellPrice) {
-      alert("সিরিয়াল নম্বর এবং বিক্রয় মূল্য দিতে হবে!");
-      return;
-    }
-
+    if (!serialNo || !sellPrice) return alert("সিরিয়াল নম্বর এবং বিক্রয় মূল্য দিতে হবে!");
     setLoading(true);
 
     try {
-      const { data: serialData, error: serialError } = await supabase
-        .from('product_serials')
-        .select('id, product_id, status, products(purchase_price)')
-        .eq('serial_no', serialNo)
-        .single();
-
-      if (serialError || !serialData) throw new Error("প্রোডাক্ট পাওয়া যায়নি!");
+      // ১. সিরিয়াল চেক
+      const { data: serialData, error: sErr } = await supabase.from('product_serials').select('id, product_id, status, products(purchase_price)').eq('serial_no', serialNo).single();
+      if (sErr || !serialData) throw new Error("প্রোডাক্ট পাওয়া যায়নি!");
       if (serialData.status === 'sold') throw new Error("প্রোডাক্টটি বিক্রি হয়ে গেছে!");
 
       const productId = serialData.product_id;
@@ -140,29 +102,28 @@ export default function Dashboard() {
       const paid = Number(paidAmount) || 0;
       const due = totalAmount - paid;
 
+      // ২. কাস্টমার তৈরি
       let customerId = null;
       if (customerName.trim() !== '') {
-        const { data: customerData } = await supabase
-          .from('customers')
-          .insert([{ name: customerName, phone: customerPhone }])
-          .select().single();
-        if (customerData) customerId = customerData.id;
+        const { data: cData } = await supabase.from('customers').insert([{ name: customerName, phone: customerPhone }]).select().single();
+        if (cData) customerId = cData.id;
       }
 
-      const { data: saleData, error: saleError } = await supabase
-        .from('sales')
-        .insert([{
-          customer_id: customerId,
-          total_amount: totalAmount,
-          total_cost: actualPurchasePrice,
-          paid_amount: paid,
-          due_amount: due,
-          due_date: dueDate || null
-        }])
-        .select().single();
+      // ৩. সেল তৈরি
+      const today = new Date().toISOString().split('T')[0];
+      const { data: saleData, error: saleError } = await supabase.from('sales').insert([{
+        customer_id: customerId,
+        sale_date: today,
+        total_amount: totalAmount,
+        total_cost: actualPurchasePrice,
+        paid_amount: paid,
+        due_amount: due,
+        due_date: showDueDate ? dueDate : null // টগল অন থাকলেই তারিখ সেভ হবে
+      }]).select().single();
 
       if (saleError) throw saleError;
 
+      // ৪. সেল আইটেম
       await supabase.from('sale_items').insert([{
         sale_id: saleData.id,
         product_id: productId,
@@ -172,21 +133,20 @@ export default function Dashboard() {
         unit_cost: actualPurchasePrice
       }]);
 
+      // ৫. স্ট্যাটাস আপডেট
       await supabase.from('product_serials').update({ status: 'sold', sale_id: saleData.id }).eq('id', serialId);
       
+      // ৬. স্টক কমানো
       const { data: product } = await supabase.from('products').select('stock_qty').eq('id', productId).single();
       if (product) {
         await supabase.from('products').update({ stock_qty: product.stock_qty - 1 }).eq('id', productId);
       }
 
       alert("বিক্রয় সফলভাবে সম্পন্ন হয়েছে!");
-      
-      // মেমোর জন্য ডাটা localStorage-এ সেভ করা
-      localStorage.setItem('last_sale_id', saleData.id.toString());
       localStorage.setItem('warranty', warranty);
 
-      fetchDashboardData(); // ড্যাশবোর্ড আপডেট
-      router.push('/receipt'); // মেমো পেজে যাওয়া
+      fetchDashboardData();
+      router.push('/receipt');
 
     } catch (error: any) {
       alert(error.message);
@@ -200,9 +160,7 @@ export default function Dashboard() {
       <div className="max-w-4xl mx-auto">
         <div className="flex justify-between items-center mb-6 bg-white p-4 rounded-lg shadow">
           <h1 className="text-2xl font-bold text-gray-800">ড্যাশবোর্ড</h1>
-          <Link href="/" className="bg-gray-800 text-white px-4 py-2 rounded hover:bg-gray-700">
-            হোমে ফিরুন
-          </Link>
+          <Link href="/" className="bg-gray-800 text-white px-4 py-2 rounded hover:bg-gray-700">হোমে ফিরুন</Link>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
@@ -228,48 +186,66 @@ export default function Dashboard() {
               <label className="block text-sm font-medium text-gray-700 mb-1">সিরিয়াল নম্বর</label>
               <div className="flex gap-2">
                 <input type="text" value={serialNo} onChange={(e) => {setSerialNo(e.target.value); checkSerial(e.target.value);}} className="w-full border p-2 rounded focus:outline-blue-500" placeholder="যেমন: ASUS-H110-01" />
-                <button type="button" onClick={startScanner} className="bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700 whitespace-nowrap">স্ক্যান করুন</button>
+                <button type="button" onClick={startScanner} className="bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700">স্ক্যান</button>
               </div>
             </div>
 
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-1">প্রোডাক্টের নাম</label>
-              <input type="text" value={productName} readOnly className="w-full border p-2 rounded bg-gray-100 focus:outline-none" placeholder="সিরিয়াল দিলে এখানে নাম আসবে" />
+              <input type="text" value={productName} readOnly className="w-full border p-2 rounded bg-gray-100" placeholder="সিরিয়াল দিলে নাম আসবে" />
             </div>
 
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-1">ক্রয় মূল্য (৳)</label>
-              <input type="text" value={purchasePrice} readOnly className="w-full border p-2 rounded bg-gray-100 focus:outline-none" placeholder="ক্রয় মূল্য" />
+              <div className="relative flex items-center">
+                <input type="text" value={showPurchasePrice ? purchasePrice : (purchasePrice ? '*****' : '')} readOnly className="w-full border p-2 pr-10 rounded bg-gray-100" placeholder="ক্রয় মূল্য" />
+                <button type="button" onClick={() => setShowPurchasePrice(!showPurchasePrice)} className="absolute right-2 text-gray-500 hover:text-gray-800">
+                  {showPurchasePrice ? (
+                    <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
+                  ) : (
+                    <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M9.88 9.88a3 3 0 1 0 4.24 4.24"/><path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c7 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68"/><path d="M6.61 6.61A13.526 13.526 0 0 0 2 12s3 7 10 7a9.74 9.74 0 0 0 5.39-1.61"/><line x1="2" x2="22" y1="2" y2="22"/></svg>
+                  )}
+                </button>
+              </div>
             </div>
 
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-1">বিক্রয় মূল্য (৳)</label>
-              <input type="number" value={sellPrice} onChange={(e) => setSellPrice(e.target.value)} className="w-full border p-2 rounded focus:outline-blue-500" placeholder="টাকার পরিমাণ" required />
+              <input type="number" value={sellPrice} onChange={(e) => setSellPrice(e.target.value)} className="w-full border p-2 rounded" required placeholder="টাকার পরিমাণ" />
             </div>
 
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-1">কাস্টমারের নাম</label>
-              <input type="text" value={customerName} onChange={(e) => setCustomerName(e.target.value)} className="w-full border p-2 rounded focus:outline-blue-500" placeholder="কাস্টমারের নাম লিখুন" />
+              <input type="text" value={customerName} onChange={(e) => setCustomerName(e.target.value)} className="w-full border p-2 rounded" placeholder="কাস্টমারের নাম" />
             </div>
 
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">কাস্টমারের মোবাইল</label>
-              <input type="text" value={customerPhone} onChange={(e) => setCustomerPhone(e.target.value)} className="w-full border p-2 rounded focus:outline-blue-500" placeholder="মোবাইল নম্বর" />
+              <label className="block text-sm font-medium text-gray-700 mb-1">মোবাইল</label>
+              <input type="text" value={customerPhone} onChange={(e) => setCustomerPhone(e.target.value)} className="w-full border p-2 rounded" placeholder="মোবাইল নম্বর" />
             </div>
 
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-1">জমা টাকা (৳)</label>
-              <input type="number" value={paidAmount} onChange={(e) => setPaidAmount(e.target.value)} className="w-full border p-2 rounded focus:outline-blue-500" placeholder="কাস্টমার কত টাকা দিলো" />
+              <input type="number" value={paidAmount} onChange={(e) => setPaidAmount(e.target.value)} className="w-full border p-2 rounded" placeholder="কাস্টমার কত টাকা দিলো" />
             </div>
 
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">ওয়ারেন্টি (যেমন: ১ বছর, ৬ মাস)</label>
-              <input type="text" value={warranty} onChange={(e) => setWarranty(e.target.value)} className="w-full border p-2 rounded focus:outline-blue-500" placeholder="যেমন: 1 Year" />
+              <label className="block text-sm font-medium text-gray-700 mb-1">ওয়ারেন্টি</label>
+              <input type="text" value={warranty} onChange={(e) => setWarranty(e.target.value)} className="w-full border p-2 rounded" placeholder="যেমন: 1 Year" />
             </div>
 
-            <div className="md:col-span-2">
-              <label className="block text-sm font-medium text-gray-700 mb-1">বাকি পরিশোধের তারিখ</label>
-              <input type="date" value={dueDate} onChange={(e) => setDueDate(e.target.value)} className="w-full border p-2 rounded focus:outline-blue-500" />
+            {/* Due Date Toggle Button */}
+            <div className="md:col-span-2 mt-2">
+              <button type="button" onClick={() => setShowDueDate(!showDueDate)} className="w-full text-left bg-gray-50 hover:bg-gray-100 p-2 rounded border flex justify-between items-center">
+                <span className="text-sm font-medium text-gray-700">বাকি পরিশোধের তারিখ (যদি থাকে)</span>
+                <span className="text-blue-600 text-sm">{showDueDate ? 'লুকান' : '+ যোগ করুন'}</span>
+              </button>
+              
+              {showDueDate && (
+                <div className="mt-2">
+                  <input type="date" value={dueDate} onChange={(e) => setDueDate(e.target.value)} className="w-full border p-2 rounded" />
+                </div>
+              )}
             </div>
           </div>
 
@@ -281,9 +257,9 @@ export default function Dashboard() {
         {showScanner && (
           <div className="fixed inset-0 bg-black bg-opacity-75 flex items-center justify-center p-4 z-50">
             <div className="bg-white p-4 rounded-lg w-full max-w-md">
-              <h3 className="text-lg font-bold mb-4 text-center">সিরিয়াল নম্বর স্ক্যান করুন</h3>
+              <h3 className="text-lg font-bold mb-4 text-center">স্ক্যান করুন</h3>
               <div id="reader" className="w-full"></div>
-              <button type="button" onClick={() => setShowScanner(false)} className="w-full mt-4 bg-red-500 text-white py-2 rounded hover:bg-red-600">বাতিল করুন</button>
+              <button type="button" onClick={() => setShowScanner(false)} className="w-full mt-4 bg-red-500 text-white py-2 rounded">বাতিল</button>
             </div>
           </div>
         )}
