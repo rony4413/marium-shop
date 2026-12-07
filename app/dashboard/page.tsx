@@ -18,13 +18,13 @@ export default function Dashboard() {
   const [serialNo, setSerialNo] = useState('');
   const [productName, setProductName] = useState('');
   const [purchasePrice, setPurchasePrice] = useState('');
-  const [showPurchasePrice, setShowPurchasePrice] = useState(false); // চোখের বাটনের জন্য
+  const [showPurchasePrice, setShowPurchasePrice] = useState(false);
   const [customerName, setCustomerName] = useState('');
   const [customerPhone, setCustomerPhone] = useState('');
   const [sellPrice, setSellPrice] = useState('');
   const [paidAmount, setPaidAmount] = useState('');
   const [dueDate, setDueDate] = useState('');
-  const [showDueDate, setShowDueDate] = useState(false); // বাকির তারিখের স্লাইডের জন্য
+  const [showDueDate, setShowDueDate] = useState(false);
   const [warranty, setWarranty] = useState(''); 
 
   useEffect(() => {
@@ -89,7 +89,6 @@ export default function Dashboard() {
     setLoading(true);
 
     try {
-      // ১. সিরিয়াল চেক
       const { data: serialData, error: sErr } = await supabase.from('product_serials').select('id, product_id, status, products(purchase_price)').eq('serial_no', serialNo).single();
       if (sErr || !serialData) throw new Error("প্রোডাক্ট পাওয়া যায়নি!");
       if (serialData.status === 'sold') throw new Error("প্রোডাক্টটি বিক্রি হয়ে গেছে!");
@@ -102,14 +101,12 @@ export default function Dashboard() {
       const paid = Number(paidAmount) || 0;
       const due = totalAmount - paid;
 
-      // ২. কাস্টমার তৈরি
       let customerId = null;
       if (customerName.trim() !== '') {
         const { data: cData } = await supabase.from('customers').insert([{ name: customerName, phone: customerPhone }]).select().single();
         if (cData) customerId = cData.id;
       }
 
-      // ৩. সেল তৈরি
       const today = new Date().toISOString().split('T')[0];
       const { data: saleData, error: saleError } = await supabase.from('sales').insert([{
         customer_id: customerId,
@@ -118,12 +115,11 @@ export default function Dashboard() {
         total_cost: actualPurchasePrice,
         paid_amount: paid,
         due_amount: due,
-        due_date: showDueDate ? dueDate : null // টগল অন থাকলেই তারিখ সেভ হবে
+        due_date: showDueDate ? dueDate : null
       }]).select().single();
 
       if (saleError) throw saleError;
 
-      // ৪. সেল আইটেম
       await supabase.from('sale_items').insert([{
         sale_id: saleData.id,
         product_id: productId,
@@ -133,10 +129,8 @@ export default function Dashboard() {
         unit_cost: actualPurchasePrice
       }]);
 
-      // ৫. স্ট্যাটাস আপডেট
       await supabase.from('product_serials').update({ status: 'sold', sale_id: saleData.id }).eq('id', serialId);
       
-      // ৬. স্টক কমানো
       const { data: product } = await supabase.from('products').select('stock_qty').eq('id', productId).single();
       if (product) {
         await supabase.from('products').update({ stock_qty: product.stock_qty - 1 }).eq('id', productId);
@@ -234,7 +228,6 @@ export default function Dashboard() {
               <input type="text" value={warranty} onChange={(e) => setWarranty(e.target.value)} className="w-full border p-2 rounded" placeholder="যেমন: 1 Year" />
             </div>
 
-            {/* Due Date Toggle Button */}
             <div className="md:col-span-2 mt-2">
               <button type="button" onClick={() => setShowDueDate(!showDueDate)} className="w-full text-left bg-gray-50 hover:bg-gray-100 p-2 rounded border flex justify-between items-center">
                 <span className="text-sm font-medium text-gray-700">বাকি পরিশোধের তারিখ (যদি থাকে)</span>
