@@ -1,6 +1,5 @@
 'use client';
 
-
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { supabase } from '../supabase';
@@ -10,11 +9,17 @@ export default function Receipt() {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    fetchLatestSale();
+    const saleId = localStorage.getItem('last_sale_id');
+    const warranty = localStorage.getItem('warranty');
+    
+    if (saleId) {
+      fetchSaleData(saleId, warranty);
+    } else {
+      setLoading(false);
+    }
   }, []);
 
-  const fetchLatestSale = async () => {
-    // সবচেয়ে নতুন সেলটি খুঁজে বের করা
+  const fetchSaleData = async (saleId: string, warranty: string | null) => {
     const { data } = await supabase
       .from('sales')
       .select(`
@@ -26,11 +31,12 @@ export default function Receipt() {
           product_serials ( serial_no )
         )
       `)
-      .order('created_at', { ascending: false })
-      .limit(1)
+      .eq('id', saleId)
       .single();
 
-    if (data) setSaleData(data);
+    if (data) {
+      setSaleData({ ...data, warranty });
+    }
     setLoading(false);
   };
 
@@ -46,7 +52,6 @@ export default function Receipt() {
 
   return (
     <div className="min-h-screen bg-gray-100 p-4 flex flex-col items-center">
-      
       <div className="bg-white p-8 rounded-lg shadow-md w-full max-w-md" id="memo-section">
         <div className="text-center mb-6 border-b pb-4">
           <h1 className="text-2xl font-bold text-gray-800">Marium Computer Shop</h1>
@@ -76,6 +81,7 @@ export default function Receipt() {
               <td className="py-2">
                 <p className="font-semibold">{item?.products?.name}</p>
                 <p className="text-xs text-gray-500">সিরিয়াল: {item?.product_serials?.serial_no}</p>
+                {saleData.warranty && <p className="text-xs text-blue-600">ওয়ারেন্টি: {saleData.warranty}</p>}
               </td>
               <td className="py-2 text-right">৳ {saleData.total_amount}</td>
             </tr>
@@ -95,14 +101,10 @@ export default function Receipt() {
             <span>বাকি:</span>
             <span>৳ {saleData.due_amount}</span>
           </div>
-          {saleData.due_amount > 0 && (
-            <p className="text-xs text-gray-500 mt-1 text-right">বাকি পরিশোধের তারিখ: {saleData.due_date}</p>
-          )}
         </div>
 
         <div className="text-center mt-8 text-xs text-gray-500 border-t pt-4">
           <p>ধন্যবাদ! আবার আসবেন।</p>
-          <p>মালামাল বিক্রির পর ওয়ারেন্টি কেবল এই মেমোর ভিত্তিতে প্রযোজ্য।</p>
         </div>
       </div>
 
@@ -114,14 +116,6 @@ export default function Receipt() {
           ড্যাশবোর্ডে ফিরুন
         </Link>
       </div>
-
-      <style jsx global>{`
-        @media print {
-          body { background: white; }
-          .print\\:hidden { display: none !important; }
-          #memo-section { box-shadow: none; border: 1px solid #ccc; margin: 0; padding: 20px; }
-        }
-      `}</style>
     </div>
   );
 }

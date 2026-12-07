@@ -11,13 +11,14 @@ export default function Dashboard() {
   const [showScanner, setShowScanner] = useState(false);
   const [loading, setLoading] = useState(false);
   
+  // ড্যাশবোর্ডের সামারি স্টেট
   const [totalStock, setTotalStock] = useState(0);
   const [todayProfit, setTodayProfit] = useState(0);
   const [totalDue, setTotalDue] = useState(0);
 
   const [serialNo, setSerialNo] = useState('');
   const [productName, setProductName] = useState('');
-  const [purchasePrice, setPurchasePrice] = useState(''); // নতুন: ক্রয় মূল্য
+  const [purchasePrice, setPurchasePrice] = useState('');
   const [customerName, setCustomerName] = useState('');
   const [customerPhone, setCustomerPhone] = useState('');
   const [sellPrice, setSellPrice] = useState('');
@@ -30,12 +31,14 @@ export default function Dashboard() {
   }, []);
 
   const fetchDashboardData = async () => {
+    // ১. মোট স্টক
     const { data: stockData } = await supabase.from('products').select('stock_qty');
     if (stockData) {
       const total = stockData.reduce((sum, item) => sum + (item.stock_qty || 0), 0);
       setTotalStock(total);
     }
 
+    // ২. আজকের প্রফিট
     const today = new Date().toISOString().split('T')[0];
     const { data: salesData } = await supabase
       .from('sales')
@@ -47,6 +50,7 @@ export default function Dashboard() {
       setTodayProfit(profit);
     }
 
+    // ৩. মোট বাকি
     const { data: dueData } = await supabase.from('sales').select('due_amount');
     if (dueData) {
       const due = dueData.reduce((sum, sale) => sum + (sale.due_amount || 0), 0);
@@ -80,8 +84,8 @@ export default function Dashboard() {
 
       if (prodData) {
         setProductName(prodData.name);
-        setSellPrice(prodData.sell_price.toString());
-        setPurchasePrice(prodData.purchase_price.toString()); // ক্রয় মূল্য সেট করা
+        setPurchasePrice(prodData.purchase_price.toString());
+        // বিক্রয় মূল্য এখানে সেট করা হচ্ছে না, যাতে বক্স খালি থাকে
       } else {
         setProductName('প্রোডাক্টের নাম পাওয়া যায়নি');
       }
@@ -150,7 +154,7 @@ export default function Dashboard() {
         .insert([{
           customer_id: customerId,
           total_amount: totalAmount,
-          total_cost: actualPurchasePrice, // এখানে আসল ক্রয় মূল্য সেভ হবে
+          total_cost: actualPurchasePrice,
           paid_amount: paid,
           due_amount: due,
           due_date: dueDate || null
@@ -177,8 +181,12 @@ export default function Dashboard() {
 
       alert("বিক্রয় সফলভাবে সম্পন্ন হয়েছে!");
       
-      fetchDashboardData(); 
-      router.push(`/receipt?id=${saleData.id}&warranty=${warranty}`);
+      // মেমোর জন্য ডাটা localStorage-এ সেভ করা
+      localStorage.setItem('last_sale_id', saleData.id.toString());
+      localStorage.setItem('warranty', warranty);
+
+      fetchDashboardData(); // ড্যাশবোর্ড আপডেট
+      router.push('/receipt'); // মেমো পেজে যাওয়া
 
     } catch (error: any) {
       alert(error.message);
@@ -235,7 +243,7 @@ export default function Dashboard() {
             </div>
 
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">বিক্রয় মূল্য (৳) (পরিবর্তনযোগ্য)</label>
+              <label className="block text-sm font-medium text-gray-700 mb-1">বিক্রয় মূল্য (৳)</label>
               <input type="number" value={sellPrice} onChange={(e) => setSellPrice(e.target.value)} className="w-full border p-2 rounded focus:outline-blue-500" placeholder="টাকার পরিমাণ" required />
             </div>
 
