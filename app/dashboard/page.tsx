@@ -11,13 +11,13 @@ export default function Dashboard() {
   const [showScanner, setShowScanner] = useState(false);
   const [loading, setLoading] = useState(false);
   
-  // ড্যাশবোর্ডের সামারি স্টেট
   const [totalStock, setTotalStock] = useState(0);
   const [todayProfit, setTodayProfit] = useState(0);
   const [totalDue, setTotalDue] = useState(0);
 
   const [serialNo, setSerialNo] = useState('');
   const [productName, setProductName] = useState('');
+  const [purchasePrice, setPurchasePrice] = useState(''); // নতুন: ক্রয় মূল্য
   const [customerName, setCustomerName] = useState('');
   const [customerPhone, setCustomerPhone] = useState('');
   const [sellPrice, setSellPrice] = useState('');
@@ -25,20 +25,17 @@ export default function Dashboard() {
   const [dueDate, setDueDate] = useState('');
   const [warranty, setWarranty] = useState(''); 
 
-  // পেজ লোড হওয়ার সময় ডাটা আনা
   useEffect(() => {
     fetchDashboardData();
   }, []);
 
   const fetchDashboardData = async () => {
-    // ১. মোট স্টক বের করা
     const { data: stockData } = await supabase.from('products').select('stock_qty');
     if (stockData) {
       const total = stockData.reduce((sum, item) => sum + (item.stock_qty || 0), 0);
       setTotalStock(total);
     }
 
-    // ২. আজকের প্রফিট বের করা
     const today = new Date().toISOString().split('T')[0];
     const { data: salesData } = await supabase
       .from('sales')
@@ -50,7 +47,6 @@ export default function Dashboard() {
       setTodayProfit(profit);
     }
 
-    // ৩. মোট বাকি বের করা
     const { data: dueData } = await supabase.from('sales').select('due_amount');
     if (dueData) {
       const due = dueData.reduce((sum, sale) => sum + (sale.due_amount || 0), 0);
@@ -72,18 +68,20 @@ export default function Dashboard() {
       if (serialError || !serialData) {
         setProductName('প্রোডাক্ট পাওয়া যায়নি');
         setSellPrice('');
+        setPurchasePrice('');
         return;
       }
 
       const { data: prodData } = await supabase
         .from('products')
-        .select('name, sell_price')
+        .select('name, sell_price, purchase_price')
         .eq('id', serialData.product_id)
         .single();
 
       if (prodData) {
         setProductName(prodData.name);
         setSellPrice(prodData.sell_price.toString());
+        setPurchasePrice(prodData.purchase_price.toString()); // ক্রয় মূল্য সেট করা
       } else {
         setProductName('প্রোডাক্টের নাম পাওয়া যায়নি');
       }
@@ -132,7 +130,7 @@ export default function Dashboard() {
 
       const productId = serialData.product_id;
       const serialId = serialData.id;
-      const purchasePrice = (serialData.products as any)?.purchase_price || 0;
+      const actualPurchasePrice = (serialData.products as any)?.purchase_price || 0;
       
       const totalAmount = Number(sellPrice);
       const paid = Number(paidAmount) || 0;
@@ -152,7 +150,7 @@ export default function Dashboard() {
         .insert([{
           customer_id: customerId,
           total_amount: totalAmount,
-          total_cost: purchasePrice,
+          total_cost: actualPurchasePrice, // এখানে আসল ক্রয় মূল্য সেভ হবে
           paid_amount: paid,
           due_amount: due,
           due_date: dueDate || null
@@ -167,7 +165,7 @@ export default function Dashboard() {
         serial_id: serialId,
         qty: 1,
         unit_price: totalAmount,
-        unit_cost: purchasePrice
+        unit_cost: actualPurchasePrice
       }]);
 
       await supabase.from('product_serials').update({ status: 'sold', sale_id: saleData.id }).eq('id', serialId);
@@ -179,7 +177,7 @@ export default function Dashboard() {
 
       alert("বিক্রয় সফলভাবে সম্পন্ন হয়েছে!");
       
-      fetchDashboardData(); // সেল শেষে সামারি আপডেট করা
+      fetchDashboardData(); 
       router.push(`/receipt?id=${saleData.id}&warranty=${warranty}`);
 
     } catch (error: any) {
@@ -199,7 +197,6 @@ export default function Dashboard() {
           </Link>
         </div>
 
-        {/* সামারি কার্ডসমূহ */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
           <div className="bg-white p-4 rounded-lg shadow border-l-4 border-blue-500">
             <h3 className="text-gray-500 text-sm">মোট স্টক</h3>
@@ -233,6 +230,16 @@ export default function Dashboard() {
             </div>
 
             <div>
+              <label className="block text-sm font-medium text-gray-700 mb-1">ক্রয় মূল্য (৳)</label>
+              <input type="text" value={purchasePrice} readOnly className="w-full border p-2 rounded bg-gray-100 focus:outline-none" placeholder="ক্রয় মূল্য" />
+            </div>
+
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-1">বিক্রয় মূল্য (৳) (পরিবর্তনযোগ্য)</label>
+              <input type="number" value={sellPrice} onChange={(e) => setSellPrice(e.target.value)} className="w-full border p-2 rounded focus:outline-blue-500" placeholder="টাকার পরিমাণ" required />
+            </div>
+
+            <div>
               <label className="block text-sm font-medium text-gray-700 mb-1">কাস্টমারের নাম</label>
               <input type="text" value={customerName} onChange={(e) => setCustomerName(e.target.value)} className="w-full border p-2 rounded focus:outline-blue-500" placeholder="কাস্টমারের নাম লিখুন" />
             </div>
@@ -240,11 +247,6 @@ export default function Dashboard() {
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-1">কাস্টমারের মোবাইল</label>
               <input type="text" value={customerPhone} onChange={(e) => setCustomerPhone(e.target.value)} className="w-full border p-2 rounded focus:outline-blue-500" placeholder="মোবাইল নম্বর" />
-            </div>
-
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">বিক্রয় মূল্য (৳)</label>
-              <input type="number" value={sellPrice} onChange={(e) => setSellPrice(e.target.value)} className="w-full border p-2 rounded focus:outline-blue-500" placeholder="টাকার পরিমাণ" required />
             </div>
 
             <div>
@@ -257,7 +259,7 @@ export default function Dashboard() {
               <input type="text" value={warranty} onChange={(e) => setWarranty(e.target.value)} className="w-full border p-2 rounded focus:outline-blue-500" placeholder="যেমন: 1 Year" />
             </div>
 
-            <div>
+            <div className="md:col-span-2">
               <label className="block text-sm font-medium text-gray-700 mb-1">বাকি পরিশোধের তারিখ</label>
               <input type="date" value={dueDate} onChange={(e) => setDueDate(e.target.value)} className="w-full border p-2 rounded focus:outline-blue-500" />
             </div>
