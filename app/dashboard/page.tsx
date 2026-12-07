@@ -28,6 +28,7 @@ export default function Dashboard() {
   const [customerName, setCustomerName] = useState('');
   const [customerPhone, setCustomerPhone] = useState('');
   const [sellPrice, setSellPrice] = useState('');
+  const [discount, setDiscount] = useState('0'); // নতুন ডিসকাউন্ট স্টেট
   const [paidAmount, setPaidAmount] = useState('');
   const [dueDate, setDueDate] = useState('');
   const [showDueDate, setShowDueDate] = useState(false);
@@ -59,7 +60,6 @@ export default function Dashboard() {
     }
   };
 
-  // সার্চ ফাংশন
   const handleSearch = async (query: string) => {
     setSearchQuery(query);
     if (query.length < 2) {
@@ -120,11 +120,11 @@ export default function Dashboard() {
     setSearchResults(combinedResults);
   };
 
-  // সার্চ রেজাল্টে ক্লিক করলে ফর্মে বসানো
   const selectProduct = (result: any) => {
     setSerialNo(result.serial_no);
     setProductName(result.name);
     setPurchasePrice(result.purchase_price.toString());
+    setSellPrice(result.sell_price.toString()); // ডিফল্ট বিক্রয় মূল্য বসে যাবে
     setSearchQuery('');
     setSearchResults([]);
   };
@@ -156,9 +156,13 @@ export default function Dashboard() {
       const serialId = serialData.id;
       const actualPurchasePrice = (serialData.products as any)?.purchase_price || 0;
       
-      const totalAmount = Number(sellPrice);
+      // ডিসকাউন্ট হিসাব
+      const originalPrice = Number(sellPrice);
+      const discountAmount = Number(discount) || 0;
+      const finalAmount = originalPrice - discountAmount; // মোট বিল
+      
       const paid = Number(paidAmount) || 0;
-      const due = totalAmount - paid;
+      const due = finalAmount - paid;
 
       let customerId = null;
       if (customerName.trim() !== '') {
@@ -170,7 +174,7 @@ export default function Dashboard() {
       const { data: saleData, error: saleError } = await supabase.from('sales').insert([{
         customer_id: customerId,
         sale_date: today,
-        total_amount: totalAmount,
+        total_amount: finalAmount, // ডিসকাউন্ট বাদ দিয়ে মোট বিল
         total_cost: actualPurchasePrice,
         paid_amount: paid,
         due_amount: due,
@@ -184,7 +188,7 @@ export default function Dashboard() {
         product_id: productId,
         serial_id: serialId,
         qty: 1,
-        unit_price: totalAmount,
+        unit_price: originalPrice, // মেমোতে অরিজিনাল দাম দেখাবে
         unit_cost: actualPurchasePrice
       }]);
 
@@ -197,6 +201,7 @@ export default function Dashboard() {
 
       alert("বিক্রয় সফলভাবে সম্পন্ন হয়েছে!");
       localStorage.setItem('warranty', warranty);
+      localStorage.setItem('discount', discount.toString()); // মেমোর জন্য ডিসকাউন্ট সেভ
 
       fetchDashboardData();
       router.push('/receipt');
@@ -231,7 +236,6 @@ export default function Dashboard() {
           </div>
         </div>
 
-        {/* সার্চ বার */}
         <div className="bg-white p-4 rounded-lg shadow mb-6">
           <label className="block text-sm font-medium text-gray-700 mb-2">প্রোডাক্ট সার্চ (নাম বা সিরিয়াল নম্বর)</label>
           <div className="relative">
@@ -300,6 +304,12 @@ export default function Dashboard() {
               <input type="number" value={sellPrice} onChange={(e) => setSellPrice(e.target.value)} className="w-full border p-2 rounded" required placeholder="টাকার পরিমাণ" />
             </div>
 
+            {/* ডিসকাউন্ট ইনপুট */}
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-1">ডিসকাউন্ট (৳)</label>
+              <input type="number" value={discount} onChange={(e) => setDiscount(e.target.value)} className="w-full border p-2 rounded focus:outline-red-500" placeholder="ছাড়ের পরিমাণ" />
+            </div>
+
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-1">রনি ভাই, কাস্টমারের নাম কি?</label>
               <input type="text" value={customerName} onChange={(e) => setCustomerName(e.target.value)} className="w-full border p-2 rounded" placeholder="কাস্টমারের নাম লিখুন..." />
@@ -343,6 +353,22 @@ export default function Dashboard() {
                 </div>
               )}
             </div>
+          </div>
+
+          {/* লাইভ মোট হিসাব */}
+          <div className="mt-4 p-4 bg-blue-50 rounded border border-blue-200">
+             <div className="flex justify-between text-sm mb-1">
+                <span>বিক্রয় মূল্য:</span>
+                <span>৳ {sellPrice || 0}</span>
+             </div>
+             <div className="flex justify-between text-sm mb-1 text-red-600">
+                <span>ডিসকাউন্ট:</span>
+                <span>- ৳ {discount || 0}</span>
+             </div>
+             <div className="flex justify-between font-bold text-lg border-t border-blue-300 pt-2 mt-2">
+                <span>সর্বমোট:</span>
+                <span>৳ {(Number(sellPrice) || 0) - (Number(discount) || 0)}</span>
+             </div>
           </div>
 
           <button type="submit" disabled={loading} className={`w-full mt-6 font-bold py-3 rounded transition ${loading ? 'bg-gray-400' : 'bg-green-600 hover:bg-green-700 text-white'}`}>
