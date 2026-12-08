@@ -305,8 +305,19 @@ export default function Dashboard() {
   };
 
   return (
-    <div className="min-h-screen bg-gray-100 p-4">
-      <div className="max-w-6xl mx-auto">
+    <div 
+      className="min-h-screen p-4 relative"
+      style={{
+        backgroundImage: "url('/bg-banner.jpg')",
+        backgroundSize: "cover",
+        backgroundPosition: "center",
+        backgroundAttachment: "fixed",
+      }}
+    >
+      {/* ব্যাকগ্রাউন্ড ইমেজের ওপর হালকা আস্তরণ */}
+      <div className="absolute inset-0 bg-gray-900/80 z-0"></div>
+
+      <div className="max-w-6xl mx-auto relative z-10 flex flex-col min-h-screen">
         <div className="flex justify-between items-center mb-6 bg-white p-4 rounded-lg shadow">
           <h1 className="text-2xl font-bold text-gray-800">ড্যাশবোর্ড</h1>
         </div>
@@ -508,6 +519,12 @@ export default function Dashboard() {
             </div>
           </div>
         )}
+                {/* ফুটার */}
+        <footer className="mt-auto py-6 text-center border-t border-gray-500 mt-8 flex justify-between items-center px-4 text-gray-200">
+          <span className="flex-1 border-t border-gray-500"></span>
+          <p className="px-4 text-sm font-semibold">Marium Computer hamar dokan🥺</p>
+          <span className="flex-1 border-t border-gray-500"></span>
+        </footer>
       </div>
     </div>
   );
