@@ -1,7 +1,6 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { Html5QrcodeScanner } from 'html5-qrcode';
 import { supabase } from '../supabase';
@@ -310,7 +309,6 @@ export default function Dashboard() {
       <div className="max-w-6xl mx-auto">
         <div className="flex justify-between items-center mb-6 bg-white p-4 rounded-lg shadow">
           <h1 className="text-2xl font-bold text-gray-800">ড্যাশবোর্ড</h1>
-          <Link href="/" className="bg-gray-800 text-white px-4 py-2 rounded hover:bg-gray-700">হোমে ফিরুন</Link>
         </div>
 
         {/* সামারি */}
