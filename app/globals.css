@@ -11,24 +11,28 @@ body {
   font-family: Arial, Helvetica, sans-serif;
 }
 
-/* ইনপুট স্টাইল */
+/* ক্লিক করলে সবুজ বর্ডার */
 *:focus {
   outline: none !important;
 }
 input:focus, select:focus, textarea:focus {
-  border-color: #10b981 !important;
+  border-color: #10b981 !important; 
   box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.3) !important;
   border-width: 2px !important;
 }
-input:not(:placeholder-shown), select:valid, textarea:not(:placeholder-shown) {
-  border-color: #3b82f6 !important;
-  background-color: #eff6ff !important;
-  color: #111827 !important;
-  font-weight: 600 !important;
+
+/* টাইপ করলে নীল বর্ডার ও হালকা নীল ব্যাকগ্রাউন্ড */
+input:not(:placeholder-shown), 
+select:valid, 
+textarea:not(:placeholder-shown) {
+  border-color: #3b82f6 !important; 
+  background-color: #eff6ff !important; 
+  color: #111827 !important; 
+  font-weight: 600 !important; 
   border-width: 2px !important;
 }
 
-/* ফুটারের RGB রঙ */
+/* ফুটারের RGB অ্যানিমেশন (রঙ পরিবর্তন) */
 @keyframes rgb-text {
   0% { color: #ef4444; }
   20% { color: #eab308; }
@@ -38,24 +42,17 @@ input:not(:placeholder-shown), select:valid, textarea:not(:placeholder-shown) {
   100% { color: #d946ef; }
 }
 
-/* ডান থেকে বামে চলা */
-@keyframes footer-move {
-  from { transform: translateX(0); }
-  to { transform: translateX(-100%); }
-}
-
-.footer-marquee {
-  width: 100%;
-  overflow: hidden;
+.footer-rgb-text {
+  animation: rgb-text 7s linear infinite !important; /* ৭ সেকেন্ডে রঙ পরিবর্তন হবে */
+  font-size: 0.9rem !important; /* ফন্ট সাইজ ছোট করা হলো */
+  font-weight: 600 !important;
   white-space: nowrap;
 }
 
-.footer-rgb-text {
-  display: inline-block;
-  padding-left: 100%;      /* ডান পাশের বাইরে থেকে শুরু */
-  font-size: 2.5rem;       /* ফন্ট সাইজ */
-  font-weight: 900;
-  animation:
-    footer-move 3s linear infinite,   /* চলার সময় */
-    rgb-text 4s linear infinite;      /* রঙ বদলের সময় */
+/* ফুটারের লাইন (পুরো জায়গা জুড়ে থাকবে) */
+.footer-line {
+  flex-grow: 1;
+  border-top: 1px solid #9ca3af;
+  margin: 0 10px;
+  opacity: 0.5;
 }
