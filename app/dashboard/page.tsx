@@ -22,7 +22,7 @@ export default function Dashboard() {
   // কার্ট সিস্টেম স্টেট
   const [cart, setCart] = useState<any[]>([]);
   
-  // সিলেক্টেড প্রোডাক্টের স্টেট (Add to Cart এর আগে)
+  // সিলেক্টেড প্রোডাক্টের স্টেট
   const [selectedProduct, setSelectedProduct] = useState<any>(null);
   const [qty, setQty] = useState('1');
 
@@ -81,14 +81,12 @@ export default function Dashboard() {
       return;
     }
 
-    // সিরিয়াল ভিত্তিক সার্চ
     const { data: serials } = await supabase
       .from('product_serials')
       .select(`id, serial_no, status, products ( id, name, sell_price, purchase_price, track_serial )`)
       .ilike('serial_no', `%${query}%`)
       .limit(5);
 
-    // কোয়ান্টিটি ভিত্তিক সার্চ
     const { data: products } = await supabase
       .from('products')
       .select(`id, name, sell_price, purchase_price, stock_qty, track_serial, product_serials ( serial_no, status )`)
@@ -115,12 +113,11 @@ export default function Dashboard() {
     if (products) {
       products.forEach(p => {
         if (p.track_serial) {
-          // যদি সিরিয়াল ভিত্তিক হয়, তবে সিরিয়ালগুলো আলাদা করে দেখাবে
           p.product_serials.forEach((s: any) => {
             if (!combinedResults.find(r => r.serial_no === s.serial_no)) {
               combinedResults.push({
                 type: 'serial',
-                serial_id: s.serial_no, // এখানে সিরিয়াল নাম্বার টেক্সট হিসেবে ধরছি
+                serial_id: s.serial_no,
                 serial_no: s.serial_no,
                 product_id: p.id,
                 name: p.name,
@@ -131,7 +128,6 @@ export default function Dashboard() {
             }
           });
         } else {
-          // কোয়ান্টিটি ভিত্তিক
           if (!combinedResults.find(r => r.product_id === p.id && r.type === 'quantity')) {
             combinedResults.push({
               type: 'quantity',
@@ -161,7 +157,6 @@ export default function Dashboard() {
   const addToCart = () => {
     if (!selectedProduct) return;
 
-    // সিরিয়াল ভিত্তিক চেক
     if (selectedProduct.type === 'serial') {
       if (selectedProduct.status === 'sold') return alert("এই সিরিয়ালটি ইতিমধ্যে বিক্রি হয়ে গেছে!");
       if (cart.find(item => item.serial_no === selectedProduct.serial_no)) return alert("এই সিরিয়ালটি ইতিমধ্যে কার্টে আছে!");
@@ -177,7 +172,6 @@ export default function Dashboard() {
         qty: 1
       }]);
     } 
-    // কোয়ান্টিটি ভিত্তিক চেক
     else {
       const requestedQty = Number(qty);
       if (requestedQty <= 0) return alert("সঠিক পরিমাণ দিন!");
@@ -185,7 +179,6 @@ export default function Dashboard() {
       const existingIndex = cart.findIndex(item => item.type === 'quantity' && item.product_id === selectedProduct.product_id);
       
       if (existingIndex > -1) {
-        // যদি আগে থেকেই থাকে, তবে কোয়ান্টিটি বাড়ানো
         const newCart = [...cart];
         newCart[existingIndex].qty += requestedQty;
         
@@ -229,7 +222,6 @@ export default function Dashboard() {
     setLoading(true);
 
     try {
-      // ১. কাস্টমার তৈরি (যদি নাম থাকে)
       let customerId = null;
       if (customerName.trim() !== '') {
         const { data: cData } = await supabase.from('customers').insert([{ name: customerName, phone: customerPhone }]).select().single();
@@ -238,12 +230,11 @@ export default function Dashboard() {
 
       const today = new Date().toISOString().split('T')[0];
       
-      // ২. সেল তৈরি
       const { data: saleData, error: saleError } = await supabase.from('sales').insert([{
         customer_id: customerId,
         sale_date: today,
         total_amount: grandTotal,
-        total_cost: cart.reduce((sum, item) => sum + (item.purchase_price * item.qty), 0), // মোট ক্রয়মূল্য
+        total_cost: cart.reduce((sum, item) => sum + (item.purchase_price * item.qty), 0),
         discount_amount: discountAmount,
         paid_amount: paid,
         due_amount: due,
@@ -252,7 +243,6 @@ export default function Dashboard() {
 
       if (saleError) throw saleError;
 
-      // ৩. সেল আইটেম তৈরি
       const saleItems = cart.map(item => ({
         sale_id: saleData.id,
         product_id: item.product_id,
@@ -265,13 +255,11 @@ export default function Dashboard() {
 
       await supabase.from('sale_items').insert(saleItems);
 
-      // ৪. সিরিয়াল আপডেট ও স্টক কমানো
       for (const item of cart) {
         if (item.type === 'serial') {
           await supabase.from('product_serials').update({ status: 'sold', sale_id: saleData.id }).eq('id', item.serial_id);
         }
         
-        // স্টক আপডেট (সব ধরনের পণ্যের জন্যই)
         const { data: product } = await supabase.from('products').select('stock_qty').eq('id', item.product_id).single();
         if (product) {
           await supabase.from('products').update({ stock_qty: product.stock_qty - item.qty }).eq('id', item.product_id);
@@ -279,7 +267,7 @@ export default function Dashboard() {
       }
 
       alert("বিক্রয় সফলভাবে সম্পন্ন হয়েছে!");
-      localStorage.removeItem('marium_cart'); // কার্ট খালি করা
+      localStorage.removeItem('marium_cart');
       localStorage.setItem('warranty', warranty);
 
       fetchDashboardData();
@@ -306,43 +294,43 @@ export default function Dashboard() {
 
   return (
     <div 
-      className="min-h-screen p-4 relative"
+      className="min-h-screen p-4 relative flex flex-col"
       style={{
         backgroundImage: "url('/bg-banner.jpg')",
         backgroundSize: "cover",
         backgroundPosition: "center",
         backgroundAttachment: "fixed",
+        backgroundRepeat: "no-repeat"
       }}
     >
       {/* ব্যাকগ্রাউন্ড ইমেজের ওপর হালকা আস্তরণ */}
       <div className="absolute inset-0 bg-gray-900/80 z-0"></div>
 
-      <div className="max-w-6xl mx-auto relative z-10 flex flex-col min-h-screen">
-        <div className="flex justify-between items-center mb-6 bg-white p-4 rounded-lg shadow">
+      <div className="max-w-6xl mx-auto relative z-10 flex flex-col w-full flex-grow">
+        <div className="flex justify-between items-center mb-6 bg-white/90 backdrop-blur-sm p-4 rounded-lg shadow">
           <h1 className="text-2xl font-bold text-gray-800">ড্যাশবোর্ড</h1>
         </div>
 
         {/* সামারি */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
-          <div className="bg-white p-4 rounded-lg shadow border-l-4 border-blue-500">
+          <div className="bg-white/90 backdrop-blur-sm p-4 rounded-lg shadow border-l-4 border-blue-500">
             <h3 className="text-gray-500 text-sm">মোট স্টক</h3>
             <p className="text-2xl font-bold text-gray-800">{totalStock} আইটেম</p>
           </div>
-          <div className="bg-white p-4 rounded-lg shadow border-l-4 border-green-500">
+          <div className="bg-white/90 backdrop-blur-sm p-4 rounded-lg shadow border-l-4 border-green-500">
             <h3 className="text-gray-500 text-sm">আজকের প্রফিট</h3>
             <p className="text-2xl font-bold text-gray-800">৳ {todayProfit}</p>
           </div>
-          <div className="bg-white p-4 rounded-lg shadow border-l-4 border-red-500">
+          <div className="bg-white/90 backdrop-blur-sm p-4 rounded-lg shadow border-l-4 border-red-500">
             <h3 className="text-gray-500 text-sm">মোট বাকি</h3>
             <p className="text-2xl font-bold text-gray-800">৳ {totalDue}</p>
           </div>
         </div>
 
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-          
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 flex-grow">
           {/* বাম দিক: প্রোডাক্ট সার্চ ও অ্যাড */}
           <div>
-            <div className="bg-white p-4 rounded-lg shadow mb-4">
+            <div className="bg-white/90 backdrop-blur-sm p-4 rounded-lg shadow mb-4">
               <label className="block text-sm font-medium text-gray-700 mb-2">প্রোডাক্ট সার্চ</label>
               <div className="relative">
                 <input 
@@ -372,7 +360,7 @@ export default function Dashboard() {
             </div>
 
             {selectedProduct && (
-              <div className="bg-white p-4 rounded-lg shadow mb-4 border-l-4 border-blue-500">
+              <div className="bg-white/90 backdrop-blur-sm p-4 rounded-lg shadow mb-4 border-l-4 border-blue-500">
                 <h3 className="font-bold text-lg mb-2">{selectedProduct.name}</h3>
                 <div className="grid grid-cols-2 gap-2 text-sm mb-4">
                   <div>
@@ -413,7 +401,7 @@ export default function Dashboard() {
 
           {/* ডান দিক: কার্ট ও পেমেন্ট */}
           <div>
-            <form onSubmit={handleSale} className="bg-white p-6 rounded-lg shadow">
+            <form onSubmit={handleSale} className="bg-white/90 backdrop-blur-sm p-6 rounded-lg shadow">
               <h2 className="text-xl font-bold mb-4 text-gray-800 border-b pb-2">কার্ট</h2>
               
               {cart.length === 0 ? (
@@ -478,25 +466,25 @@ export default function Dashboard() {
                 </div>
               </div>
 
-              {/* হিসাব */}
-              <div className="mt-6 p-4 bg-gray-50 rounded border">
-                <div className="flex justify-between text-sm mb-1">
+              {/* হিসাব (লাল বক্স) */}
+              <div className="mt-6 p-4 bg-red-900/80 rounded border border-red-700">
+                <div className="flex justify-between text-sm mb-1 text-white">
                   <span>সাবটোটাল:</span>
                   <span>৳ {subTotal}</span>
                 </div>
-                <div className="flex justify-between text-sm mb-1 text-red-600">
+                <div className="flex justify-between text-sm mb-1 text-yellow-300">
                   <span>ডিসকাউন্ট:</span>
                   <span>- ৳ {discountAmount}</span>
                 </div>
-                <div className="flex justify-between font-bold text-lg border-t pt-2 mt-2">
+                <div className="flex justify-between font-bold text-lg border-t border-red-700 pt-2 mt-2 text-white">
                   <span>সর্বমোট:</span>
                   <span>৳ {grandTotal}</span>
                 </div>
-                <div className="flex justify-between text-sm mt-1 text-green-600">
+                <div className="flex justify-between text-sm mt-1 text-green-300">
                   <span>জমা:</span>
                   <span>৳ {paid}</span>
                 </div>
-                <div className="flex justify-between text-sm mt-1 text-red-600 font-bold">
+                <div className="flex justify-between text-sm mt-1 text-red-300 font-bold">
                   <span>বাকি:</span>
                   <span>৳ {due}</span>
                 </div>
@@ -509,6 +497,13 @@ export default function Dashboard() {
           </div>
         </div>
 
+        {/* ফুটার */}
+        <footer className="mt-auto py-6 flex items-center justify-between w-full px-2 mt-8">
+          <div className="footer-line"></div>
+          <p className="footer-rgb-text">Marium Computer hamar dokan 🥺</p>
+          <div className="footer-line"></div>
+        </footer>
+
         {/* স্ক্যানার মোডাল */}
         {showScanner && (
           <div className="fixed inset-0 bg-black bg-opacity-75 flex items-center justify-center p-4 z-50">
@@ -519,12 +514,6 @@ export default function Dashboard() {
             </div>
           </div>
         )}
-                {/* ফুটার */}
-        <footer className="mt-auto py-6 text-center border-t border-gray-500 mt-8 flex justify-between items-center px-4 text-gray-200">
-          <span className="flex-1 border-t border-gray-500"></span>
-          <p className="px-4 text-sm font-semibold">Marium Computer hamar dokan🥺</p>
-          <span className="flex-1 border-t border-gray-500"></span>
-        </footer>
       </div>
     </div>
   );
