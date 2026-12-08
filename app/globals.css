@@ -8,7 +8,6 @@
 body {
   background: var(--background);
   color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
 }
 
 /* ক্লিক করলে সবুজ বর্ডার */
@@ -16,43 +15,48 @@ body {
   outline: none !important;
 }
 input:focus, select:focus, textarea:focus {
-  border-color: #10b981 !important; 
+  border-color: #10b981 !important;
   box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.3) !important;
-  border-width: 2px !important;
 }
 
 /* টাইপ করলে নীল বর্ডার ও হালকা নীল ব্যাকগ্রাউন্ড */
-input:not(:placeholder-shown), 
-select:valid, 
+input:not(:placeholder-shown),
+select:valid,
 textarea:not(:placeholder-shown) {
-  border-color: #3b82f6 !important; 
-  background-color: #eff6ff !important; 
-  color: #111827 !important; 
-  font-weight: 600 !important; 
-  border-width: 2px !important;
-}
-
-/* ফুটারের RGB অ্যানিমেশন (রঙ পরিবর্তন) */
-@keyframes rgb-text {
-  0% { color: #ef4444; }
-  20% { color: #eab308; }
-  40% { color: #22c55e; }
-  60% { color: #06b6d4; }
-  80% { color: #3b82f6; }
-  100% { color: #d946ef; }
-}
-
-.footer-rgb-text {
-  animation: rgb-text 7s linear infinite !important; /* ৭ সেকেন্ডে রঙ পরিবর্তন হবে */
-  font-size: 0.9rem !important; /* ফন্ট সাইজ ছোট করা হলো */
+  border-color: #3b82f6 !important;
+  background-color: rgba(239, 246, 255, 0.85) !important;
+  color: #111827 !important;
   font-weight: 600 !important;
+}
+
+/* ফুটারের রঙ বদল */
+@keyframes rgb-text {
+  0% { color: #dc2626; }
+  20% { color: #a16207; }
+  40% { color: #15803d; }
+  60% { color: #0e7490; }
+  80% { color: #1d4ed8; }
+  100% { color: #a21caf; }
+}
+
+/* ডান থেকে বামে চলা */
+@keyframes footer-move {
+  from { transform: translateX(0); }
+  to { transform: translateX(-100%); }
+}
+
+.footer-marquee {
+  width: 100%;
+  overflow: hidden;
   white-space: nowrap;
 }
 
-/* ফুটারের স্পিড কমানো (৭ সেকেন্ড) */
 .footer-rgb-text {
-  animation: rgb-text 7s linear infinite !important;
-  font-size: 1.1rem !important; /* লেখা আরও বড় করা হলো */
-  font-weight: bold !important;
-  white-space: nowrap;
+  display: inline-block;
+  padding-left: 100%;
+  font-size: 18px;
+  font-weight: 700;
+  animation:
+    footer-move 5s linear infinite,
+    rgb-text 4s linear infinite;
 }
