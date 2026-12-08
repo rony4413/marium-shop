@@ -49,10 +49,10 @@ textarea:not(:placeholder-shown) {
   white-space: nowrap;
 }
 
-/* ফুটারের লাইন (পুরো জায়গা জুড়ে থাকবে) */
-.footer-line {
-  flex-grow: 1;
-  border-top: 1px solid #9ca3af;
-  margin: 0 10px;
-  opacity: 0.5;
+/* ফুটারের স্পিড কমানো (৭ সেকেন্ড) */
+.footer-rgb-text {
+  animation: rgb-text 7s linear infinite !important;
+  font-size: 1.1rem !important; /* লেখা আরও বড় করা হলো */
+  font-weight: bold !important;
+  white-space: nowrap;
 }

@@ -11,21 +11,17 @@ export default function Dashboard() {
   const [showScanner, setShowScanner] = useState(false);
   const [loading, setLoading] = useState(false);
   
-  // ড্যাশবোর্ড সামারি
   const [totalStock, setTotalStock] = useState(0);
   const [todayProfit, setTodayProfit] = useState(0);
   const [totalDue, setTotalDue] = useState(0);
 
-  // সার্চ স্টেট
   const [searchQuery, setSearchQuery] = useState('');
   const [searchResults, setSearchResults] = useState<any[]>([]);
 
-  // কার্ট সিস্টেম স্টেট
   const [cart, setCart] = useState<any[]>([]);
   const [selectedProduct, setSelectedProduct] = useState<any>(null);
   const [qty, setQty] = useState('1');
 
-  // পেমেন্ট ও কাস্টমার স্টেট
   const [customerName, setCustomerName] = useState('');
   const [customerPhone, setCustomerPhone] = useState('');
   const [discount, setDiscount] = useState('0');
@@ -34,7 +30,6 @@ export default function Dashboard() {
   const [warranty, setWarranty] = useState('');
   const [dueDate, setDueDate] = useState('');
 
-  // ক্যালকুলেশন
   const subTotal = cart.reduce((sum, item) => sum + (item.sell_price * item.qty), 0);
   const discountAmount = Number(discount) || 0;
   const grandTotal = subTotal - discountAmount;
@@ -44,8 +39,6 @@ export default function Dashboard() {
   useEffect(() => {
     const savedCart = localStorage.getItem('marium_cart');
     if (savedCart) setCart(JSON.parse(savedCart));
-    
-    // ডিফল্টভাবে স্টকে থাকা প্রোডাক্টগুলো লোড করা
     fetchAvailableProducts();
   }, []);
 
@@ -79,14 +72,12 @@ export default function Dashboard() {
   };
 
   const fetchAvailableProducts = async () => {
-    // সিরিয়াল ভিত্তিক প্রোডাক্ট
     const { data: serials } = await supabase
       .from('product_serials')
       .select(`id, serial_no, status, products ( id, name, sell_price, purchase_price, track_serial )`)
       .eq('status', 'in_stock')
       .limit(10);
 
-    // কোয়ান্টিটি ভিত্তিক প্রোডাক্ট
     const { data: products } = await supabase
       .from('products')
       .select(`id, name, sell_price, purchase_price, stock_qty, track_serial`)
@@ -135,7 +126,6 @@ export default function Dashboard() {
       return;
     }
 
-    // সার্চ লজিক
     const { data: serials } = await supabase
       .from('product_serials')
       .select(`id, serial_no, status, products ( id, name, sell_price, purchase_price, track_serial )`)
@@ -257,11 +247,7 @@ export default function Dashboard() {
   const handleSale = async (e: React.FormEvent) => {
     e.preventDefault();
     if (cart.length === 0) return alert("কার্টে কোনো পণ্য নেই!");
-    
-    // বাকি থাকলে তারিখ বাধ্যতামূলক
-    if (due > 0 && !dueDate) {
-      return alert("বাকি টাকা থাকলে পরিশোধের তারিখ দেওয়া বাধ্যতামূলক!");
-    }
+    if (due > 0 && !dueDate) return alert("বাকি টাকা থাকলে পরিশোধের তারিখ দেওয়া বাধ্যতামূলক!");
 
     setLoading(true);
 
@@ -337,20 +323,20 @@ export default function Dashboard() {
   };
 
   return (
-    <div 
-      className="flex h-screen overflow-hidden relative"
-      style={{
-        backgroundImage: "url('/bg-banner.jpg')",
-        backgroundSize: "cover",
-        backgroundPosition: "center",
-        backgroundRepeat: "no-repeat"
-      }}
-    >
-      {/* ট্রান্সপারেন্ট ওভারলে */}
-      <div className="absolute inset-0 bg-white/60 z-0"></div>
+    <div className="flex h-screen overflow-hidden bg-[#e0f2fe] relative">
+      {/* ট্রান্সপারেন্ট ব্যাকগ্রাউন্ড ছবি */}
+      <div 
+        className="absolute inset-0 z-0" 
+        style={{
+          backgroundImage: "url('/bg-banner.jpg')",
+          backgroundSize: "cover",
+          backgroundPosition: "center",
+          opacity: 0.15 // ছবিটা পুরো ট্রান্সপারেন্ট হবে
+        }}
+      ></div>
 
       {/* সাইডবার */}
-      <div className="w-64 bg-white border-r border-gray-200 flex flex-col shadow-sm z-20">
+      <div className="w-64 bg-white/80 backdrop-blur-md border-r border-gray-200 flex flex-col shadow-sm z-20">
         <div className="p-4 border-b border-gray-100 flex items-center gap-2">
           <div className="w-10 h-10 bg-blue-600 rounded-full flex items-center justify-center text-white font-bold text-xl">M</div>
           <div>
@@ -380,7 +366,7 @@ export default function Dashboard() {
       {/* মেইন কন্টেন্ট */}
       <div className="flex-1 flex flex-col h-full overflow-hidden relative z-10">
         {/* টপ বার */}
-        <header className="bg-white/90 backdrop-blur-sm border-b border-gray-200 p-3 flex justify-between items-center shadow-sm">
+        <header className="bg-white/80 backdrop-blur-md border-b border-gray-200 p-3 flex justify-between items-center shadow-sm">
           <div className="flex-1 max-w-xl">
             <div className="relative">
               <input 
@@ -404,27 +390,27 @@ export default function Dashboard() {
         <main className="flex-1 overflow-y-auto p-4">
           {/* টপ সামারি কার্ডস */}
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
-            <div className="bg-white/90 backdrop-blur-sm rounded-xl p-4 shadow-sm border border-gray-100 flex items-center gap-4">
+            <div className="bg-white/80 backdrop-blur-md rounded-xl p-4 shadow-sm border border-gray-200 flex items-center gap-4">
               <div className="w-12 h-12 bg-blue-100 rounded-lg flex items-center justify-center text-blue-600 text-2xl">📦</div>
               <div>
-                <p className="text-sm text-gray-500">মোট স্টক</p>
-                <p className="text-xl font-bold text-gray-800">{totalStock} আইটেম</p>
+                <p className="text-sm text-gray-500 font-medium">মোট স্টক</p>
+                <p className="text-2xl font-bold text-gray-800">{totalStock} আইটেম</p>
               </div>
             </div>
             
-            <div className="bg-white/90 backdrop-blur-sm rounded-xl p-4 shadow-sm border border-gray-100 flex items-center gap-4">
+            <div className="bg-white/80 backdrop-blur-md rounded-xl p-4 shadow-sm border border-gray-200 flex items-center gap-4">
               <div className="w-12 h-12 bg-green-100 rounded-lg flex items-center justify-center text-green-600 text-2xl">💵</div>
               <div>
-                <p className="text-sm text-gray-500">আজকের মোট সেলস</p>
-                <p className="text-xl font-bold text-gray-800">৳ {todayProfit}</p>
+                <p className="text-sm text-gray-500 font-medium">আজকের মোট সেলস</p>
+                <p className="text-2xl font-bold text-gray-800">৳ {todayProfit}</p>
               </div>
             </div>
             
-            <div className="bg-white/90 backdrop-blur-sm rounded-xl p-4 shadow-sm border border-gray-100 flex items-center gap-4">
+            <div className="bg-white/80 backdrop-blur-md rounded-xl p-4 shadow-sm border border-gray-200 flex items-center gap-4">
               <div className="w-12 h-12 bg-orange-100 rounded-lg flex items-center justify-center text-orange-600 text-2xl">⚠️</div>
               <div>
-                <p className="text-sm text-gray-500">মোট বাকি</p>
-                <p className="text-xl font-bold text-gray-800">৳ {totalDue}</p>
+                <p className="text-sm text-gray-500 font-medium">মোট বাকি</p>
+                <p className="text-2xl font-bold text-gray-800">৳ {totalDue}</p>
               </div>
             </div>
           </div>
@@ -434,36 +420,36 @@ export default function Dashboard() {
             
             {/* বাম কলাম: প্রোডাক্ট সার্চ ও লিস্ট */}
             <div className="lg:col-span-7 space-y-4">
-              <div className="bg-white/90 backdrop-blur-sm rounded-xl p-4 shadow-sm border border-gray-100">
-                <h2 className="font-bold text-gray-800 mb-3">পণ্য খুঁজুন বা বারকোড স্ক্যান করুন</h2>
+              <div className="bg-white/80 backdrop-blur-md rounded-xl p-4 shadow-sm border border-gray-200">
+                <h2 className="font-bold text-gray-800 text-lg mb-3">পণ্য খুঁজুন বা বারকোড স্ক্যান করুন</h2>
                 <div className="relative mb-4">
                   <input 
                     type="text" 
                     value={searchQuery}
                     onChange={(e) => handleSearch(e.target.value)}
-                    className="w-full border border-gray-300 p-3 pl-10 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500" 
+                    className="w-full border border-gray-300 p-3 pl-10 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 text-base" 
                     placeholder="পণ্যের নাম বা সিরিয়াল/বারকোড নম্বর লিখুন..." 
                   />
                   <span className="absolute left-3 top-3.5 text-gray-400">🔍</span>
                 </div>
 
                 {/* প্রোডাক্ট লিস্ট */}
-                <div className="space-y-2">
+                <div className="space-y-3">
                   {searchResults.map((res, index) => (
-                    <div key={index} className="flex items-center justify-between p-3 border border-gray-200 rounded-lg hover:shadow-md transition bg-white">
+                    <div key={index} className="flex items-center justify-between p-3 border border-gray-200 rounded-lg hover:shadow-md transition bg-white/90">
                       <div className="flex items-center gap-3">
                         <div className="w-12 h-12 bg-gray-100 rounded-lg flex items-center justify-center text-xl">💻</div>
                         <div>
-                          <p className="font-bold text-gray-800">{res.name}</p>
-                          <p className="text-xs text-gray-500">সিরিয়াল: {res.serial_no || 'N/A'}</p>
-                          <p className="text-xs text-gray-500">স্টক: {res.stock_qty || 1} টি</p>
+                          <p className="font-bold text-gray-800 text-base">{res.name}</p>
+                          <p className="text-sm text-gray-500">সিরিয়াল: {res.serial_no || 'N/A'}</p>
+                          <p className="text-sm text-gray-500">স্টক: {res.stock_qty || 1} টি</p>
                         </div>
                       </div>
                       <div className="text-right flex items-center gap-4">
-                        <p className="font-bold text-blue-600">৳ {res.sell_price}</p>
+                        <p className="font-bold text-blue-600 text-lg">৳ {res.sell_price}</p>
                         <button 
                           onClick={() => { setSelectedProduct(res); addToCart(); }}
-                          className="px-3 py-1 bg-blue-100 text-blue-700 rounded-lg text-sm font-semibold hover:bg-blue-200"
+                          className="px-4 py-2 bg-blue-100 text-blue-700 rounded-lg text-sm font-semibold hover:bg-blue-200"
                         >
                           + কার্টে যোগ করুন
                         </button>
@@ -476,9 +462,9 @@ export default function Dashboard() {
 
             {/* ডান কলাম: কার্ট */}
             <div className="lg:col-span-5">
-              <div className="bg-white/90 backdrop-blur-sm rounded-xl shadow-sm border border-gray-100 h-full flex flex-col">
+              <div className="bg-white/80 backdrop-blur-md rounded-xl shadow-sm border border-gray-200 h-full flex flex-col">
                 <div className="p-4 border-b border-gray-100 flex justify-between items-center">
-                  <h2 className="font-bold text-gray-800">শর্পিং কার্ট</h2>
+                  <h2 className="font-bold text-gray-800 text-lg">শর্পিং কার্ট</h2>
                   <button 
                     onClick={() => setCart([])}
                     className="text-red-500 hover:text-red-700 text-sm font-semibold"
@@ -491,7 +477,7 @@ export default function Dashboard() {
                   {cart.length === 0 ? (
                     <div className="text-center py-12 text-gray-400">
                       <div className="text-5xl mb-4">🛒</div>
-                      <p>কার্ট খালি</p>
+                      <p className="text-lg">কার্ট খালি</p>
                     </div>
                   ) : (
                     <div className="space-y-4">
@@ -518,25 +504,25 @@ export default function Dashboard() {
                 </div>
 
                 {/* কার্ট ফর্ম */}
-                <div className="p-4 bg-gray-50 border-t border-gray-100 rounded-b-xl">
+                <div className="p-4 bg-white/50 border-t border-gray-100 rounded-b-xl">
                   <div className="grid grid-cols-2 gap-3 mb-3">
                     <div>
-                      <label className="block text-xs font-semibold text-gray-700 mb-1">কাস্টমারের নাম</label>
-                      <input type="text" value={customerName} onChange={(e) => setCustomerName(e.target.value)} className="w-full border border-gray-300 p-2 rounded-lg text-sm" placeholder="নাম..." />
+                      <label className="block text-sm font-semibold text-gray-700 mb-1">রনি ভাই কাস্টমারের নাম কি?</label>
+                      <input type="text" value={customerName} onChange={(e) => setCustomerName(e.target.value)} className="w-full border border-gray-300 p-2 rounded-lg text-sm" placeholder="যেমন: রাসেল" />
                     </div>
                     <div>
-                      <label className="block text-xs font-semibold text-gray-700 mb-1">মোবাইল নাম্বার</label>
+                      <label className="block text-sm font-semibold text-gray-700 mb-1">রনি ভাই কাস্টমারের মোবাইল নাম্বার?</label>
                       <input type="text" value={customerPhone} onChange={(e) => setCustomerPhone(e.target.value)} className="w-full border border-gray-300 p-2 rounded-lg text-sm" placeholder="017..." />
                     </div>
                   </div>
                   
                   <div className="grid grid-cols-2 gap-3 mb-3">
                     <div>
-                      <label className="block text-xs font-semibold text-gray-700 mb-1">ডিসকাউন্ট (৳)</label>
+                      <label className="block text-sm font-semibold text-gray-700 mb-1">রনি ভাই কোনো ডিসকাউন্ট দিবেন কি?</label>
                       <input type="number" value={discount} onChange={(e) => setDiscount(e.target.value)} className="w-full border border-gray-300 p-2 rounded-lg text-sm" placeholder="৳ ০" />
                     </div>
                     <div>
-                      <label className="block text-xs font-semibold text-gray-700 mb-1">পেমেন্ট মেথড</label>
+                      <label className="block text-sm font-semibold text-gray-700 mb-1">কী কাস্টমার কিসে পেমেন্ট করছে?</label>
                       <select value={paymentMethod} onChange={(e) => setPaymentMethod(e.target.value)} className="w-full border border-gray-300 p-2 rounded-lg text-sm">
                         <option value="ক্যাশ">ক্যাশ</option>
                         <option value="বিকাশ">বিকাশ</option>
@@ -548,48 +534,48 @@ export default function Dashboard() {
 
                   <div className="grid grid-cols-2 gap-3 mb-3">
                     <div>
-                      <label className="block text-xs font-semibold text-gray-700 mb-1">ওয়ারেন্টি (যেমন: ১ বছর)</label>
-                      <input type="text" value={warranty} onChange={(e) => setWarranty(e.target.value)} className="w-full border border-gray-300 p-2 rounded-lg text-sm" placeholder="1 Year..." />
+                      <label className="block text-sm font-semibold text-gray-700 mb-1">ওয়ারেন্টি / গ্যারান্টি (ম্যানুয়ালি লিখুন)</label>
+                      <input type="text" value={warranty} onChange={(e) => setWarranty(e.target.value)} className="w-full border border-gray-300 p-2 rounded-lg text-sm" placeholder="যেমন: 1 Year" />
                     </div>
                     <div>
-                      <label className="block text-xs font-semibold text-gray-700 mb-1">জমা টাকা (৳)</label>
+                      <label className="block text-sm font-semibold text-gray-700 mb-1">রনি ভাই কাস্টমার কত টাকা জমা দিচ্ছে?</label>
                       <input type="number" value={paidAmount} onChange={(e) => setPaidAmount(e.target.value)} className="w-full border border-gray-300 p-2 rounded-lg text-sm" placeholder="৳ ০" />
                     </div>
                   </div>
 
-                  {/* বাকির তারিখ (শুধুমাত্র বাকি থাকলে দেখাবে) */}
+                  {/* বাকির তারিখ */}
                   {due > 0 && (
-                    <div className="mb-3 p-2 bg-red-50 border border-red-200 rounded-lg">
-                      <label className="block text-xs font-semibold text-red-700 mb-1">বাকি পরিশোধের তারিখ (আবশ্যক)</label>
+                    <div className="mb-3 p-3 bg-red-50 border border-red-200 rounded-lg">
+                      <label className="block text-sm font-bold text-red-700 mb-1">বাকি পরিশোধের তারিখ (আবশ্যক)</label>
                       <input type="date" value={dueDate} onChange={(e) => setDueDate(e.target.value)} className="w-full border border-red-300 p-2 rounded-lg text-sm" required />
                     </div>
                   )}
 
-                  {/* বিল সামারি (লাল বক্স) */}
+                  {/* বিল সামারি */}
                   <div className="mt-4 p-4 bg-red-800 rounded-xl text-white shadow-md">
-                    <div className="flex justify-between text-sm mb-1 text-gray-100">
+                    <div className="flex justify-between text-base mb-1 text-gray-100">
                       <span>সাব-টোটাল:</span>
                       <span>৳ {subTotal}</span>
                     </div>
-                    <div className="flex justify-between text-sm mb-1 text-yellow-300">
+                    <div className="flex justify-between text-base mb-1 text-yellow-300">
                       <span>ডিসকাউন্ট:</span>
                       <span>- ৳ {discountAmount}</span>
                     </div>
-                    <div className="flex justify-between font-bold text-lg border-t border-red-700 pt-2 mt-2 text-white">
+                    <div className="flex justify-between font-bold text-xl border-t border-red-700 pt-2 mt-2 text-white">
                       <span>সর্বমোট:</span>
                       <span>৳ {grandTotal}</span>
                     </div>
-                    <div className="flex justify-between text-sm mt-1 text-green-300">
+                    <div className="flex justify-between text-base mt-1 text-green-300">
                       <span>জমা:</span>
                       <span>৳ {paid}</span>
                     </div>
-                    <div className="flex justify-between text-sm mt-1 text-red-300 font-bold">
+                    <div className="flex justify-between text-base mt-1 text-red-300 font-bold">
                       <span>বাকি:</span>
                       <span>৳ {due}</span>
                     </div>
                   </div>
 
-                  <button type="submit" disabled={loading || cart.length === 0} onClick={handleSale} className={`w-full mt-4 font-bold py-3 rounded-xl transition ${loading || cart.length === 0 ? 'bg-gray-400 text-gray-700' : 'bg-blue-600 hover:bg-blue-700 text-white'}`}>
+                  <button type="submit" disabled={loading || cart.length === 0} onClick={handleSale} className={`w-full mt-4 font-bold py-3 rounded-xl text-lg transition ${loading || cart.length === 0 ? 'bg-gray-400 text-gray-700' : 'bg-blue-600 hover:bg-blue-700 text-white'}`}>
                     {loading ? 'প্রসেস হচ্ছে...' : '✔️ বিক্রয় সম্পন্ন করুন'}
                   </button>
                 </div>
@@ -598,15 +584,14 @@ export default function Dashboard() {
           </div>
         </main>
 
-        {/* ফুটার (ছোট ও ১ লাইনে) */}
-        <footer className="bg-white/80 backdrop-blur-sm border-t border-gray-200 p-1 text-center text-xs text-gray-500 flex items-center justify-center gap-2">
-          <span className="flex-1 border-t border-gray-300"></span>
-          <p className="footer-rgb-text text-sm">Marium Computer hamar dokan 🥺</p>
-          <span className="flex-1 border-t border-gray-300"></span>
+        {/* ফুটার (বড় ও এক লাইনে) */}
+        <footer className="bg-white/80 backdrop-blur-md border-t border-gray-200 p-1 text-center text-sm text-gray-600 flex items-center justify-center gap-4">
+          <span className="flex-1 border-t-2 border-dashed border-gray-400"></span>
+          <p className="footer-rgb-text text-base font-bold">Marium Computer hamar dokan 🥺</p>
+          <span className="flex-1 border-t-2 border-dashed border-gray-400"></span>
         </footer>
       </div>
 
-      {/* স্ক্যানার মোডাল */}
       {showScanner && (
         <div className="fixed inset-0 bg-black bg-opacity-75 flex items-center justify-center p-4 z-50">
           <div className="bg-white p-4 rounded-lg w-full max-w-md">
