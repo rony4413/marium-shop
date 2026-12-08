@@ -40,3 +40,13 @@ input:focus, select:focus, textarea:focus {
   box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.3) !important;
   border-width: 2px !important;
 }
+
+
+/* ইনপুট বক্সে টাইপ করা থাকলে (খালি না থাকলে) এই স্টাইল প্রযোজ্য হবে */
+input:not(:placeholder-shown), 
+select:valid, 
+textarea:not(:placeholder-shown) {
+  border-color: #3b82f6 !important; /* নীল রঙের বর্ডার */
+  background-color: #eff6ff !important; /* হালকা নীল ব্যাকগ্রাউন্ড */
+  font-weight: 600 !important; /* টেক্সট একটু মোটা হবে */
+}
