@@ -1,43 +1,14 @@
 @import "tailwindcss";
 
-/* পুরো অ্যাপের ডার্ক থিম */
 :root {
-  --background: #111827; /* গাঢ় নীলচে-কালো ব্যাকগ্রাউন্ড */
-  --foreground: #f3f4f6; /* হালকা সাদা লেখা */
-  --card-bg: #1f2937; /* কার্ডের ব্যাকগ্রাউন্ড */
-  --input-bg: #374151; /* ইনপুট বক্সের ব্যাকগ্রাউন্ড */
+  --background: #f3f4f6;
+  --foreground: #171717;
 }
 
 body {
   background: var(--background);
   color: var(--foreground);
   font-family: Arial, Helvetica, sans-serif;
-}
-
-/* সাদা ব্যাকগ্রাউন্ডের কার্ডগুলোকে ডার্ক করা */
-.bg-white {
-  background-color: var(--card-bg) !important;
-  color: var(--foreground) !important;
-  border: 1px solid #374151;
-}
-
-/* নিচের হিসাবের বক্সকে লাল করা */
-.bg-gray-50 {
-  background-color: #7f1d1d !important; /* গাঢ় লাল ব্যাকগ্রাউন্ড */
-  border-color: #991b1b !important;
-  border-width: 2px !important;
-}
-
-/* সব লেখা সাদা করা */
-h1, h2, h3, h4, h5, h6, label, span, p {
-  color: var(--foreground) !important;
-}
-
-/* ইনপুট বক্সের ডিজাইন */
-input, select, textarea {
-  background-color: var(--input-bg) !important;
-  color: #ffffff !important;
-  border-color: #4b5563 !important;
 }
 
 /* ক্লিক করলে সবুজ বর্ডার */
@@ -50,45 +21,38 @@ input:focus, select:focus, textarea:focus {
   border-width: 2px !important;
 }
 
-/* টাইপ করলে নীল বর্ডার ও গাঢ় নীল ব্যাকগ্রাউন্ড */
+/* টাইপ করলে নীল বর্ডার ও হালকা নীল ব্যাকগ্রাউন্ড */
 input:not(:placeholder-shown), 
 select:valid, 
 textarea:not(:placeholder-shown) {
   border-color: #3b82f6 !important; 
-  background-color: #1e3a8a !important; /* গাঢ় নীল */
+  background-color: #eff6ff !important; 
+  color: #111827 !important; 
   font-weight: 600 !important; 
   border-width: 2px !important;
-  color: #ffffff !important;
 }
 
-/* ফুটারের লেখার জন্য RGB অ্যানিমেশন */
+/* ফুটারের RGB অ্যানিমেশন */
 @keyframes rgb-text {
-  0% { color: #ff0000; }
-  20% { color: #ffff00; }
-  40% { color: #00ff00; }
-  60% { color: #00ffff; }
-  80% { color: #0000ff; }
-  100% { color: #ff00ff; }
+  0% { color: #ef4444; }
+  20% { color: #eab308; }
+  40% { color: #22c55e; }
+  60% { color: #06b6d4; }
+  80% { color: #3b82f6; }
+  100% { color: #d946ef; }
 }
 
 .footer-rgb-text {
   animation: rgb-text 4s linear infinite;
-  font-size: 1.1rem !important; /* লেখা একটু বড় করা হলো */
+  font-size: 1.1rem !important;
   font-weight: 700 !important;
   white-space: nowrap;
 }
 
-/* পুরো ফুটার জুড়ে লাইন (লুপ) */
+/* ফুটারের লাইন */
 .footer-line {
   flex-grow: 1;
   border-top: 2px dashed #9ca3af;
   margin: 0 15px;
   opacity: 0.7;
-}
-
-/* ব্যাকগ্রাউন্ড ইমেজ ফিক্স (অ্যাডজাস্টমেন্ট) */
-.bg-fixed-adjusted {
-  background-attachment: fixed;
-  background-size: cover;
-  background-position: center;
 }
