@@ -284,29 +284,29 @@ export default function Dashboard() {
       className="min-h-screen relative flex flex-col p-4"
       style={{
         backgroundImage: "url('/bg-banner.jpg')",
-        backgroundSize: "100% 100%", // ছবি পুরো স্ক্রিনে ফিট হবে
+        backgroundSize: "cover",
         backgroundPosition: "center",
         backgroundRepeat: "no-repeat"
       }}
     >
-      {/* ব্যাকগ্রাউন্ডের ওপর হালকা আস্তরণ */}
-      <div className="absolute inset-0 bg-white/80 z-0"></div>
+      {/* ব্যাকগ্রাউন্ডের ওপর হালকা আস্তরণ (ছবির রঙ ফুটে ওঠার জন্য হালকা করা হয়েছে) */}
+      <div className="absolute inset-0 bg-white/20 z-0"></div>
 
-      <div className="max-w-6xl mx-auto relative z-10 flex flex-col w-full min-h-screen">
-        <div className="flex justify-between items-center mb-6 bg-white p-4 rounded-lg shadow-sm border border-gray-200">
+      <div className="max-w-6xl mx-auto relative z-10 flex flex-col w-full h-full flex-grow">
+        <div className="flex justify-between items-center mb-6 bg-white/90 backdrop-blur-sm p-4 rounded-lg shadow">
           <h1 className="text-2xl font-bold text-gray-800">ড্যাশবোর্ড</h1>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
-          <div className="bg-white p-4 rounded-lg shadow-sm border-l-4 border-blue-500">
+          <div className="bg-white/90 backdrop-blur-sm p-4 rounded-lg shadow border-l-4 border-blue-500">
             <h3 className="text-gray-600 text-sm font-medium">মোট স্টক</h3>
             <p className="text-2xl font-bold text-gray-900">{totalStock} আইটেম</p>
           </div>
-          <div className="bg-white p-4 rounded-lg shadow-sm border-l-4 border-green-500">
+          <div className="bg-white/90 backdrop-blur-sm p-4 rounded-lg shadow border-l-4 border-green-500">
             <h3 className="text-gray-600 text-sm font-medium">আজকের প্রফিট</h3>
             <p className="text-2xl font-bold text-gray-900">৳ {todayProfit}</p>
           </div>
-          <div className="bg-white p-4 rounded-lg shadow-sm border-l-4 border-red-500">
+          <div className="bg-white/90 backdrop-blur-sm p-4 rounded-lg shadow border-l-4 border-red-500">
             <h3 className="text-gray-600 text-sm font-medium">মোট বাকি</h3>
             <p className="text-2xl font-bold text-gray-900">৳ {totalDue}</p>
           </div>
@@ -314,7 +314,7 @@ export default function Dashboard() {
 
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 flex-grow">
           <div>
-            <div className="bg-white p-4 rounded-lg shadow-sm border border-gray-200 mb-4">
+            <div className="bg-white/90 backdrop-blur-sm p-4 rounded-lg shadow mb-4">
               <label className="block text-sm font-medium text-gray-700 mb-2">প্রোডাক্ট সার্চ</label>
               <div className="relative">
                 <input 
@@ -344,7 +344,7 @@ export default function Dashboard() {
             </div>
 
             {selectedProduct && (
-              <div className="bg-white p-4 rounded-lg shadow-sm border border-gray-200 mb-4 border-l-4 border-blue-500">
+              <div className="bg-white/90 backdrop-blur-sm p-4 rounded-lg shadow mb-4 border-l-4 border-blue-500">
                 <h3 className="font-bold text-lg mb-2 text-gray-900">{selectedProduct.name}</h3>
                 <div className="grid grid-cols-2 gap-2 text-sm mb-4 text-gray-700">
                   <div>
@@ -384,7 +384,7 @@ export default function Dashboard() {
           </div>
 
           <div>
-            <form onSubmit={handleSale} className="bg-white p-6 rounded-lg shadow-sm border border-gray-200">
+            <form onSubmit={handleSale} className="bg-white/90 backdrop-blur-sm p-6 rounded-lg shadow">
               <h2 className="text-xl font-bold mb-4 text-gray-900 border-b pb-2">কার্ট</h2>
               
               {cart.length === 0 ? (
