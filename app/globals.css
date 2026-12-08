@@ -1,22 +1,11 @@
 @import "tailwindcss";
 
+/* পুরো অ্যাপের ডার্ক থিম */
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
-
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+  --background: #111827; /* গাঢ় নীলচে-কালো ব্যাকগ্রাউন্ড */
+  --foreground: #f3f4f6; /* হালকা সাদা লেখা */
+  --card-bg: #1f2937; /* কার্ডের ব্যাকগ্রাউন্ড */
+  --input-bg: #374151; /* ইনপুট বক্সের ব্যাকগ্রাউন্ড */
 }
 
 body {
@@ -25,25 +14,42 @@ body {
   font-family: Arial, Helvetica, sans-serif;
 }
 
-/* --- কাস্টম ইনপুট স্টাইল --- */
+/* কার্ডের ডিজাইন ডার্ক মোডে আনার জন্য */
+.bg-white {
+  background-color: var(--card-bg) !important;
+  color: var(--foreground) !important;
+  border: 1px solid #374151;
+}
 
-/* ক্লিক করলে সবুজ বর্ডার ও শ্যাডো */
+/* লেখার রঙ সাদা করার জন্য */
+h1, h2, h3, h4, h5, h6, label, span, p {
+  color: var(--foreground) !important;
+}
+
+/* ইনপুট বক্সের ডিজাইন */
+input, select, textarea {
+  background-color: var(--input-bg) !important;
+  color: #ffffff !important;
+  border-color: #4b5563 !important;
+}
+
+/* ক্লিক করলে সবুজ বর্ডার */
 *:focus {
   outline: none !important;
 }
-
 input:focus, select:focus, textarea:focus {
-  border-color: #10b981 !important; /* সবুজ */
+  border-color: #10b981 !important; 
   box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.3) !important;
   border-width: 2px !important;
 }
 
-/* টাইপ করলে নীল বর্ডার ও হালকা নীল ব্যাকগ্রাউন্ড */
+/* টাইপ করলে নীল বর্ডার ও গাঢ় নীল ব্যাকগ্রাউন্ড */
 input:not(:placeholder-shown), 
 select:valid, 
 textarea:not(:placeholder-shown) {
-  border-color: #3b82f6 !important; /* নীল বর্ডার */
-  background-color: #eff6ff !important; /* হালকা নীল ব্যাকগ্রাউন্ড */
-  font-weight: 600 !important; /* টেক্সট একটু মোটা হবে */
+  border-color: #3b82f6 !important; 
+  background-color: #1e3a8a !important; /* গাঢ় নীল */
+  font-weight: 600 !important; 
   border-width: 2px !important;
+  color: #ffffff !important;
 }
