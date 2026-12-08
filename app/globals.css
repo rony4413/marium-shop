@@ -2,7 +2,7 @@
 
 /* পুরো অ্যাপের ডার্ক থিম */
 :root {
-  --background: #111827; /* গাঢ় নীলচে-কালো ব্যাকগ্রাউন্ড */
+  --background: #111827; /* গাঢ় নীলচে-কালো ব্যাকগ্রাউন্ড */
   --foreground: #f3f4f6; /* হালকা সাদা লেখা */
   --card-bg: #1f2937; /* কার্ডের ব্যাকগ্রাউন্ড */
   --input-bg: #374151; /* ইনপুট বক্সের ব্যাকগ্রাউন্ড */
@@ -14,14 +14,21 @@ body {
   font-family: Arial, Helvetica, sans-serif;
 }
 
-/* কার্ডের ডিজাইন ডার্ক মোডে আনার জন্য */
+/* সাদা ব্যাকগ্রাউন্ডের কার্ডগুলোকে ডার্ক করা */
 .bg-white {
   background-color: var(--card-bg) !important;
   color: var(--foreground) !important;
   border: 1px solid #374151;
 }
 
-/* লেখার রঙ সাদা করার জন্য */
+/* নিচের হিসাবের বক্সকে লাল করা */
+.bg-gray-50 {
+  background-color: #7f1d1d !important; /* গাঢ় লাল ব্যাকগ্রাউন্ড */
+  border-color: #991b1b !important;
+  border-width: 2px !important;
+}
+
+/* সব লেখা সাদা করা */
 h1, h2, h3, h4, h5, h6, label, span, p {
   color: var(--foreground) !important;
 }
@@ -43,12 +50,12 @@ input:focus, select:focus, textarea:focus {
   border-width: 2px !important;
 }
 
-/* টাইপ করলে নীল বর্ডার ও গাঢ় নীল ব্যাকগ্রাউন্ড */
+/* টাইপ করলে নীল বর্ডার ও গাঢ় নীল ব্যাকগ্রাউন্ড */
 input:not(:placeholder-shown), 
 select:valid, 
 textarea:not(:placeholder-shown) {
   border-color: #3b82f6 !important; 
-  background-color: #1e3a8a !important; /* গাঢ় নীল */
+  background-color: #1e3a8a !important; /* গাঢ় নীল */
   font-weight: 600 !important; 
   border-width: 2px !important;
   color: #ffffff !important;
