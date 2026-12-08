@@ -9,6 +9,9 @@ import { supabase } from '../supabase';
 // বাংলাদেশের আজকের তারিখ
 const getToday = () => new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Dhaka' });
 
+// পণ্যটি স্টকে নেই কিনা
+const isOutOfStock = (p: any) => p.type === 'serial' ? p.status === 'sold' : (p.stock_qty ?? 0) <= 0;
+
 // গ্লাস ডিজাইন
 const glass = "bg-white/60 backdrop-blur-[2px] border border-white/90 rounded-xl shadow-sm";
 const field = "w-full bg-white/80 border-2 border-slate-300 rounded-lg px-3 py-2.5 text-lg text-gray-900";
@@ -178,7 +181,7 @@ export default function Dashboard() {
       products.forEach(p => {
         if (p.track_serial) {
           p.product_serials.forEach((s: any) => {
-            if (s.status === 'in_stock' && !combinedResults.find(r => r.serial_no === s.serial_no)) {
+            if (!combinedResults.find(r => r.serial_no === s.serial_no)) {
               combinedResults.push({
                 type: 'serial',
                 serial_id: s.id,
@@ -206,12 +209,15 @@ export default function Dashboard() {
       });
     }
 
+    // স্টকে থাকা পণ্য আগে, স্টক আউট পরে
+    combinedResults.sort((a, b) => Number(isOutOfStock(a)) - Number(isOutOfStock(b)));
     setSearchResults(combinedResults);
   };
 
   const addToCart = (product: any) => {
+    if (isOutOfStock(product)) return alert("এই পণ্যটি স্টক আউট!");
+
     if (product.type === 'serial') {
-      if (product.status === 'sold') return alert("এই সিরিয়ালটি ইতিমধ্যে বিক্রি হয়ে গেছে!");
       if (cart.find(item => item.serial_no === product.serial_no)) return alert("এই সিরিয়ালটি ইতিমধ্যে কার্টে আছে!");
 
       setCart([...cart, {
@@ -397,23 +403,34 @@ export default function Dashboard() {
                 </div>
 
                 <div className="space-y-2">
-                  {searchResults.map((res, index) => (
-                    <div key={index} className="flex items-center justify-between gap-2 p-3 bg-white/60 border border-white rounded-xl hover:bg-white/85 transition">
-                      <div className="flex items-center gap-3 min-w-0">
-                        <span className="text-3xl">💻</span>
-                        <div className="min-w-0">
-                          <p className="text-xl font-bold text-gray-900">{res.name}</p>
-                          <p className="text-base text-gray-800">সিরিয়াল: {res.serial_no || 'N/A'} | স্টক: {res.stock_qty ?? 1} টি</p>
+                  {searchResults.map((res, index) => {
+                    const out = isOutOfStock(res);
+                    return (
+                      <div key={index} className={`flex items-center justify-between gap-2 p-3 border-2 rounded-xl transition ${out ? 'bg-red-100/90 border-red-500' : 'bg-white/60 border-white hover:bg-white/85'}`}>
+                        <div className="flex items-center gap-3 min-w-0">
+                          <span className="text-3xl">{out ? '❌' : '💻'}</span>
+                          <div className="min-w-0">
+                            <p className={`text-xl font-bold ${out ? 'text-red-800' : 'text-gray-900'}`}>{res.name}</p>
+                            <p className="text-base text-gray-800">
+                              সিরিয়াল: {res.serial_no || 'N/A'} | স্টক: {out ? 0 : res.type === 'serial' ? 1 : res.stock_qty} টি
+                            </p>
+                            {out && <p className="text-lg font-bold text-red-700">স্টক আউট! এই আইটেমটি আর নেই</p>}
+                          </div>
+                        </div>
+                        <div className="flex items-center gap-3 shrink-0">
+                          <p className={`text-xl font-bold ${out ? 'text-red-800' : 'text-blue-800'}`}>৳ {res.sell_price}</p>
+                          <button
+                            type="button"
+                            disabled={out}
+                            onClick={() => addToCart(res)}
+                            className={`px-3 py-2 rounded-lg font-bold ${out ? 'bg-red-600 text-white cursor-not-allowed' : 'bg-blue-100/90 text-blue-800 hover:bg-blue-200'}`}
+                          >
+                            {out ? 'স্টক আউট' : '+ কার্টে যোগ করুন'}
+                          </button>
                         </div>
                       </div>
-                      <div className="flex items-center gap-3 shrink-0">
-                        <p className="text-xl font-bold text-blue-800">৳ {res.sell_price}</p>
-                        <button type="button" onClick={() => addToCart(res)} className="px-3 py-2 bg-blue-100/90 text-blue-800 rounded-lg font-bold hover:bg-blue-200">
-                          + কার্টে যোগ করুন
-                        </button>
-                      </div>
-                    </div>
-                  ))}
+                    );
+                  })}
                 </div>
               </section>
 
