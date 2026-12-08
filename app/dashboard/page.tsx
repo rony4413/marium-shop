@@ -1,4 +1,4 @@
- 'use client';
+'use client';
 
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
@@ -18,7 +18,6 @@ export default function Dashboard() {
   const [searchResults, setSearchResults] = useState<any[]>([]);
 
   const [cart, setCart] = useState<any[]>([]);
-  
   const [selectedProduct, setSelectedProduct] = useState<any>(null);
   const [qty, setQty] = useState('1');
 
@@ -282,33 +281,32 @@ export default function Dashboard() {
 
   return (
     <div 
-      className="min-h-screen p-4 relative flex flex-col"
+      className="min-h-screen relative flex flex-col p-4"
       style={{
         backgroundImage: "url('/bg-banner.jpg')",
-        backgroundSize: "cover",
+        backgroundSize: "100% 100%", // ছবি পুরো স্ক্রিনে ফিট হবে
         backgroundPosition: "center",
-        backgroundAttachment: "fixed",
         backgroundRepeat: "no-repeat"
       }}
     >
       {/* ব্যাকগ্রাউন্ডের ওপর হালকা আস্তরণ */}
-      <div className="absolute inset-0 bg-gray-900/60 z-0"></div>
+      <div className="absolute inset-0 bg-white/80 z-0"></div>
 
-      <div className="max-w-6xl mx-auto relative z-10 flex flex-col w-full flex-grow">
-        <div className="flex justify-between items-center mb-6 bg-white p-4 rounded-lg shadow">
+      <div className="max-w-6xl mx-auto relative z-10 flex flex-col w-full min-h-screen">
+        <div className="flex justify-between items-center mb-6 bg-white p-4 rounded-lg shadow-sm border border-gray-200">
           <h1 className="text-2xl font-bold text-gray-800">ড্যাশবোর্ড</h1>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
-          <div className="bg-white p-4 rounded-lg shadow border-l-4 border-blue-500">
+          <div className="bg-white p-4 rounded-lg shadow-sm border-l-4 border-blue-500">
             <h3 className="text-gray-600 text-sm font-medium">মোট স্টক</h3>
             <p className="text-2xl font-bold text-gray-900">{totalStock} আইটেম</p>
           </div>
-          <div className="bg-white p-4 rounded-lg shadow border-l-4 border-green-500">
+          <div className="bg-white p-4 rounded-lg shadow-sm border-l-4 border-green-500">
             <h3 className="text-gray-600 text-sm font-medium">আজকের প্রফিট</h3>
             <p className="text-2xl font-bold text-gray-900">৳ {todayProfit}</p>
           </div>
-          <div className="bg-white p-4 rounded-lg shadow border-l-4 border-red-500">
+          <div className="bg-white p-4 rounded-lg shadow-sm border-l-4 border-red-500">
             <h3 className="text-gray-600 text-sm font-medium">মোট বাকি</h3>
             <p className="text-2xl font-bold text-gray-900">৳ {totalDue}</p>
           </div>
@@ -316,7 +314,7 @@ export default function Dashboard() {
 
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 flex-grow">
           <div>
-            <div className="bg-white p-4 rounded-lg shadow mb-4">
+            <div className="bg-white p-4 rounded-lg shadow-sm border border-gray-200 mb-4">
               <label className="block text-sm font-medium text-gray-700 mb-2">প্রোডাক্ট সার্চ</label>
               <div className="relative">
                 <input 
@@ -346,7 +344,7 @@ export default function Dashboard() {
             </div>
 
             {selectedProduct && (
-              <div className="bg-white p-4 rounded-lg shadow mb-4 border-l-4 border-blue-500">
+              <div className="bg-white p-4 rounded-lg shadow-sm border border-gray-200 mb-4 border-l-4 border-blue-500">
                 <h3 className="font-bold text-lg mb-2 text-gray-900">{selectedProduct.name}</h3>
                 <div className="grid grid-cols-2 gap-2 text-sm mb-4 text-gray-700">
                   <div>
@@ -386,7 +384,7 @@ export default function Dashboard() {
           </div>
 
           <div>
-            <form onSubmit={handleSale} className="bg-white p-6 rounded-lg shadow">
+            <form onSubmit={handleSale} className="bg-white p-6 rounded-lg shadow-sm border border-gray-200">
               <h2 className="text-xl font-bold mb-4 text-gray-900 border-b pb-2">কার্ট</h2>
               
               {cart.length === 0 ? (
@@ -487,17 +485,17 @@ export default function Dashboard() {
           <p className="footer-rgb-text">Marium Computer hamar dokan 🥺</p>
           <div className="footer-line"></div>
         </footer>
-
-        {showScanner && (
-          <div className="fixed inset-0 bg-black bg-opacity-75 flex items-center justify-center p-4 z-50">
-            <div className="bg-white p-4 rounded-lg w-full max-w-md">
-              <h3 className="text-lg font-bold mb-4 text-center">স্ক্যান করুন</h3>
-              <div id="reader" className="w-full"></div>
-              <button type="button" onClick={() => setShowScanner(false)} className="w-full mt-4 bg-red-500 text-white py-2 rounded">বাতিল</button>
-            </div>
-          </div>
-        )}
       </div>
+
+      {showScanner && (
+        <div className="fixed inset-0 bg-black bg-opacity-75 flex items-center justify-center p-4 z-50">
+          <div className="bg-white p-4 rounded-lg w-full max-w-md">
+            <h3 className="text-lg font-bold mb-4 text-center">স্ক্যান করুন</h3>
+            <div id="reader" className="w-full"></div>
+            <button type="button" onClick={() => setShowScanner(false)} className="w-full mt-4 bg-red-500 text-white py-2 rounded">বাতিল</button>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

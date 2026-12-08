@@ -44,12 +44,12 @@ textarea:not(:placeholder-shown) {
 
 .footer-rgb-text {
   animation: rgb-text 4s linear infinite;
-  font-size: 1.1rem !important;
-  font-weight: 700 !important;
+  font-size: 1.2rem !important;
+  font-weight: bold !important;
   white-space: nowrap;
 }
 
-/* ফুটারের লাইন */
+/* ফুটারের লাইন (পুরো জায়গা জুড়ে থাকবে) */
 .footer-line {
   flex-grow: 1;
   border-top: 2px dashed #9ca3af;
