@@ -9,11 +9,11 @@ import { supabase } from '../supabase';
 // বাংলাদেশের আজকের তারিখ
 const getToday = () => new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Dhaka' });
 
-// গ্লাস ডিজাইন (/60 কমালে আরও স্বচ্ছ, বাড়ালে আরও সাদা)
-const glass = "bg-white/60 backdrop-blur-[2px] border border-white/90 rounded-lg shadow-sm";
-const field = "w-full bg-white/80 border border-slate-300 rounded-md px-2 py-1.5 text-[11px] text-gray-900";
-const label = "block text-xs font-semibold text-gray-800 mb-1";
-const menu = "flex items-center gap-2 px-3 py-2.5 rounded-md text-gray-800 hover:bg-white/60";
+// গ্লাস ডিজাইন
+const glass = "bg-white/60 backdrop-blur-[2px] border border-white/90 rounded-xl shadow-sm";
+const field = "w-full bg-white/80 border-2 border-slate-300 rounded-lg px-3 py-2.5 text-lg text-gray-900";
+const label = "block text-lg font-semibold text-gray-900 mb-1";
+const menu = "flex items-center gap-2 px-3 py-3 rounded-lg text-xl text-gray-900 hover:bg-white/60";
 
 export default function Dashboard() {
   const router = useRouter();
@@ -322,7 +322,7 @@ export default function Dashboard() {
   };
 
   return (
-    <div className="flex flex-col h-screen overflow-hidden relative bg-[#a9dbe0] text-xs">
+    <div className="flex flex-col h-screen overflow-hidden relative bg-[#a9dbe0] text-lg">
       {/* ব্যাকগ্রাউন্ড ছবি */}
       <div
         className="absolute inset-0 z-0"
@@ -331,12 +331,12 @@ export default function Dashboard() {
 
       <div className="relative z-10 flex flex-col h-full p-2 gap-2">
         {/* টপ বার */}
-        <header className={`${glass} p-2 flex items-center justify-between gap-3`}>
-          <div className="flex items-center gap-2">
-            <div className="w-8 h-8 bg-blue-600 rounded-full flex items-center justify-center text-white font-bold text-sm">M</div>
+        <header className={`${glass} p-3 flex items-center justify-between gap-3`}>
+          <div className="flex items-center gap-3">
+            <div className="w-12 h-12 bg-blue-600 rounded-full flex items-center justify-center text-white font-bold text-2xl">M</div>
             <div>
-              <h1 className="font-bold text-gray-900">Marium Computer - POS</h1>
-              <p className="text-[11px] text-gray-700">Marium Computer hamar dokan 🥺</p>
+              <h1 className="text-2xl font-bold text-gray-900">Marium Computer - POS</h1>
+              <p className="text-base text-gray-800">Marium Computer hamar dokan 🥺</p>
             </div>
           </div>
           <input
@@ -344,19 +344,19 @@ export default function Dashboard() {
             value={searchQuery}
             onChange={(e) => handleSearch(e.target.value)}
             placeholder="🔍 পণ্য বা সিরিয়াল খুঁজুন..."
-            className={`${field} max-w-sm`}
+            className={`${field} max-w-md`}
           />
           <div className="flex items-center gap-3">
-            <span className="text-gray-800">{todayText}</span>
-            <span className="bg-green-100/80 text-green-800 px-2 py-1 rounded-full font-semibold">● অনলাইন</span>
+            <span className="text-xl text-gray-900">{todayText}</span>
+            <span className="bg-green-100/80 text-green-800 px-3 py-1 rounded-full font-semibold">● অনলাইন</span>
           </div>
         </header>
 
         <div className="flex flex-1 gap-2 min-h-0">
           {/* সাইডবার */}
-          <aside className="w-36 shrink-0 bg-white/45 backdrop-blur-[2px] border border-white/90 rounded-lg p-2 overflow-y-auto">
-            <nav className="space-y-1">
-              <Link href="/dashboard" className="flex items-center gap-2 px-3 py-2.5 rounded-md bg-blue-100/90 text-blue-800 font-semibold">🏠 ড্যাশবোর্ড</Link>
+          <aside className="w-52 shrink-0 bg-white/45 backdrop-blur-[2px] border border-white/90 rounded-xl p-2 overflow-y-auto">
+            <nav className="space-y-2">
+              <Link href="/dashboard" className="flex items-center gap-2 px-3 py-3 rounded-lg text-xl bg-blue-100/90 text-blue-800 font-bold">🏠 ড্যাশবোর্ড</Link>
               <Link href="#" className={menu}>🛒 পণ্য বিক্রয়</Link>
               <Link href="/stock" className={menu}>📦 নতুন স্টক</Link>
               <Link href="#" className={menu}>👥 কাস্টমার</Link>
@@ -366,49 +366,49 @@ export default function Dashboard() {
           <main className="flex-1 overflow-y-auto min-w-0">
             {/* তিনটি কার্ড */}
             <div className="grid grid-cols-1 md:grid-cols-3 gap-2 mb-2">
-              <div className={`${glass} !border-blue-500 p-3`}>
-                <p className="text-gray-700">📦 মোট স্টক</p>
-                <p className="text-[18px] font-bold text-gray-900">{totalStock} আইটেম</p>
+              <div className={`${glass} !border-blue-500 p-4`}>
+                <p className="text-xl text-gray-800">📦 মোট স্টক</p>
+                <p className="text-4xl font-bold text-gray-900">{totalStock} আইটেম</p>
               </div>
-              <div className={`${glass} !border-green-600 p-3`}>
-                <p className="text-gray-700">💵 আজকের মোট সেলস</p>
-                <p className="text-[18px] font-bold text-gray-900">৳ {todaySale}</p>
-                <p className="text-[11px] text-green-800">প্রফিট: ৳ {todayProfit}</p>
+              <div className={`${glass} !border-green-600 p-4`}>
+                <p className="text-xl text-gray-800">💵 আজকের মোট সেলস</p>
+                <p className="text-4xl font-bold text-gray-900">৳ {todaySale}</p>
+                <p className="text-lg text-green-800">প্রফিট: ৳ {todayProfit}</p>
               </div>
-              <div className={`${glass} !border-amber-600 p-3`}>
-                <p className="text-gray-700">⚠️ মোট বাকি</p>
-                <p className="text-[18px] font-bold text-gray-900">৳ {totalDue}</p>
+              <div className={`${glass} !border-amber-600 p-4`}>
+                <p className="text-xl text-gray-800">⚠️ মোট বাকি</p>
+                <p className="text-4xl font-bold text-gray-900">৳ {totalDue}</p>
               </div>
             </div>
 
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-2">
               {/* পণ্য তালিকা */}
-              <section className={`${glass} p-3 self-start`}>
-                <h2 className="font-bold text-gray-900 mb-2">পণ্য খুঁজুন বা বারকোড স্ক্যান করুন</h2>
-                <div className="flex gap-2 mb-2">
+              <section className={`${glass} p-4 self-start`}>
+                <h2 className="text-2xl font-bold text-gray-900 mb-3">পণ্য খুঁজুন বা বারকোড স্ক্যান করুন</h2>
+                <div className="flex gap-2 mb-3">
                   <input
                     type="text"
                     value={searchQuery}
                     onChange={(e) => handleSearch(e.target.value)}
                     className={field}
-                    placeholder="🔍 পণ্যের নাম বা সিরিয়াল/বারকোড নম্বর লিখুন..."
+                    placeholder="🔍 পণ্যের নাম বা সিরিয়াল নম্বর..."
                   />
-                  <button type="button" onClick={() => setShowScanner(true)} className="shrink-0 bg-blue-600 text-white px-3 rounded-md font-semibold">স্ক্যান</button>
+                  <button type="button" onClick={() => setShowScanner(true)} className="shrink-0 bg-blue-600 text-white text-xl px-5 rounded-lg font-semibold">স্ক্যান</button>
                 </div>
 
                 <div className="space-y-2">
                   {searchResults.map((res, index) => (
-                    <div key={index} className="flex items-center justify-between gap-2 p-2 bg-white/60 border border-white rounded-lg hover:bg-white/85 transition">
-                      <div className="flex items-center gap-2 min-w-0">
-                        <span className="text-[18px]">💻</span>
+                    <div key={index} className="flex items-center justify-between gap-2 p-3 bg-white/60 border border-white rounded-xl hover:bg-white/85 transition">
+                      <div className="flex items-center gap-3 min-w-0">
+                        <span className="text-3xl">💻</span>
                         <div className="min-w-0">
-                          <p className="font-bold text-gray-900">{res.name}</p>
-                          <p className="text-[11px] text-gray-700">সিরিয়াল: {res.serial_no || 'N/A'} | স্টক: {res.stock_qty ?? 1} টি</p>
+                          <p className="text-xl font-bold text-gray-900">{res.name}</p>
+                          <p className="text-base text-gray-800">সিরিয়াল: {res.serial_no || 'N/A'} | স্টক: {res.stock_qty ?? 1} টি</p>
                         </div>
                       </div>
-                      <div className="flex items-center gap-2 shrink-0">
-                        <p className="font-bold text-blue-800">৳ {res.sell_price}</p>
-                        <button type="button" onClick={() => addToCart(res)} className="px-2 py-1.5 bg-blue-100/90 text-blue-800 rounded-md font-semibold hover:bg-blue-200">
+                      <div className="flex items-center gap-3 shrink-0">
+                        <p className="text-xl font-bold text-blue-800">৳ {res.sell_price}</p>
+                        <button type="button" onClick={() => addToCart(res)} className="px-3 py-2 bg-blue-100/90 text-blue-800 rounded-lg font-bold hover:bg-blue-200">
                           + কার্টে যোগ করুন
                         </button>
                       </div>
@@ -418,34 +418,34 @@ export default function Dashboard() {
               </section>
 
               {/* কার্ট */}
-              <section className={`${glass} p-3 self-start`}>
+              <section className={`${glass} p-4 self-start`}>
                 <div className="flex justify-between items-center border-b border-white pb-2">
-                  <h2 className="font-bold text-gray-900">শপিং কার্ট</h2>
-                  <button type="button" onClick={() => setCart([])} className="text-red-700 font-semibold">🗑️ কার্ট খালি করুন</button>
+                  <h2 className="text-2xl font-bold text-gray-900">শপিং কার্ট</h2>
+                  <button type="button" onClick={() => setCart([])} className="text-red-700 font-bold">🗑️ কার্ট খালি করুন</button>
                 </div>
 
-                <div className="py-2 max-h-48 overflow-y-auto">
+                <div className="py-2 max-h-64 overflow-y-auto">
                   {cart.length === 0 ? (
-                    <div className="text-center py-3 text-gray-600">
-                      <div className="text-[18px]">🛒</div>
-                      <p>কার্ট খালি</p>
+                    <div className="text-center py-4 text-gray-700">
+                      <div className="text-4xl">🛒</div>
+                      <p className="text-xl">কার্ট খালি</p>
                     </div>
                   ) : (
                     cart.map((item, index) => (
-                      <div key={index} className="flex items-center gap-2 border-b border-white py-1.5 text-gray-900">
+                      <div key={index} className="flex items-center gap-2 border-b border-white py-2 text-gray-900">
                         <div className="flex-1 min-w-0">
-                          <p className="font-bold">{item.name}</p>
-                          <p className="text-[11px] text-gray-700">{item.serial_no || 'N/A'}</p>
+                          <p className="text-xl font-bold">{item.name}</p>
+                          <p className="text-base text-gray-800">{item.serial_no || 'N/A'}</p>
                         </div>
-                        <span className="w-8 text-center font-semibold">{item.qty}</span>
-                        <span className="w-20 text-right font-bold">৳ {item.sell_price * item.qty}</span>
-                        <button type="button" onClick={() => removeFromCart(index)}>🗑️</button>
+                        <span className="w-10 text-center text-xl font-semibold">{item.qty}</span>
+                        <span className="w-28 text-right text-xl font-bold">৳ {item.sell_price * item.qty}</span>
+                        <button type="button" onClick={() => removeFromCart(index)} className="text-2xl">🗑️</button>
                       </div>
                     ))
                   )}
                 </div>
 
-                <div className="grid grid-cols-2 gap-2">
+                <div className="grid grid-cols-2 gap-3 items-end">
                   <div>
                     <label className={label}>রনি ভাই কাস্টমারের নাম কি?</label>
                     <input type="text" value={customerName} onChange={(e) => setCustomerName(e.target.value)} className={field} placeholder="যেমন: রাসেল" />
@@ -459,7 +459,7 @@ export default function Dashboard() {
                     <input type="number" value={discount} onChange={(e) => setDiscount(e.target.value)} className={field} placeholder="৳ ০" />
                   </div>
                   <div>
-                    <label className={label}>কী কাস্টমার কিসে পেমেন্ট করছে?</label>
+                    <label className={label}>ভাই পেমেন্টটা কিসে নিচ্ছেন?</label>
                     <select value={paymentMethod} onChange={(e) => setPaymentMethod(e.target.value)} className={field}>
                       <option value="ক্যাশ">ক্যাশ</option>
                       <option value="বিকাশ">বিকাশ</option>
@@ -478,21 +478,21 @@ export default function Dashboard() {
                 </div>
 
                 {due > 0 && (
-                  <div className="mt-2 p-2 bg-red-50/85 border border-red-300 rounded-md">
+                  <div className="mt-3 p-3 bg-red-50/85 border border-red-300 rounded-lg">
                     <label className="block font-bold text-red-700 mb-1">বাকি পরিশোধের তারিখ (আবশ্যক)</label>
                     <input type="date" value={dueDate} onChange={(e) => setDueDate(e.target.value)} className={field} required />
                   </div>
                 )}
 
-                <div className="mt-2 p-3 bg-red-800/90 rounded-lg text-white">
+                <div className="mt-3 p-4 bg-red-800/90 rounded-xl text-xl text-white">
                   <div className="flex justify-between"><span>সাব-টোটাল:</span><span>৳ {subTotal}</span></div>
                   <div className="flex justify-between text-yellow-300"><span>ডিসকাউন্ট:</span><span>- ৳ {discountAmount}</span></div>
-                  <div className="flex justify-between font-bold text-sm border-t border-red-500 pt-1 mt-1"><span>সর্বমোট:</span><span>৳ {grandTotal}</span></div>
+                  <div className="flex justify-between font-bold text-3xl border-t border-red-500 pt-2 mt-2"><span>সর্বমোট:</span><span>৳ {grandTotal}</span></div>
                   <div className="flex justify-between text-green-300"><span>জমা:</span><span>৳ {paid}</span></div>
                   <div className="flex justify-between text-red-200 font-bold"><span>বাকি:</span><span>৳ {due}</span></div>
                 </div>
 
-                <button type="button" disabled={loading || cart.length === 0} onClick={handleSale} className={`w-full mt-2 font-bold py-2 rounded-md ${loading || cart.length === 0 ? 'bg-gray-400/90 text-gray-800' : 'bg-blue-700 hover:bg-blue-800 text-white'}`}>
+                <button type="button" disabled={loading || cart.length === 0} onClick={handleSale} className={`w-full mt-3 text-2xl font-bold py-3 rounded-lg ${loading || cart.length === 0 ? 'bg-gray-400/90 text-gray-800' : 'bg-blue-700 hover:bg-blue-800 text-white'}`}>
                   {loading ? 'প্রসেস হচ্ছে...' : '✔️ বিক্রয় সম্পন্ন করুন'}
                 </button>
               </section>
@@ -511,9 +511,9 @@ export default function Dashboard() {
       {showScanner && (
         <div className="fixed inset-0 bg-black/75 flex items-center justify-center p-4 z-50">
           <div className="bg-white p-4 rounded-lg w-full max-w-md text-gray-900">
-            <h3 className="text-sm font-bold mb-3 text-center">স্ক্যান করুন</h3>
+            <h3 className="text-2xl font-bold mb-3 text-center">স্ক্যান করুন</h3>
             <div id="reader" className="w-full"></div>
-            <button type="button" onClick={() => setShowScanner(false)} className="w-full mt-3 bg-red-500 text-white py-2 rounded">বাতিল</button>
+            <button type="button" onClick={() => setShowScanner(false)} className="w-full mt-3 bg-red-500 text-white text-xl py-3 rounded-lg">বাতিল</button>
           </div>
         </div>
       )}
