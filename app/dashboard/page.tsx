@@ -366,16 +366,18 @@ export default function Dashboard() {
               <Link href="#" className={menu}>🛒 পণ্য বিক্রয়</Link>
               <Link href="/stock" className={menu}>📦 নতুন স্টক</Link>
               <Link href="#" className={menu}>👥 কাস্টমার</Link>
+              <Link href="/items" className={menu}>📋 মোট আইটেম</Link>
             </nav>
           </aside>
 
           <main className="flex-1 overflow-y-auto min-w-0">
             {/* তিনটি কার্ড */}
             <div className="grid grid-cols-1 md:grid-cols-3 gap-2 mb-2">
-              <div className={`${glass} !border-blue-500 p-4`}>
+              <Link href="/items" className={`${glass} !border-blue-500 p-4 block hover:bg-white/85 cursor-pointer`}>
                 <p className="text-xl text-gray-800">📦 মোট স্টক</p>
                 <p className="text-4xl font-bold text-gray-900">{totalStock} আইটেম</p>
-              </div>
+                <p className="text-lg text-blue-800">ক্লিক করে তালিকা দেখুন →</p>
+              </Link>
               <div className={`${glass} !border-green-600 p-4`}>
                 <p className="text-xl text-gray-800">💵 আজকের মোট সেলস</p>
                 <p className="text-4xl font-bold text-gray-900">৳ {todaySale}</p>
