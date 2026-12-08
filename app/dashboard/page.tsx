@@ -5,11 +5,14 @@ import { useRouter } from 'next/navigation';
 import { Html5QrcodeScanner } from 'html5-qrcode';
 import { supabase } from '../supabase';
 
+// বাংলাদেশের আজকের তারিখ
+const getToday = () => new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Dhaka' });
+
 export default function Dashboard() {
   const router = useRouter();
   const [showScanner, setShowScanner] = useState(false);
   const [loading, setLoading] = useState(false);
-  
+
   const [totalStock, setTotalStock] = useState(0);
   const [todayProfit, setTodayProfit] = useState(0);
   const [totalDue, setTotalDue] = useState(0);
@@ -43,6 +46,22 @@ export default function Dashboard() {
     fetchDashboardData();
   }, []);
 
+  // স্ক্যানার চালু ও বন্ধ
+  useEffect(() => {
+    if (!showScanner) return;
+    const scanner = new Html5QrcodeScanner("reader", { fps: 10, qrbox: { width: 250, height: 250 } }, false);
+    scanner.render(
+      (decodedText) => {
+        handleSearch(decodedText);
+        setShowScanner(false);
+      },
+      () => {}
+    );
+    return () => {
+      scanner.clear().catch(() => {});
+    };
+  }, [showScanner]);
+
   const fetchDashboardData = async () => {
     const { data: stockData } = await supabase.from('products').select('stock_qty');
     if (stockData) {
@@ -50,8 +69,7 @@ export default function Dashboard() {
       setTotalStock(total);
     }
 
-    const today = new Date().toISOString().split('T')[0];
-    const { data: salesData } = await supabase.from('sales').select('total_amount, total_cost').eq('sale_date', today);
+    const { data: salesData } = await supabase.from('sales').select('total_amount, total_cost').eq('sale_date', getToday());
     if (salesData) {
       const profit = salesData.reduce((sum, sale) => sum + (sale.total_amount - sale.total_cost), 0);
       setTodayProfit(profit);
@@ -79,12 +97,12 @@ export default function Dashboard() {
 
     const { data: products } = await supabase
       .from('products')
-      .select(`id, name, sell_price, purchase_price, stock_qty, track_serial, product_serials ( serial_no, status )`)
+      .select(`id, name, sell_price, purchase_price, stock_qty, track_serial, product_serials ( id, serial_no, status )`)
       .ilike('name', `%${query}%`)
       .limit(5);
 
     const combinedResults: any[] = [];
-    
+
     if (serials) {
       serials.forEach(s => {
         combinedResults.push({
@@ -107,7 +125,7 @@ export default function Dashboard() {
             if (!combinedResults.find(r => r.serial_no === s.serial_no)) {
               combinedResults.push({
                 type: 'serial',
-                serial_id: s.serial_no,
+                serial_id: s.id,
                 serial_no: s.serial_no,
                 product_id: p.id,
                 name: p.name,
@@ -146,8 +164,8 @@ export default function Dashboard() {
     if (!selectedProduct) return;
 
     if (selectedProduct.type === 'serial') {
-      if (selectedProduct.status === 'sold') return alert("এই সিরিয়ালটি ইতিমধ্যে বিক্রি হয়ে গেছে!");
-      if (cart.find(item => item.serial_no === selectedProduct.serial_no)) return alert("এই সিরিয়ালটি ইতিমধ্যে কার্টে আছে!");
+      if (selectedProduct.status === 'sold') return alert("এই সিরিয়ালটি ইতিমধ্যে বিক্রি হয়ে গেছে!");
+      if (cart.find(item => item.serial_no === selectedProduct.serial_no)) return alert("এই সিরিয়ালটি ইতিমধ্যে কার্টে আছে!");
 
       setCart([...cart, {
         type: 'serial',
@@ -159,24 +177,24 @@ export default function Dashboard() {
         sell_price: selectedProduct.sell_price,
         qty: 1
       }]);
-    } 
+    }
     else {
       const requestedQty = Number(qty);
       if (requestedQty <= 0) return alert("সঠিক পরিমাণ দিন!");
-      
+
       const existingIndex = cart.findIndex(item => item.type === 'quantity' && item.product_id === selectedProduct.product_id);
-      
+
       if (existingIndex > -1) {
-        const newCart = [...cart];
-        newCart[existingIndex].qty += requestedQty;
-        
-        if (newCart[existingIndex].qty > selectedProduct.stock_qty) {
-           if(!confirm("স্টকে যতটুকু আছে তার চেয়ে বেশি বিক্রি করছেন। আপনি কি নিশ্চিত?")) return;
+        const newQty = cart[existingIndex].qty + requestedQty;
+        if (newQty > selectedProduct.stock_qty) {
+          if (!confirm("স্টকে যতটুকু আছে তার চেয়ে বেশি বিক্রি করছেন। আপনি কি নিশ্চিত?")) return;
         }
+        const newCart = [...cart];
+        newCart[existingIndex] = { ...newCart[existingIndex], qty: newQty };
         setCart(newCart);
       } else {
         if (requestedQty > selectedProduct.stock_qty) {
-           if(!confirm("স্টকে যতটুকু আছে তার চেয়ে বেশি বিক্রি করছেন। আপনি কি নিশ্চিত?")) return;
+          if (!confirm("স্টকে যতটুকু আছে তার চেয়ে বেশি বিক্রি করছেন। আপনি কি নিশ্চিত?")) return;
         }
         setCart([...cart, {
           type: 'quantity',
@@ -215,17 +233,15 @@ export default function Dashboard() {
         if (cData) customerId = cData.id;
       }
 
-      const today = new Date().toISOString().split('T')[0];
-      
       const { data: saleData, error: saleError } = await supabase.from('sales').insert([{
         customer_id: customerId,
-        sale_date: today,
+        sale_date: getToday(),
         total_amount: grandTotal,
         total_cost: cart.reduce((sum, item) => sum + (item.purchase_price * item.qty), 0),
         discount_amount: discountAmount,
         paid_amount: paid,
         due_amount: due,
-        due_date: showDueDate ? dueDate : null
+        due_date: showDueDate && dueDate ? dueDate : null
       }]).select().single();
 
       if (saleError) throw saleError;
@@ -240,20 +256,21 @@ export default function Dashboard() {
         unit_cost: item.purchase_price
       }));
 
-      await supabase.from('sale_items').insert(saleItems);
+      const { error: itemsError } = await supabase.from('sale_items').insert(saleItems);
+      if (itemsError) throw itemsError;
 
       for (const item of cart) {
         if (item.type === 'serial') {
           await supabase.from('product_serials').update({ status: 'sold', sale_id: saleData.id }).eq('id', item.serial_id);
         }
-        
+
         const { data: product } = await supabase.from('products').select('stock_qty').eq('id', item.product_id).single();
         if (product) {
           await supabase.from('products').update({ stock_qty: product.stock_qty - item.qty }).eq('id', item.product_id);
         }
       }
 
-      alert("বিক্রয় সফলভাবে সম্পন্ন হয়েছে!");
+      alert("বিক্রয় সফলভাবে সম্পন্ন হয়েছে!");
       localStorage.removeItem('marium_cart');
       localStorage.setItem('warranty', warranty);
 
@@ -267,21 +284,9 @@ export default function Dashboard() {
     }
   };
 
-  const startScanner = () => {
-    setShowScanner(true);
-    const scanner = new Html5QrcodeScanner("reader", { fps: 10, qrbox: { width: 250, height: 250 } }, false);
-    scanner.render(
-      (decodedText) => {
-        handleSearch(decodedText);
-        setShowScanner(false);
-        scanner.clear();
-      }, (error) => {}
-    );
-  };
-
   return (
-    <div 
-      className="min-h-screen relative flex flex-col p-4"
+    <div
+      className="min-h-screen w-full relative flex flex-col py-4 overflow-x-hidden"
       style={{
         backgroundImage: "url('/bg-banner.jpg')",
         backgroundSize: "cover",
@@ -289,10 +294,10 @@ export default function Dashboard() {
         backgroundRepeat: "no-repeat"
       }}
     >
-      {/* ব্যাকগ্রাউন্ডের ওপর হালকা আস্তরণ (ছবির রঙ ফুটে ওঠার জন্য হালকা করা হয়েছে) */}
+      {/* ব্যাকগ্রাউন্ডের ওপর হালকা আস্তরণ */}
       <div className="absolute inset-0 bg-white/20 z-0"></div>
 
-      <div className="max-w-6xl mx-auto relative z-10 flex flex-col w-full h-full flex-grow">
+      <div className="relative z-10 flex flex-col w-full flex-grow">
         <div className="flex justify-between items-center mb-6 bg-white/90 backdrop-blur-sm p-4 rounded-lg shadow">
           <h1 className="text-2xl font-bold text-gray-800">ড্যাশবোর্ড</h1>
         </div>
@@ -314,27 +319,27 @@ export default function Dashboard() {
 
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 flex-grow">
           <div>
-            <div className="bg-white/90 backdrop-blur-sm p-4 rounded-lg shadow mb-4">
+            <div className="relative z-20 bg-white/90 backdrop-blur-sm p-4 rounded-lg shadow mb-4">
               <label className="block text-sm font-medium text-gray-700 mb-2">প্রোডাক্ট সার্চ</label>
               <div className="relative">
-                <input 
-                  type="text" 
+                <input
+                  type="text"
                   value={searchQuery}
                   onChange={(e) => handleSearch(e.target.value)}
-                  className="w-full border p-2 rounded focus:outline-blue-500 text-gray-900" 
-                  placeholder="নাম বা সিরিয়াল নম্বর..." 
+                  className="w-full border p-2 rounded focus:outline-blue-500 text-gray-900"
+                  placeholder="নাম বা সিরিয়াল নম্বর..."
                 />
-                <button type="button" onClick={startScanner} className="absolute right-2 top-2 text-blue-600 font-semibold">স্ক্যান</button>
+                <button type="button" onClick={() => setShowScanner(true)} className="absolute right-2 top-2 text-blue-600 font-semibold">স্ক্যান</button>
                 {searchResults.length > 0 && (
                   <div className="absolute top-full left-0 right-0 bg-white border mt-1 rounded shadow-lg max-h-60 overflow-y-auto z-10">
                     {searchResults.map((res, index) => (
                       <div key={index} onClick={() => selectProduct(res)} className="p-3 border-b hover:bg-blue-50 cursor-pointer flex justify-between items-center text-gray-800">
                         <div>
                           <p className="font-semibold">{res.name}</p>
-                          <p className="text-xs text-gray-500">{res.type === 'serial' ? `সিরিয়াল: ${res.serial_no}` : `স্টক: ${res.stock_qty}`}</p>
+                          <p className="text-xs text-gray-500">{res.type === 'serial' ? `সিরিয়াল: ${res.serial_no}` : `স্টক: ${res.stock_qty}`}</p>
                         </div>
                         <span className={`text-xs px-2 py-1 rounded ${res.status === 'in_stock' || res.stock_qty > 0 ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'}`}>
-                          {res.status === 'sold' ? 'বিক্রি হয়েছে' : 'স্টকে আছে'}
+                          {res.status === 'sold' ? 'বিক্রি হয়েছে' : res.type === 'quantity' && res.stock_qty <= 0 ? 'স্টকে নেই' : 'স্টকে আছে'}
                         </span>
                       </div>
                     ))}
@@ -348,27 +353,27 @@ export default function Dashboard() {
                 <h3 className="font-bold text-lg mb-2 text-gray-900">{selectedProduct.name}</h3>
                 <div className="grid grid-cols-2 gap-2 text-sm mb-4 text-gray-700">
                   <div>
-                    <span className="text-gray-500">বিক্রয় মূল্য: </span>
+                    <span className="text-gray-500">বিক্রয় মূল্য: </span>
                     <span className="font-bold">৳ {selectedProduct.sell_price}</span>
                   </div>
                   <div>
-                    <span className="text-gray-500">ক্রয় মূল্য: </span>
+                    <span className="text-gray-500">ক্রয় মূল্য: </span>
                     <span className="font-bold">৳ {selectedProduct.purchase_price}</span>
                   </div>
                   {selectedProduct.type === 'serial' && (
-                     <div className="col-span-2">
-                        <span className="text-gray-500">সিরিয়াল: </span>
-                        <span className="font-bold">{selectedProduct.serial_no}</span>
-                     </div>
+                    <div className="col-span-2">
+                      <span className="text-gray-500">সিরিয়াল: </span>
+                      <span className="font-bold">{selectedProduct.serial_no}</span>
+                    </div>
                   )}
                   {selectedProduct.type === 'quantity' && (
-                     <div className="col-span-2">
-                        <span className="text-gray-500">স্টকে আছে: </span>
-                        <span className="font-bold">{selectedProduct.stock_qty} পিস</span>
-                     </div>
+                    <div className="col-span-2">
+                      <span className="text-gray-500">স্টকে আছে: </span>
+                      <span className="font-bold">{selectedProduct.stock_qty} পিস</span>
+                    </div>
                   )}
                 </div>
-                
+
                 {selectedProduct.type === 'quantity' && (
                   <div className="mb-4">
                     <label className="block text-sm text-gray-700 mb-1">পরিমাণ</label>
@@ -386,7 +391,7 @@ export default function Dashboard() {
           <div>
             <form onSubmit={handleSale} className="bg-white/90 backdrop-blur-sm p-6 rounded-lg shadow">
               <h2 className="text-xl font-bold mb-4 text-gray-900 border-b pb-2">কার্ট</h2>
-              
+
               {cart.length === 0 ? (
                 <p className="text-gray-500 text-center py-4">কার্ট খালি</p>
               ) : (
@@ -396,7 +401,7 @@ export default function Dashboard() {
                       <div>
                         <p className="font-semibold">{item.name}</p>
                         <p className="text-xs text-gray-500">
-                          {item.type === 'serial' ? `সিরিয়াল: ${item.serial_no}` : `৳ ${item.sell_price} x ${item.qty}`}
+                          {item.type === 'serial' ? `সিরিয়াল: ${item.serial_no}` : `৳ ${item.sell_price} x ${item.qty}`}
                         </p>
                       </div>
                       <div className="text-right">
@@ -419,7 +424,7 @@ export default function Dashboard() {
                 </div>
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-1">ডিসকাউন্ট (৳)</label>
-                  <input type="number" value={discount} onChange={(e) => setDiscount(e.target.value)} className="w-full border p-2 rounded text-gray-900" placeholder="ছাড়..." />
+                  <input type="number" value={discount} onChange={(e) => setDiscount(e.target.value)} className="w-full border p-2 rounded text-gray-900" placeholder="ছাড়..." />
                 </div>
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-1">পেমেন্ট মেথড</label>
@@ -435,7 +440,7 @@ export default function Dashboard() {
                   <input type="number" value={paidAmount} onChange={(e) => setPaidAmount(e.target.value)} className="w-full border p-2 rounded text-gray-900" placeholder="জমা..." />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">ওয়ারেন্টি</label>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">ওয়ারেন্টি</label>
                   <input type="text" value={warranty} onChange={(e) => setWarranty(e.target.value)} className="w-full border p-2 rounded text-gray-900" placeholder="যেমন: 1 Year" />
                 </div>
                 <div className="md:col-span-2 mt-2">
@@ -473,22 +478,22 @@ export default function Dashboard() {
               </div>
 
               <button type="submit" disabled={loading || cart.length === 0} className={`w-full mt-6 font-bold py-3 rounded transition ${loading || cart.length === 0 ? 'bg-gray-400 text-gray-700' : 'bg-green-600 hover:bg-green-700 text-white'}`}>
-                {loading ? 'প্রসেস হচ্ছে...' : 'বিক্রয় সম্পন্ন করুন'}
+                {loading ? 'প্রসেস হচ্ছে...' : 'বিক্রয় সম্পন্ন করুন'}
               </button>
             </form>
           </div>
         </div>
 
         {/* ফুটার */}
-        <footer className="mt-auto py-6 flex items-center justify-between w-full px-2 mt-8">
-          <div className="footer-line"></div>
-          <p className="footer-rgb-text">Marium Computer hamar dokan 🥺</p>
-          <div className="footer-line"></div>
+        <footer className="mt-auto pt-8 pb-4 w-full overflow-hidden">
+          <p className="footer-marquee">
+            <span className="footer-rgb-text">Marium Computer hamar dokan 🥺</span>
+          </p>
         </footer>
       </div>
 
       {showScanner && (
-        <div className="fixed inset-0 bg-black bg-opacity-75 flex items-center justify-center p-4 z-50">
+        <div className="fixed inset-0 bg-black/75 flex items-center justify-center p-4 z-50">
           <div className="bg-white p-4 rounded-lg w-full max-w-md">
             <h3 className="text-lg font-bold mb-4 text-center">স্ক্যান করুন</h3>
             <div id="reader" className="w-full"></div>
