@@ -18,7 +18,7 @@ export default function Items() {
     const load = async () => {
       const { data, error } = await supabase
         .from('products')
-        .select(`id, name, sell_price, purchase_price, stock_qty, track_serial, product_serials ( serial_no, status )`)
+        .select(`id, name, sell_price, purchase_price, stock_qty, track_serial, product_serials ( id, serial_no, status )`)
         .order('name');
 
       if (error) return setMessage(error.message);
@@ -43,7 +43,6 @@ export default function Items() {
 
   return (
     <div className="h-screen flex flex-col overflow-hidden bg-[#0f172a] text-white relative font-sans">
-      {/* ফুটারের এনিমেশন (এক লাইন, ডান থেকে বামে ৫ সেকেন্ডে, RGB রং) */}
       <style>{`
         .mc-footer {
           height: 30px;
@@ -82,7 +81,6 @@ export default function Items() {
         }
       `}</style>
 
-      {/* ব্যাকগ্রাউন্ড ছবি: ছবি আরো পরিষ্কার করতে opacity বাড়ান (০ থেকে ১), ঝাপসা করতে কমান */}
       <div
         className="absolute inset-0 z-0"
         style={{ backgroundImage: "url('/bg-banner.jpg')", backgroundSize: 'cover', backgroundPosition: 'center', opacity: 0.6 }}
@@ -92,9 +90,7 @@ export default function Items() {
         style={{ background: 'linear-gradient(to bottom, rgba(15,23,42,0.30), rgba(15,23,42,0.05) 50%, rgba(15,23,42,0.50))' }}
       ></div>
 
-      {/* সাইডবার + মেইন কন্টেন্ট */}
       <div className="relative z-10 flex flex-1 min-h-0">
-        {/* সাইডবার */}
         <aside className={`w-64 ${glass} border-y-0 border-l-0 flex flex-col shadow-2xl`}>
           <div className="p-5 border-b border-white/10 flex items-center gap-3">
             <div className="w-10 h-10 bg-blue-600 rounded-lg flex items-center justify-center text-white font-bold text-xl shadow-lg">M</div>
@@ -125,9 +121,7 @@ export default function Items() {
           </div>
         </aside>
 
-        {/* মেইন কন্টেন্ট */}
         <div className="flex-1 flex flex-col min-w-0 h-full overflow-hidden">
-          {/* টপ বার */}
           <header className={`${glass} border-x-0 border-t-0 p-4 flex justify-between items-center`}>
             <div>
               <h2 className="text-xl font-bold text-white">Total Items</h2>
@@ -136,7 +130,6 @@ export default function Items() {
             <div className="text-sm text-gray-100">{dateText}</div>
           </header>
 
-          {/* মেইন বডি */}
           <main className="flex-1 overflow-y-auto p-6">
             <div className={`${glass} rounded-xl shadow-xl p-5`}>
               <div className="flex flex-wrap items-center justify-between gap-4 mb-4">
@@ -178,7 +171,14 @@ export default function Items() {
                             mismatch ? 'bg-yellow-500/25' : out ? 'bg-red-500/25' : 'bg-black/20 hover:bg-black/30'
                           }`}
                         >
-                          <td className="p-3 font-bold">{p.name}</td>
+                          <td className="p-3 font-bold">
+                            <Link
+                              href={`/items/${p.id}`}
+                              className="text-blue-300 hover:text-blue-200 hover:underline transition-colors"
+                            >
+                              {p.name}
+                            </Link>
+                          </td>
                           <td className="p-3">
                             {out ? <span className="font-bold text-red-300">স্টক আউট</span> : `${p.stock_qty} টি`}
                           </td>
@@ -201,7 +201,6 @@ export default function Items() {
         </div>
       </div>
 
-      {/* ফুটার: পুরো প্রস্থে, এক লাইন, RGB */}
       <footer className="mc-footer relative z-10">
         <div className="mc-footer-track">
           <span className="mc-footer-text">Marium Computer hamar dokan 🥺</span>
