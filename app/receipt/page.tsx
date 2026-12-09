@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
-import { supabase } from '../../supabase';
+import { supabase } from '../supabase';
 
 export default function Receipt() {
   const [saleData, setSaleData] = useState<any>(null);
