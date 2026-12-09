@@ -362,11 +362,10 @@ export default function Dashboard() {
           {/* সাইডবার */}
           <aside className="w-52 shrink-0 bg-white/45 backdrop-blur-[2px] border border-white/90 rounded-xl p-2 overflow-y-auto">
             <nav className="space-y-2">
-              <Link href="/dashboard" className="flex items-center gap-2 px-3 py-3 rounded-lg text-xl bg-blue-100/90 text-blue-800 font-bold">🏠 ড্যাশবোর্ড</Link>
-              <Link href="#" className={menu}>🛒 পণ্য বিক্রয়</Link>
-              <Link href="/stock" className={menu}>📦 নতুন স্টক</Link>
-              <Link href="#" className={menu}>👥 কাস্টমার</Link>
-              <Link href="/items" className={menu}>📋 মোট আইটেম</Link>
+<Link href="/dashboard" className={menu}> 🏠 ড্যাশবোর্ড</Link>
+<Link href="/stock" className={menu}> 📦 নতুন স্টক</Link>
+<Link href="/sales" className={menu}> 🛒 পণ্য বিক্রয়</Link>
+<Link href="/items" className={menu}> 💻 মোট আইটেম</Link>
             </nav>
           </aside>
 
