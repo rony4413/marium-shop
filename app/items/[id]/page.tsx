@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { Suspense, useState, useEffect } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { supabase } from '../../supabase';
@@ -8,12 +8,10 @@ import { supabase } from '../../supabase';
 const glass = 'bg-black/30 backdrop-blur-[3px] border border-white/15';
 const menuItem = 'flex items-center gap-3 px-4 py-3 text-gray-200 hover:bg-white/10 hover:text-white rounded-lg transition-colors';
 
-export default function ItemDetailsPage() {
+function ItemDetailsContent() {
   const params = useParams();
   const router = useRouter();
-  const [mounted, setMounted] = useState(false);
-
-  const productId = mounted ? (params?.id as string) : '';
+  const productId = params?.id as string;
 
   const [product, setProduct] = useState<any>(null);
   const [serials, setSerials] = useState<any[]>([]);
@@ -24,14 +22,10 @@ export default function ItemDetailsPage() {
   const [statusMsg, setStatusMsg] = useState('');
 
   useEffect(() => {
-    setMounted(true);
-  }, []);
-
-  useEffect(() => {
-    if (mounted && productId) {
+    if (productId) {
       loadData(productId);
     }
-  }, [mounted, productId]);
+  }, [productId]);
 
   const loadData = async (id: string) => {
     setLoading(true);
@@ -303,5 +297,19 @@ export default function ItemDetailsPage() {
         </div>
       </div>
     </div>
+  );
+}
+
+export default function ItemDetailsPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="h-screen flex items-center justify-center bg-[#0f172a] text-white">
+          লোড হচ্ছে...
+        </div>
+      }
+    >
+      <ItemDetailsContent />
+    </Suspense>
   );
 }
