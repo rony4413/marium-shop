@@ -27,8 +27,16 @@ export default function SalesHistory() {
 
   return (
     <div className="min-h-screen p-4 relative text-white">
-      {/* ব্যাকগ্রাউন্ড */}
-      <div className="fixed inset-0 bg-[#0f172a] z-[-1]"></div>
+      {/* ব্যাকগ্রাউন্ড ছবি */}
+      <div 
+        className="fixed inset-0 z-[-1]" 
+        style={{
+          backgroundImage: "url('/bg-banner.jpg')",
+          backgroundSize: "cover",
+          backgroundPosition: "center",
+          opacity: 0.15
+        }}
+      ></div>
       
       <div className="max-w-6xl mx-auto relative z-10">
         <div className="flex justify-between items-center mb-6 bg-white/5 backdrop-blur-md p-4 rounded-lg border border-white/10 shadow-lg">
