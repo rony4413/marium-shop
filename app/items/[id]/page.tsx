@@ -1,122 +1,86 @@
 'use client';
 
-import { useState, useEffect, Suspense } from 'react';
-import { useParams, useRouter } from 'next/navigation';
+import { useState, useEffect } from 'react';
 import Link from 'next/link';
-import { supabase } from '../../supabase';
+import { supabase } from '../supabase';
 
-function ItemDetailsContent() {
-  const params = useParams();
-  const router = useRouter();
-  const productId = params.id as string;
-  
-  const [product, setProduct] = useState<any>(null);
-  const [serials, setSerials] = useState<any[]>([]);
+export default function TotalItems() {
+  const [products, setProducts] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
+  const [searchQuery, setSearchQuery] = useState('');
 
   useEffect(() => {
-    if (productId) {
-      fetchProductAndSerials();
-    }
-  }, [productId]);
+    fetchProducts();
+  }, []);
 
-  const fetchProductAndSerials = async () => {
-    setLoading(true);
-
-    const { data: productData } = await supabase
-      .from('products')
-      .select('*')
-      .eq('id', productId)
-      .single();
-
-    if (productData) setProduct(productData);
-
-    const { data: serialsData } = await supabase
-      .from('product_serials')
-      .select('*')
-      .eq('product_id', productId)
-      .order('created_at', { ascending: false });
-
-    if (serialsData) setSerials(serialsData);
-
+  const fetchProducts = async () => {
+    const { data } = await supabase.from('products').select('*').order('name');
+    if (data) setProducts(data);
     setLoading(false);
   };
 
-  const handleDeleteSerial = async (serialId: number) => {
-    if (!confirm("আপনি কি নিশ্চিত এই সিরিয়ালটি ডিলিট করতে চান? এটি স্টক থেকে কমে যাবে।")) return;
+  const filteredProducts = products.filter(p => 
+    p.name.toLowerCase().includes(searchQuery.toLowerCase())
+  );
 
-    try {
-      const { error } = await supabase
-        .from('product_serials')
-        .delete()
-        .eq('id', serialId);
-
-      if (error) throw error;
-
-      if (product) {
-        await supabase
-          .from('products')
-          .update({ stock_qty: product.stock_qty - 1 })
-          .eq('id', productId);
-      }
-
-      alert("সিরিয়াল সফলভাবে ডিলিট হয়েছে!");
-      fetchProductAndSerials();
-
-    } catch (error: any) {
-      alert(error.message);
-    }
-  };
-
-  if (loading) return <div className="p-10 text-center text-white">লোড হচ্ছে...</div>;
-  if (!product) return <div className="p-10 text-center text-red-500">প্রোডাক্ট পাওয়া যায়নি!</div>;
+  const totalStock = products.reduce((sum, p) => sum + (p.stock_qty || 0), 0);
 
   return (
     <div className="min-h-screen p-4 relative text-white">
       <div className="fixed inset-0 bg-[#0f172a] z-[-1]"></div>
       
-      <div className="max-w-4xl mx-auto relative z-10">
+      <div className="max-w-6xl mx-auto relative z-10">
         <div className="flex justify-between items-center mb-6 bg-white/5 backdrop-blur-md p-4 rounded-lg border border-white/10 shadow-lg">
           <div>
-            <h1 className="text-2xl font-bold">{product.name} - সিরিয়াল লিস্ট</h1>
-            <p className="text-sm text-gray-400">মোট স্টক: {product.stock_qty} টি</p>
+            <h1 className="text-2xl font-bold">মোট আইটেম: {totalStock} টি</h1>
+            <p className="text-sm text-gray-400">স্টকে থাকা সব পণ্যের তালিকা</p>
           </div>
-          <Link href="/items" className="bg-gray-600 text-white px-4 py-2 rounded hover:bg-gray-700 transition">
-            ফিরে যান
+          <Link href="/dashboard" className="bg-gray-600 text-white px-4 py-2 rounded hover:bg-gray-700 transition">
+            ড্যাশবোর্ডে ফিরুন
           </Link>
+        </div>
+
+        <div className="mb-4">
+          <input 
+            type="text" 
+            placeholder="পণ্যের নাম লিখুন..." 
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            className="w-full bg-black/20 border border-white/10 rounded-lg py-2 px-4 text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500"
+          />
         </div>
 
         <div className="bg-white/5 backdrop-blur-md rounded-lg shadow-lg border border-white/10 overflow-hidden">
           <table className="w-full text-left border-collapse">
             <thead>
               <tr className="bg-white/10 border-b border-white/10">
-                <th className="p-4 font-semibold">সিরিয়াল নম্বর</th>
-                <th className="p-4 font-semibold">স্ট্যাটাস</th>
-                <th className="p-4 font-semibold text-center">অ্যাকশন</th>
+                <th className="p-4 font-semibold">পণ্যের নাম</th>
+                <th className="p-4 font-semibold">স্টক</th>
+                <th className="p-4 font-semibold">ক্রয় মূল্য</th>
+                <th className="p-4 font-semibold">বিক্রয় মূল্য</th>
               </tr>
             </thead>
             <tbody>
-              {serials.length === 0 ? (
-                <tr>
-                  <td colSpan={3} className="p-4 text-center text-gray-400">কোনো সিরিয়াল নম্বর নেই</td>
-                </tr>
+              {loading ? (
+                <tr><td colSpan={4} className="p-4 text-center">লোড হচ্ছে...</td></tr>
+              ) : filteredProducts.length === 0 ? (
+                <tr><td colSpan={4} className="p-4 text-center">কোনো পণ্য পাওয়া যায়নি</td></tr>
               ) : (
-                serials.map((serial) => (
-                  <tr key={serial.id} className="border-b border-white/10 hover:bg-white/5">
-                    <td className="p-4 font-mono text-blue-300">{serial.serial_no}</td>
+                filteredProducts.map((product) => (
+                  <tr key={product.id} className="border-b border-white/10 hover:bg-white/5 transition">
                     <td className="p-4">
-                      <span className={`px-2 py-1 rounded text-xs font-bold ${serial.status === 'in_stock' ? 'bg-green-500/20 text-green-400' : 'bg-red-500/20 text-red-400'}`}>
-                        {serial.status === 'in_stock' ? 'স্টকে আছে' : 'বিক্রি হয়েছে'}
+                      {/* এখানে লিংক যুক্ত করা হলো */}
+                      <Link href={`/items/${product.id}`} className="text-blue-400 hover:text-blue-300 hover:underline font-bold">
+                        {product.name}
+                      </Link>
+                    </td>
+                    <td className="p-4">
+                      <span className={`px-2 py-1 rounded text-xs font-bold ${product.stock_qty > 0 ? 'bg-green-500/20 text-green-400' : 'bg-red-500/20 text-red-400'}`}>
+                        {product.stock_qty > 0 ? `${product.stock_qty} টি` : 'স্টক আউট'}
                       </span>
                     </td>
-                    <td className="p-4 text-center">
-                      <button 
-                        onClick={() => handleDeleteSerial(serial.id)}
-                        className="bg-red-500/20 text-red-400 px-3 py-1 rounded border border-red-500/30 hover:bg-red-500/40 transition text-sm"
-                      >
-                        Delete
-                      </button>
-                    </td>
+                    <td className="p-4 text-gray-300">৳ {product.purchase_price}</td>
+                    <td className="p-4 text-blue-400">৳ {product.sell_price}</td>
                   </tr>
                 ))
               )}
@@ -125,13 +89,5 @@ function ItemDetailsContent() {
         </div>
       </div>
     </div>
-  );
-}
-
-export default function ItemDetails() {
-  return (
-    <Suspense fallback={<div className="p-10 text-center text-white">লোড হচ্ছে...</div>}>
-      <ItemDetailsContent />
-    </Suspense>
   );
 }
