@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
-import { supabase } from '../supabase';
+import { supabase } from '../../supabase';
 
 export default function Receipt() {
   const [saleData, setSaleData] = useState<any>(null);
@@ -53,7 +53,7 @@ export default function Receipt() {
   const currentTime = new Date().toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' });
 
   return (
-    <div className="min-h-screen bg-gray-100 py-8 flex flex-col items-center print:bg-white print:py-0">
+    <div className="min-h-screen bg-gray-100 py-8 flex flex-col items-center print:bg-white print:py-0 receipt-wrapper">
       
       {/* A4 সাইজের মেমো কার্ড */}
       <div 
@@ -129,7 +129,6 @@ export default function Receipt() {
                 <td className="py-2 px-3 text-right">৳ {item.total_price.toLocaleString()}</td>
               </tr>
             ))}
-            {/* খালি রো (টেবিল সুন্দর দেখানোর জন্য) */}
             {[...Array(Math.max(0, 3 - items.length))].map((_, i) => (
               <tr key={`empty-${i}`} className="border-b border-gray-200">
                 <td className="py-2 px-3 text-gray-400">&nbsp;</td>
@@ -202,7 +201,7 @@ export default function Receipt() {
         </div>
       </div>
 
-      {/* প্রিন্ট বাটন (প্রিন্টের সময় দেখা যাবে না) */}
+      {/* প্রিন্ট বাটন (প্রিন্টের সময় দেখা যাবে না) */}
       <div className="mt-6 flex gap-4 print:hidden">
         <button onClick={handlePrint} className="bg-[#0b3b60] text-white px-8 py-3 rounded-lg font-bold hover:bg-blue-800 shadow-lg">
           মেমো প্রিন্ট করুন
@@ -212,12 +211,45 @@ export default function Receipt() {
         </Link>
       </div>
 
-      {/* প্রিন্ট স্টাইল */}
+      {/* মেমোর নিজস্ব স্টাইল - গ্লোবাল ডার্ক থিমের প্রভাব বাদ দিতে */}
       <style jsx global>{`
+        .receipt-wrapper {
+          color: #171717 !important;
+          background-color: #f3f4f6 !important;
+        }
+        
+        .receipt-wrapper h1, 
+        .receipt-wrapper h2, 
+        .receipt-wrapper p, 
+        .receipt-wrapper span, 
+        .receipt-wrapper td, 
+        .receipt-wrapper th, 
+        .receipt-wrapper li,
+        .receipt-wrapper strong,
+        .receipt-wrapper div {
+          color: #1f2937 !important;
+        }
+
+        .receipt-wrapper thead th {
+          color: #ffffff !important;
+        }
+
+        .receipt-wrapper .bg-white,
+        .receipt-wrapper .bg-gray-50,
+        .receipt-wrapper .bg-gray-100 {
+          background-color: #ffffff !important;
+          color: #1f2937 !important;
+        }
+
         @media print {
           @page { size: A4; margin: 0; }
-          body { background: white; }
+          body { background: white !important; }
           .print\\:hidden { display: none !important; }
+          .receipt-wrapper {
+            background: white !important;
+            padding: 0 !important;
+          }
+          .receipt-wrapper .bg-white { background: white !important; }
         }
       `}</style>
     </div>
