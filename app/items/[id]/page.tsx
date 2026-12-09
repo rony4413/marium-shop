@@ -1,11 +1,11 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, Suspense } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { supabase } from '../../supabase';
 
-export default function ItemDetails() {
+function ItemDetailsContent() {
   const params = useParams();
   const router = useRouter();
   const productId = params.id as string;
@@ -23,7 +23,6 @@ export default function ItemDetails() {
   const fetchProductAndSerials = async () => {
     setLoading(true);
 
-    // ১. প্রোডাক্টের তথ্য আনা
     const { data: productData } = await supabase
       .from('products')
       .select('*')
@@ -32,7 +31,6 @@ export default function ItemDetails() {
 
     if (productData) setProduct(productData);
 
-    // ২. এই প্রোডাক্টের সব সিরিয়াল নম্বর আনা
     const { data: serialsData } = await supabase
       .from('product_serials')
       .select('*')
@@ -48,7 +46,6 @@ export default function ItemDetails() {
     if (!confirm("আপনি কি নিশ্চিত এই সিরিয়ালটি ডিলিট করতে চান? এটি স্টক থেকে কমে যাবে।")) return;
 
     try {
-      // ১. সিরিয়ালটি ডিলিট করা
       const { error } = await supabase
         .from('product_serials')
         .delete()
@@ -56,7 +53,6 @@ export default function ItemDetails() {
 
       if (error) throw error;
 
-      // ২. প্রোডাক্টের স্টক ১ কমিয়ে আনা
       if (product) {
         await supabase
           .from('products')
@@ -65,8 +61,6 @@ export default function ItemDetails() {
       }
 
       alert("সিরিয়াল সফলভাবে ডিলিট হয়েছে!");
-      
-      // ডাটা রিফ্রেশ করা
       fetchProductAndSerials();
 
     } catch (error: any) {
@@ -79,7 +73,6 @@ export default function ItemDetails() {
 
   return (
     <div className="min-h-screen p-4 relative text-white">
-      {/* ব্যাকগ্রাউন্ড */}
       <div className="fixed inset-0 bg-[#0f172a] z-[-1]"></div>
       
       <div className="max-w-4xl mx-auto relative z-10">
@@ -132,5 +125,13 @@ export default function ItemDetails() {
         </div>
       </div>
     </div>
+  );
+}
+
+export default function ItemDetails() {
+  return (
+    <Suspense fallback={<div className="p-10 text-center text-white">লোড হচ্ছে...</div>}>
+      <ItemDetailsContent />
+    </Suspense>
   );
 }
