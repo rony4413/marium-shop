@@ -1,7 +1,5 @@
 'use client';
 
-export const dynamic = 'force-dynamic';
-
 import { useState, useEffect } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
@@ -13,7 +11,9 @@ const menuItem = 'flex items-center gap-3 px-4 py-3 text-gray-200 hover:bg-white
 export default function ItemDetailsPage() {
   const params = useParams();
   const router = useRouter();
-  const productId = params?.id as string;
+  const [mounted, setMounted] = useState(false);
+
+  const productId = mounted ? (params?.id as string) : '';
 
   const [product, setProduct] = useState<any>(null);
   const [serials, setSerials] = useState<any[]>([]);
@@ -24,19 +24,23 @@ export default function ItemDetailsPage() {
   const [statusMsg, setStatusMsg] = useState('');
 
   useEffect(() => {
-    if (productId) {
-      loadData();
-    }
-  }, [productId]);
+    setMounted(true);
+  }, []);
 
-  const loadData = async () => {
+  useEffect(() => {
+    if (mounted && productId) {
+      loadData(productId);
+    }
+  }, [mounted, productId]);
+
+  const loadData = async (id: string) => {
     setLoading(true);
     setStatusMsg('');
 
     const { data: prodData, error: prodError } = await supabase
       .from('products')
       .select('*')
-      .eq('id', productId)
+      .eq('id', id)
       .single();
 
     if (prodError || !prodData) {
@@ -50,7 +54,7 @@ export default function ItemDetailsPage() {
     const { data: serialData, error: serialError } = await supabase
       .from('product_serials')
       .select('*')
-      .eq('product_id', productId)
+      .eq('product_id', id)
       .order('id', { ascending: true });
 
     if (serialError) {
