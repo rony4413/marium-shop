@@ -6,10 +6,10 @@ import Link from 'next/link';
 import { Html5QrcodeScanner } from 'html5-qrcode';
 import { supabase } from '../supabase';
 
-// গ্লাস ডিজাইনের কমন স্টাইল (ব্লার কম রাখা হয়েছে যাতে পেছনের ছবি পরিষ্কার দেখা যায়)
+// গ্লাস ডিজাইনের কমন স্টাইল
 const glass = 'bg-black/30 backdrop-blur-[3px] border border-white/15';
 
-// বাংলাদেশের আজকের তারিখ (YYYY-MM-DD)
+// বাংলাদেশের আজকের তারিখ
 const getLocalDate = () => {
   const d = new Date();
   const y = d.getFullYear();
@@ -215,7 +215,6 @@ export default function Dashboard() {
     setSearchResults(combinedResults);
   };
 
-  // কার্টে যোগ করা: ক্লিক করলেই সঙ্গে সঙ্গে হবে (পণ্যটা সরাসরি পাঠানো হয়)
   const addToCart = (product: any) => {
     if (!product) return;
 
@@ -239,7 +238,6 @@ export default function Dashboard() {
       return;
     }
 
-    // কোয়ান্টিটি ভিত্তিক পণ্য
     const inCart = cart.find((item) => item.type === 'quantity' && item.product_id === product.product_id);
     const currentQty = inCart ? inCart.qty : 0;
 
@@ -369,46 +367,22 @@ export default function Dashboard() {
 
   return (
     <div className="h-screen flex flex-col overflow-hidden bg-[#0f172a] text-white relative font-sans">
-      {/* ফুটারের এনিমেশন (এক লাইন, ডান থেকে বামে ৫ সেকেন্ডে, RGB রং) */}
+      {/* ফুটারের RGB অ্যানিমেশন */}
       <style>{`
-        .mc-footer {
-          height: 30px;
-          overflow: hidden;
-          display: flex;
-          align-items: center;
-          background: rgba(0, 0, 0, 0.55);
-          border-top: 1px solid rgba(255, 255, 255, 0.1);
+        @keyframes rgb-text {
+          0% { color: #ef4444; }
+          20% { color: #eab308; }
+          40% { color: #22c55e; }
+          60% { color: #06b6d4; }
+          80% { color: #3b82f6; }
+          100% { color: #d946ef; }
         }
-        .mc-footer-track {
-          width: 100%;
-          overflow: hidden;
-          white-space: nowrap;
-        }
-        .mc-footer-text {
-          display: inline-block;
-          white-space: nowrap;
-          padding-left: 100%;
-          font-size: 15px;
-          font-weight: 700;
-          line-height: 30px;
-          animation: mc-marquee 5s linear infinite, mc-rgb 5s linear infinite;
-        }
-        @keyframes mc-marquee {
-          0% { transform: translateX(0); }
-          100% { transform: translateX(-100%); }
-        }
-        @keyframes mc-rgb {
-          0% { color: #ff0000; }
-          17% { color: #ffff00; }
-          33% { color: #00ff00; }
-          50% { color: #00ffff; }
-          67% { color: #3b82f6; }
-          83% { color: #ff00ff; }
-          100% { color: #ff0000; }
+        .footer-rgb-text {
+          animation: rgb-text 7s linear infinite !important;
         }
       `}</style>
 
-      {/* ব্যাকগ্রাউন্ড ছবি: ছবি আরো পরিষ্কার করতে opacity বাড়ান (০ থেকে ১), ঝাপসা করতে কমান */}
+      {/* ব্যাকগ্রাউন্ড ছবি */}
       <div
         className="absolute inset-0 z-0"
         style={{ backgroundImage: "url('/bg-banner.jpg')", backgroundSize: 'cover', backgroundPosition: 'center', opacity: 0.6 }}
@@ -508,15 +482,25 @@ export default function Dashboard() {
                 <div className={`${glass} rounded-xl p-5 shadow-xl h-full flex flex-col`}>
                   <h2 className="font-bold text-lg text-white mb-4">পণ্য খুঁজুন বা বারকোড স্ক্যান করুন</h2>
 
-                  <div className="relative mb-4">
-                    <input
-                      type="text"
-                      value={searchQuery}
-                      onChange={(e) => handleSearch(e.target.value)}
-                      className="w-full bg-black/30 border border-white/15 p-3 pl-10 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 text-white placeholder-gray-300"
-                      placeholder="পণ্যের নাম বা সিরিয়াল/বারকোড নম্বর লিখুন..."
-                    />
-                    <span className="absolute left-3 top-3.5 text-gray-300">🔍</span>
+                  {/* স্ক্যানার বাটন সহ সার্চ বার */}
+                  <div className="flex gap-2 mb-4">
+                    <div className="relative flex-1">
+                      <input
+                        type="text"
+                        value={searchQuery}
+                        onChange={(e) => handleSearch(e.target.value)}
+                        className="w-full bg-black/30 border border-white/15 p-3 pl-10 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 text-white placeholder-gray-300"
+                        placeholder="পণ্যের নাম বা সিরিয়াল/বারকোড নম্বর লিখুন..."
+                      />
+                      <span className="absolute left-3 top-3.5 text-gray-300">🔍</span>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={startScanner}
+                      className="bg-blue-600 hover:bg-blue-700 text-white px-5 py-3 rounded-lg flex items-center justify-center font-bold whitespace-nowrap shadow-lg shadow-blue-500/30"
+                    >
+                      📷 স্ক্যান
+                    </button>
                   </div>
 
                   <div className="space-y-3 overflow-y-auto flex-1 pr-2">
@@ -683,11 +667,13 @@ export default function Dashboard() {
         </div>
       </div>
 
-      {/* ফুটার: পুরো প্রস্থে, এক লাইন, RGB */}
-      <footer className="mc-footer relative z-10">
-        <div className="mc-footer-track">
-          <span className="mc-footer-text">Marium Computer hamar dokan 🥺</span>
-        </div>
+      {/* ঠিক করা ফুটার: দুই পাশে ড্যাশ লাইন এবং মাঝখানে RGB লেখা */}
+      <footer className="relative z-10 py-2 flex items-center justify-between w-full bg-black/40 backdrop-blur-md border-t border-white/10">
+        <div className="flex-1 border-t border-dashed border-gray-500 opacity-50 ml-4"></div>
+        <p className="footer-rgb-text text-center px-4 text-xl font-extrabold whitespace-nowrap">
+          Marium Computer hamar dokan 🥺
+        </p>
+        <div className="flex-1 border-t border-dashed border-gray-500 opacity-50 mr-4"></div>
       </footer>
 
       {showScanner && (
