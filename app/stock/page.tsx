@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import { supabase } from '../supabase';
+import Footer from '../components/Footer'; // ফুটার ইমপোর্ট করা হলো
 
 export default function StockIn() {
   const [loading, setLoading] = useState(false);
@@ -159,12 +160,8 @@ export default function StockIn() {
         </form>
       </div>
 
-      {/* ফুটার এখানে যোগ করা হলো */}
-      <footer className="mt-auto py-4 flex items-center justify-between w-full px-4 mt-8 bg-black/40 backdrop-blur-md border-t border-white/10 rounded-lg relative z-10">
-        <div className="footer-line"></div>
-        <p className="footer-rgb-text text-center px-4">Marium Computer hamar dokan 🥺</p>
-        <div className="footer-line"></div>
-      </footer>
+      {/* কম্পোনেন্ট থেকে ফুটারটি এখানে বসানো হলো */}
+      <Footer />
 
     </div>
   );
