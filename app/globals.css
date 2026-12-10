@@ -27,9 +27,36 @@ textarea:not(:placeholder-shown) {
   100% { color: #d946ef; }
 }
 
+/* ফুটারের RGB অ্যানিমেশন */
+@keyframes rgb-text {
+  0% { color: #ef4444; }
+  20% { color: #eab308; }
+  40% { color: #22c55e; }
+  60% { color: #06b6d4; }
+  80% { color: #3b82f6; }
+  100% { color: #d946ef; }
+}
+
+/* ফুটারের RGB অ্যানিমেশন */
+@keyframes rgb-text {
+  0% { color: #ef4444; }
+  20% { color: #eab308; }
+  40% { color: #22c55e; }
+  60% { color: #06b6d4; }
+  80% { color: #3b82f6; }
+  100% { color: #d946ef; }
+}
+
 .footer-rgb-text {
-  animation: rgb-text 7s linear infinite !important;
-  font-size: 0.9rem !important;
-  font-weight: 600 !important;
+  animation: rgb-text 7s linear infinite !important; /* স্পিড ৭ সেকেন্ড */
+  font-size: 1.3rem !important; /* ফন্ট সাইজ আরও বড় করা হলো */
+  font-weight: 800 !important; 
   white-space: nowrap;
+}
+
+.footer-line {
+  flex-grow: 1;
+  border-top: 1px dashed #9ca3af;
+  margin: 0 15px;
+  opacity: 0.5;
 }

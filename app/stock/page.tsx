@@ -30,7 +30,6 @@ export default function StockIn() {
     setLoading(true);
 
     try {
-      // ১. প্রোডাক্ট টেবিলে ডাটা ঢোকানো
       const { data: productData, error: productError } = await supabase
         .from('products')
         .insert([{
@@ -47,7 +46,6 @@ export default function StockIn() {
 
       if (productError) throw productError;
 
-      // ২. সিরিয়াল ট্র্যাকিং থাকলে সিরিয়াল টেবিলে ডাটা ঢোকানো
       if (isSerialBased) {
         const { error: serialError } = await supabase
           .from('product_serials')
@@ -62,7 +60,6 @@ export default function StockIn() {
 
       alert("নতুন মাল সফলভাবে স্টকে যোগ হয়েছে!");
       
-      // ফর্ম রিসেট
       setSerialNo('');
       setProductName('');
       setPurchasePrice('');
@@ -78,8 +75,8 @@ export default function StockIn() {
   };
 
   return (
-    <div className="min-h-screen p-4 relative text-white">
-      {/* ব্যাকগ্রাউন্ড */}
+    <div className="min-h-screen p-4 relative text-white flex flex-col">
+      {/* ব্যাকগ্রাউন্ড ছবি */}
       <div 
         className="fixed inset-0 z-[-1]" 
         style={{
@@ -90,7 +87,7 @@ export default function StockIn() {
         }}
       ></div>
       
-      <div className="max-w-3xl mx-auto relative z-10">
+      <div className="max-w-3xl mx-auto relative z-10 w-full flex-grow">
         <div className="flex justify-between items-center mb-6 bg-white/5 backdrop-blur-md p-4 rounded-lg border border-white/10 shadow-lg">
           <h1 className="text-2xl font-bold">নতুন মাল স্টকে যোগ করুন</h1>
           <Link href="/dashboard" className="bg-gray-600 text-white px-4 py-2 rounded hover:bg-gray-700 transition">
@@ -101,7 +98,6 @@ export default function StockIn() {
         <form onSubmit={handleAddStock} className="bg-white/5 backdrop-blur-md p-6 rounded-lg border border-white/10 shadow-lg">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             
-            {/* প্রোডাক্টের ধরন */}
             <div className="md:col-span-2">
               <label className="block text-sm font-medium text-gray-300 mb-2">প্রোডাক্টের ধরন</label>
               <div className="flex gap-6">
@@ -116,21 +112,18 @@ export default function StockIn() {
               </div>
             </div>
 
-            {/* সিরিয়াল নম্বর */}
             {isSerialBased && (
               <div className="md:col-span-2">
                 <label className="block text-sm font-medium text-gray-300 mb-1">সিরিয়াল নম্বর</label>
-                <input type="text" value={serialNo} onChange={(e) => setSerialNo(e.target.value)} className="w-full bg-black/20 border border-white/10 p-2 rounded-lg focus:outline-none focus:border-blue-500 text-white" placeholder="যেমন: 1236 (প্রথম ৩টি ও শেষ ১টি ডিজিট)" />
+                <input type="text" value={serialNo} onChange={(e) => setSerialNo(e.target.value)} className="w-full bg-black/20 border border-white/10 p-2 rounded-lg focus:outline-none focus:border-blue-500 text-white" placeholder="যেমন: 1236" />
               </div>
             )}
 
-            {/* প্রোডাক্টের নাম */}
             <div className="md:col-span-2">
               <label className="block text-sm font-medium text-gray-300 mb-1">প্রোডাক্টের নাম</label>
               <input type="text" value={productName} onChange={(e) => setProductName(e.target.value)} className="w-full bg-black/20 border border-white/10 p-2 rounded-lg focus:outline-none focus:border-blue-500 text-white" placeholder="যেমন: Intel Core i5 6th Gen" required />
             </div>
 
-            {/* কন্ডিশন */}
             <div>
               <label className="block text-sm font-medium text-gray-300 mb-1">প্রোডাক্টের কন্ডিশন</label>
               <select value={condition} onChange={(e) => setCondition(e.target.value)} className="w-full bg-black/20 border border-white/10 p-2 rounded-lg focus:outline-none focus:border-blue-500 text-white">
@@ -139,25 +132,21 @@ export default function StockIn() {
               </select>
             </div>
 
-            {/* স্টক পরিমাণ */}
             <div>
               <label className="block text-sm font-medium text-gray-300 mb-1">স্টক পরিমাণ</label>
               <input type="number" value={stockQty} onChange={(e) => setStockQty(e.target.value)} className="w-full bg-black/20 border border-white/10 p-2 rounded-lg focus:outline-none focus:border-blue-500 text-white" required />
             </div>
 
-            {/* ক্রয় মূল্য */}
             <div>
               <label className="block text-sm font-medium text-gray-300 mb-1">ক্রয় মূল্য (৳)</label>
               <input type="number" value={purchasePrice} onChange={(e) => setPurchasePrice(e.target.value)} className="w-full bg-black/20 border border-white/10 p-2 rounded-lg focus:outline-none focus:border-blue-500 text-white" required />
             </div>
 
-            {/* বিক্রয় মূল্য */}
             <div>
               <label className="block text-sm font-medium text-gray-300 mb-1">বিক্রয় মূল্য (৳)</label>
               <input type="number" value={sellPrice} onChange={(e) => setSellPrice(e.target.value)} className="w-full bg-black/20 border border-white/10 p-2 rounded-lg focus:outline-none focus:border-blue-500 text-white" />
             </div>
 
-            {/* ছবি */}
             <div className="md:col-span-2">
               <label className="block text-sm font-medium text-gray-300 mb-1">প্রোডাক্টের ছবি (ঐচ্ছিক)</label>
               <input type="file" accept="image/*" onChange={(e) => e.target.files && setImageFile(e.target.files[0])} className="w-full bg-black/20 border border-white/10 p-2 rounded-lg focus:outline-none focus:border-blue-500 text-white" />
@@ -169,6 +158,14 @@ export default function StockIn() {
           </button>
         </form>
       </div>
+
+      {/* ফুটার এখানে যোগ করা হলো */}
+      <footer className="mt-auto py-4 flex items-center justify-between w-full px-4 mt-8 bg-black/40 backdrop-blur-md border-t border-white/10 rounded-lg relative z-10">
+        <div className="footer-line"></div>
+        <p className="footer-rgb-text text-center px-4">Marium Computer hamar dokan 🥺</p>
+        <div className="footer-line"></div>
+      </footer>
+
     </div>
   );
 }
