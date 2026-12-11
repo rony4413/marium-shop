@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { Html5QrcodeScanner } from 'html5-qrcode';
 import { supabase } from '../supabase';
-import Footer from '../../components/Footer'; // ফুটার কম্পোনেন্ট ইমপোর্ট করা হলো
+import Footer from '../components/Footer';
 
 // গ্লাস ডিজাইনের কমন স্টাইল
 const glass = 'bg-black/30 backdrop-blur-[3px] border border-white/15';

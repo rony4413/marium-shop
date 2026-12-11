@@ -4,7 +4,7 @@ import { Suspense, useState, useEffect } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { supabase } from '../../supabase';
-import Footer from '../../../components/Footer'; // ফুটার কম্পোনেন্ট ইমপোর্ট করা হলো
+import Footer from '../../components/Footer';
 
 const glass = 'bg-black/30 backdrop-blur-[3px] border border-white/15';
 const menuItem = 'flex items-center gap-3 px-4 py-3 text-gray-200 hover:bg-white/10 hover:text-white rounded-lg transition-colors';

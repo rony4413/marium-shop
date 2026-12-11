@@ -3,7 +3,7 @@
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { supabase } from '../supabase';
-import Footer from '../../components/Footer'; // ফুটার কম্পোনেন্ট ইমপোর্ট করা হলো
+import Footer from '../components/Footer';
 
 export default function SalesHistory() {
   const [sales, setSales] = useState<any[]>([]);

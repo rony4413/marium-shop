@@ -3,7 +3,7 @@
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { supabase } from '../supabase';
-import Footer from '../../components/Footer'; // ফুটার কম্পোনেন্ট ইমপোর্ট করা হলো
+import Footer from '../components/Footer';
 
 // গ্লাস ডিজাইনের কমন স্টাইল (ড্যাশবোর্ডের মতোই)
 const glass = 'bg-black/30 backdrop-blur-[3px] border border-white/15';
