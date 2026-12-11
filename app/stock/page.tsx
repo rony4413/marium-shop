@@ -16,6 +16,7 @@ export default function StockIn() {
 
   const [serialNo, setSerialNo] = useState('');
   const [productName, setProductName] = useState('');
+  const [supplierName, setSupplierName] = useState('');
   const [purchasePrice, setPurchasePrice] = useState('');
   const [sellPrice, setSellPrice] = useState('');
   const [stockQty, setStockQty] = useState('1');
@@ -34,6 +35,10 @@ export default function StockIn() {
     e.preventDefault();
     if (!productName || !purchasePrice) {
       alert('প্রোডাক্টের নাম এবং ক্রয় মূল্য দিতে হবে!');
+      return;
+    }
+    if (!supplierName.trim()) {
+      alert('কোন সাপ্লায়ারের কাছ থেকে মাল কিনছেন তার নাম দিতে হবে!');
       return;
     }
     if (isSerialBased && !serialNo) {
@@ -55,6 +60,7 @@ export default function StockIn() {
             stock_qty: Number(stockQty),
             track_serial: isSerialBased,
             product_condition: condition,
+            supplier_name: supplierName.trim(),
           },
         ])
         .select()
@@ -76,6 +82,7 @@ export default function StockIn() {
 
       alert('নতুন মাল সফলভাবে স্টকে যোগ হয়েছে!');
 
+      // সাপ্লায়ারের নাম রেখে দেওয়া হলো, একই সাপ্লায়ারের একাধিক মাল তুলতে সুবিধা হবে
       setSerialNo('');
       setProductName('');
       setPurchasePrice('');
@@ -103,7 +110,7 @@ export default function StockIn() {
         <div className="max-w-sm w-full bg-black/50 border border-white/15 rounded-2xl p-6 text-center space-y-4">
           <h2 className="text-lg font-bold text-white">আগে লগইন করুন</h2>
           <p className="text-xs text-gray-300">
-            স্টকে পণ্য যোগ করতে ড্যাশবোর্ড থেকে একবার পাসওয়ার্ড দিয়ে লগইন করুন।
+            স্টকে পণ্য যোগ করতে ড্যাশবোর্ড থেকে একবার পাসওয়ার্ড দিয়ে লগইন করুন।
           </p>
           <Link
             href="/dashboard"
@@ -190,6 +197,20 @@ export default function StockIn() {
                 onChange={(e) => setProductName(e.target.value)}
                 className="w-full bg-black/20 border border-white/10 p-2.5 rounded-lg focus:outline-none focus:border-blue-500 text-white text-sm sm:text-base"
                 placeholder="যেমন: Intel Core i5 6th Gen"
+                required
+              />
+            </div>
+
+            <div className="md:col-span-2">
+              <label className="block text-sm font-medium text-gray-300 mb-1">
+                সাপ্লায়ারের নাম (কার কাছ থেকে মাল কিনছেন)
+              </label>
+              <input
+                type="text"
+                value={supplierName}
+                onChange={(e) => setSupplierName(e.target.value)}
+                className="w-full bg-black/20 border border-white/10 p-2.5 rounded-lg focus:outline-none focus:border-blue-500 text-white text-sm sm:text-base"
+                placeholder="যেমন: রহমান ট্রেডার্স"
                 required
               />
             </div>
