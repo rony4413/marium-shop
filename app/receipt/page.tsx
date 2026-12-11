@@ -130,7 +130,9 @@ export default function Receipt() {
                   </div>
                 </div>
                 <div className="text-right text-[10px] bg-gray-50 px-2 py-1 rounded border border-gray-300 leading-tight">
-                  <p className="font-bold text-gray-800">📍 Joypurhat Pourashava Market, 2nd Floor, Joypurhat</p>
+                  <p className="font-bold text-gray-800">
+                    📍 Joypurhat Pourashava Market, 2nd Floor, Joypurhat
+                  </p>
                   <p className="font-bold text-gray-800">📞 Mobile: 017xxxxxxxx</p>
                 </div>
               </div>
@@ -174,13 +176,21 @@ export default function Receipt() {
                 <tbody>
                   {pageItems.map((item: any, index: number) => (
                     <tr key={index} className="border-b border-gray-200">
-                      <td className="py-1 px-2">{String(startIndex + index + 1).padStart(2, '0')}</td>
+                      <td className="py-1 px-2">
+                        {String(startIndex + index + 1).padStart(2, '0')}
+                      </td>
                       <td className="py-1 px-2 font-semibold">{item.products?.name}</td>
-                      <td className="py-1 px-2 text-center">{item.product_serials?.serial_no || 'N/A'}</td>
+                      <td className="py-1 px-2 text-center">
+                        {item.product_serials?.serial_no || 'N/A'}
+                      </td>
                       <td className="py-1 px-2 text-center">{warranty || 'N/A'}</td>
                       <td className="py-1 px-2 text-center">{item.qty}</td>
-                      <td className="py-1 px-2 text-right">৳ {Number(item.unit_price).toLocaleString()}</td>
-                      <td className="py-1 px-2 text-right">৳ {Number(item.total_price).toLocaleString()}</td>
+                      <td className="py-1 px-2 text-right">
+                        ৳ {Number(item.unit_price).toLocaleString()}
+                      </td>
+                      <td className="py-1 px-2 text-right">
+                        ৳ {Number(item.total_price).toLocaleString()}
+                      </td>
                     </tr>
                   ))}
                   {isLastPage &&
@@ -240,10 +250,12 @@ export default function Receipt() {
                     <div className="w-[64%] bg-gray-50 px-2.5 py-1.5 rounded border border-gray-200 text-[10px] leading-snug">
                       <p className="font-bold mb-0.5">📜 শর্তাবলী:</p>
                       <p className="text-gray-700">
-                        1. ওয়ারেন্টি ক্লেইম যাচাই করতে 7-15 দিন সময় লাগতে পারে। পণ্য রিপ্লেস না হলে 50% পেমেন্ট ফেরত
-                        দেওয়া হবে।
+                        1. ওয়ারেন্টি ক্লেইম যাচাই করতে 7-15 দিন সময় লাগতে পারে। পণ্য রিপ্লেস না হলে 50%
+                        পেমেন্ট ফেরত দেওয়া হবে।
                       </p>
-                      <p className="text-gray-700">2. ওয়ারেন্টি শুধুমাত্র এই মেমোর ভিত্তিতে প্রযোজ্য।</p>
+                      <p className="text-gray-700">
+                        2. ওয়ারেন্টি শুধুমাত্র এই মেমোর ভিত্তিতে প্রযোজ্য।
+                      </p>
                       <p className="text-gray-700">
                         3. বিক্রিত পণ্য ফেরত নেওয়া হয় না। বিশেষ ক্ষেত্রে পণ্যের মূল্য 50% ফেরতযোগ্য।
                       </p>
@@ -318,9 +330,9 @@ export default function Receipt() {
           color: #1f2937 !important;
         }
 
-        /* পেমেন্ট মেথডের মান (CASH): লেবেলের সমান সাইজ, নীল রঙের বোল্ড লেখা */
+        /* পেমেন্ট মেথডের মান (CASH): লেবেলের সমান সাইজ, কালো রঙের বোল্ড লেখা */
         .receipt-wrapper .pay-badge {
-          color: #0b3b60 !important;
+          color: #111827 !important;
           font-size: inherit;
           font-weight: 700;
           letter-spacing: 0.3px;
