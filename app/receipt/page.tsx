@@ -12,12 +12,27 @@ export default function Receipt() {
   const [saleData, setSaleData] = useState<any>(null);
   const [loading, setLoading] = useState(true);
   const [warranty, setWarranty] = useState('');
+  const [overflowing, setOverflowing] = useState(false);
 
   useEffect(() => {
     const savedWarranty = localStorage.getItem('warranty');
     if (savedWarranty) setWarranty(savedWarranty);
     fetchLatestSale();
   }, []);
+
+  // পাতার লেখা A4 এর বাইরে চলে যাচ্ছে কিনা নিজে নিজে মাপবে
+  useEffect(() => {
+    if (!saleData) return;
+    const timer = setTimeout(() => {
+      const pageEls = document.querySelectorAll<HTMLElement>('.memo-page');
+      let over = false;
+      pageEls.forEach((el) => {
+        if (el.scrollHeight > el.clientHeight + 1) over = true;
+      });
+      setOverflowing(over);
+    }, 300);
+    return () => clearTimeout(timer);
+  }, [saleData]);
 
   const fetchLatestSale = async () => {
     const { data } = await supabase
@@ -70,7 +85,24 @@ export default function Receipt() {
   const totalPages = pages.length;
 
   return (
-    <div className="min-h-screen bg-gray-100 py-6 flex flex-col items-center print:bg-white print:py-0 receipt-wrapper">
+    <div
+      lang="bn"
+      translate="no"
+      className="notranslate min-h-screen bg-gray-100 py-6 flex flex-col items-center print:bg-white print:py-0 receipt-wrapper"
+    >
+      {/* A4 মাপ পরীক্ষার বার্তা (প্রিন্টে আসবে না) */}
+      <div
+        className={`print:hidden mb-4 px-4 py-2 rounded-lg text-sm font-semibold border ${
+          overflowing
+            ? 'bg-red-50 border-red-300 text-red-700'
+            : 'bg-green-50 border-green-300 text-green-700'
+        }`}
+      >
+        {overflowing
+          ? '⚠️ কোনো পাতার লেখা A4 এর বাইরে চলে যাচ্ছে। আমাকে জানান, ছোট করে দেব।'
+          : `✅ সব লেখা A4 পাতার ভেতরে ধরেছে। মোট পাতা: ${totalPages}, মোট আইটেম: ${items.length}`}
+      </div>
+
       <div className="max-w-full overflow-x-auto print:overflow-visible">
         {pages.map((pageItems, pageIndex) => {
           const isLastPage = pageIndex === totalPages - 1;
@@ -83,36 +115,34 @@ export default function Receipt() {
                 isLastPage ? 'last-page' : ''
               }`}
             >
-              {/* হেডার (ছোট করা) */}
-              <div className="flex justify-between items-center mb-2">
-                <div className="flex items-center gap-2.5">
-                  <div className="w-12 h-12 relative">
+              {/* হেডার (ছোট) */}
+              <div className="flex justify-between items-center mb-1.5">
+                <div className="flex items-center gap-2">
+                  <div className="w-10 h-10 relative">
                     <Image src="/logo.png" alt="Logo" fill className="object-contain" />
                   </div>
                   <div>
-                    <h1 className="text-lg font-bold text-[#0b3b60] leading-tight">
+                    <h1 className="text-base font-bold text-[#0b3b60] leading-tight">
                       Marium Computer & Technology
                     </h1>
-                    <p className="text-[11px] text-blue-600 font-semibold">Computer sell and service</p>
+                    <p className="text-[10px] text-blue-600 font-semibold">Computer sell and service</p>
                   </div>
                 </div>
-                <div className="text-right text-[11px] bg-gray-50 px-2.5 py-1.5 rounded-md border border-gray-300">
-                  <p className="font-bold text-gray-800 leading-tight">
-                    📍 Joypurhat Pourashava Market, 2nd Floor, Joypurhat
-                  </p>
-                  <p className="font-bold text-gray-800 mt-0.5">📞 Mobile: 017xxxxxxxx</p>
+                <div className="text-right text-[10px] bg-gray-50 px-2 py-1 rounded border border-gray-300 leading-tight">
+                  <p className="font-bold text-gray-800">📍 Joypurhat Pourashava Market, 2nd Floor, Joypurhat</p>
+                  <p className="font-bold text-gray-800">📞 Mobile: 017xxxxxxxx</p>
                 </div>
               </div>
 
               {/* নীল ডেকোরেটিভ লাইন */}
-              <div className="flex items-center mb-2">
+              <div className="flex items-center mb-1.5">
                 <div className="w-1/2 h-1 bg-[#0b3b60] rounded-l-full"></div>
                 <div className="w-1/2 h-1 bg-blue-400 rounded-r-full"></div>
               </div>
 
               {/* ইনভয়েস ও কাস্টমার তথ্য (প্রতি পাতায় থাকবে) */}
-              <div className="flex justify-between mb-2.5">
-                <div className="bg-gray-50 px-3 py-2 rounded-md w-[49%] border border-gray-200 text-[12px] leading-snug">
+              <div className="flex justify-between mb-2">
+                <div className="bg-gray-50 px-2.5 py-1.5 rounded w-[49%] border border-gray-200 text-[11px] leading-snug">
                   <p className="text-gray-800">
                     📄 <strong>Invoice No:</strong> #INV-{saleData.id}
                   </p>
@@ -123,7 +153,7 @@ export default function Receipt() {
                     🕒 <strong>Time:</strong> {currentTime}
                   </p>
                 </div>
-                <div className="bg-gray-50 px-3 py-2 rounded-md w-[49%] border border-gray-200 text-[12px] leading-snug">
+                <div className="bg-gray-50 px-2.5 py-1.5 rounded w-[49%] border border-gray-200 text-[11px] leading-snug">
                   <p className="text-gray-800">
                     👤 <strong>Customer Name:</strong> {customer?.name || 'General Customer'}
                   </p>
@@ -132,79 +162,79 @@ export default function Receipt() {
                   </p>
                   <p className="text-gray-800">
                     💳 <strong>Payment Method:</strong>{' '}
-                    <span className="pay-badge px-2 py-0.5 rounded text-[10px] font-bold">CASH</span>
+                    <span className="pay-badge px-2 py-px rounded text-[10px] font-bold">CASH</span>
                   </p>
                 </div>
               </div>
 
               {/* প্রোডাক্ট টেবিল */}
-              <table className="w-full text-left border-collapse text-[12px]">
+              <table className="w-full text-left border-collapse text-[11px]">
                 <thead>
                   <tr className="bg-[#0b3b60] text-white">
-                    <th className="py-1.5 px-2 border border-[#0b3b60]">Sl.</th>
-                    <th className="py-1.5 px-2 border border-[#0b3b60]">Product Name</th>
-                    <th className="py-1.5 px-2 border border-[#0b3b60] text-center">Serial No.</th>
-                    <th className="py-1.5 px-2 border border-[#0b3b60] text-center">Warranty</th>
-                    <th className="py-1.5 px-2 border border-[#0b3b60] text-center">Qty</th>
-                    <th className="py-1.5 px-2 border border-[#0b3b60] text-right">Rate</th>
-                    <th className="py-1.5 px-2 border border-[#0b3b60] text-right">Amount</th>
+                    <th className="py-1 px-2 border border-[#0b3b60]">Sl.</th>
+                    <th className="py-1 px-2 border border-[#0b3b60]">Product Name</th>
+                    <th className="py-1 px-2 border border-[#0b3b60] text-center">Serial No.</th>
+                    <th className="py-1 px-2 border border-[#0b3b60] text-center">Warranty</th>
+                    <th className="py-1 px-2 border border-[#0b3b60] text-center">Qty</th>
+                    <th className="py-1 px-2 border border-[#0b3b60] text-right">Rate</th>
+                    <th className="py-1 px-2 border border-[#0b3b60] text-right">Amount</th>
                   </tr>
                 </thead>
                 <tbody>
                   {pageItems.map((item: any, index: number) => (
                     <tr key={index} className="border-b border-gray-200">
-                      <td className="py-1.5 px-2">{String(startIndex + index + 1).padStart(2, '0')}</td>
-                      <td className="py-1.5 px-2 font-semibold">{item.products?.name}</td>
-                      <td className="py-1.5 px-2 text-center">{item.product_serials?.serial_no || 'N/A'}</td>
-                      <td className="py-1.5 px-2 text-center">{warranty || 'N/A'}</td>
-                      <td className="py-1.5 px-2 text-center">{item.qty}</td>
-                      <td className="py-1.5 px-2 text-right">৳ {Number(item.unit_price).toLocaleString()}</td>
-                      <td className="py-1.5 px-2 text-right">৳ {Number(item.total_price).toLocaleString()}</td>
+                      <td className="py-1 px-2">{String(startIndex + index + 1).padStart(2, '0')}</td>
+                      <td className="py-1 px-2 font-semibold">{item.products?.name}</td>
+                      <td className="py-1 px-2 text-center">{item.product_serials?.serial_no || 'N/A'}</td>
+                      <td className="py-1 px-2 text-center">{warranty || 'N/A'}</td>
+                      <td className="py-1 px-2 text-center">{item.qty}</td>
+                      <td className="py-1 px-2 text-right">৳ {Number(item.unit_price).toLocaleString()}</td>
+                      <td className="py-1 px-2 text-right">৳ {Number(item.total_price).toLocaleString()}</td>
                     </tr>
                   ))}
                   {isLastPage &&
                     [...Array(Math.max(0, 3 - pageItems.length))].map((_, i) => (
                       <tr key={`empty-${i}`} className="border-b border-gray-200">
-                        <td className="py-1.5 px-2">&nbsp;</td>
-                        <td className="py-1.5 px-2"></td>
-                        <td className="py-1.5 px-2"></td>
-                        <td className="py-1.5 px-2"></td>
-                        <td className="py-1.5 px-2"></td>
-                        <td className="py-1.5 px-2"></td>
-                        <td className="py-1.5 px-2"></td>
+                        <td className="py-1 px-2">&nbsp;</td>
+                        <td className="py-1 px-2"></td>
+                        <td className="py-1 px-2"></td>
+                        <td className="py-1 px-2"></td>
+                        <td className="py-1 px-2"></td>
+                        <td className="py-1 px-2"></td>
+                        <td className="py-1 px-2"></td>
                       </tr>
                     ))}
                 </tbody>
               </table>
 
-              {/* শেষ পাতায় হিসাব, শর্তাবলী ও সাইন */}
+              {/* শেষ পাতায় হিসাব, শর্তাবলী (বামে) ও সাইন (ডানে) */}
               {isLastPage ? (
                 <>
-                  <div className="flex justify-end mt-3 mb-3">
-                    <div className="w-[50%] text-[12px] border border-gray-300 rounded-md overflow-hidden">
-                      <div className="flex justify-between py-1 px-3 border-b border-gray-300 bg-gray-50">
+                  <div className="flex justify-end mt-2 mb-2">
+                    <div className="w-[48%] text-[11px] border border-gray-300 rounded overflow-hidden">
+                      <div className="flex justify-between py-0.5 px-2.5 border-b border-gray-300 bg-gray-50">
                         <span>Sub-Total:</span>
                         <span className="font-semibold">৳ {subTotal.toLocaleString()}</span>
                       </div>
 
                       {discount > 0 && (
-                        <div className="flex justify-between py-1 px-3 border-b border-gray-300">
+                        <div className="flex justify-between py-0.5 px-2.5 border-b border-gray-300">
                           <span>Discount:</span>
                           <span className="font-semibold">- ৳ {discount.toLocaleString()}</span>
                         </div>
                       )}
 
-                      <div className="flex justify-between py-1 px-3 border-b border-gray-300 bg-gray-100 font-bold">
+                      <div className="flex justify-between py-0.5 px-2.5 border-b border-gray-300 bg-gray-100 font-bold">
                         <span>Total Amount:</span>
                         <span>৳ {grandTotal.toLocaleString()}</span>
                       </div>
 
-                      <div className="flex justify-between py-1 px-3 border-b border-gray-300">
+                      <div className="flex justify-between py-0.5 px-2.5 border-b border-gray-300">
                         <span>Paid Amount:</span>
                         <span className="font-semibold">৳ {paidAmount.toLocaleString()}</span>
                       </div>
                       <div
-                        className={`flex justify-between py-1 px-3 font-bold ${
+                        className={`flex justify-between py-0.5 px-2.5 font-bold ${
                           dueAmount > 0 ? 'bg-red-50 text-red-700' : 'bg-green-50 text-green-700'
                         }`}
                       >
@@ -214,31 +244,30 @@ export default function Receipt() {
                     </div>
                   </div>
 
-                  <div className="bg-gray-50 px-3 py-2 rounded-md border border-gray-200 text-[11px]">
-                    <p className="font-bold mb-1">📜 শর্তাবলী (Terms & Conditions):</p>
-                    <ol className="list-decimal pl-5 space-y-0.5 text-gray-700">
-                      <li>মালামাল বিক্রির ৭ দিনের মধ্যে কোনো সমস্যা হলে আমাদের জানাবেন।</li>
-                      <li>
-                        ওয়ারেন্টি ক্লেইম যাচাই করতে ৭-১৫ দিন সময় লাগতে পারে। পণ্য রিপ্লেস না হলে ৫০% পেমেন্ট ফেরত
+                  <div className="flex justify-between items-end mt-1">
+                    {/* শর্তাবলী: বাম পাশে */}
+                    <div className="w-[64%] bg-gray-50 px-2.5 py-1.5 rounded border border-gray-200 text-[10px] leading-snug">
+                      <p className="font-bold mb-0.5">📜 শর্তাবলী:</p>
+                      <p className="text-gray-700">
+                        ১. ওয়ারেন্টি ক্লেইম যাচাই করতে ৭-১৫ দিন সময় লাগতে পারে। পণ্য রিপ্লেস না হলে ৫০% পেমেন্ট ফেরত
                         দেওয়া হবে।
-                      </li>
-                      <li>ওয়ারেন্টি শুধুমাত্র এই মেমোর ভিত্তিতে প্রযোজ্য।</li>
-                    </ol>
-                  </div>
+                      </p>
+                      <p className="text-gray-700">২. ওয়ারেন্টি শুধুমাত্র এই মেমোর ভিত্তিতে প্রযোজ্য।</p>
+                    </div>
 
-                  <div className="flex justify-end items-end mt-8">
-                    <div className="text-center w-44 border-t border-gray-400 pt-1 text-[12px] font-semibold text-gray-700">
+                    {/* সিগনেচার: ডান পাশে */}
+                    <div className="text-center w-40 border-t border-gray-400 pt-1 text-[11px] font-semibold text-gray-700">
                       Seller Signature
                     </div>
                   </div>
                 </>
               ) : (
-                <p className="text-right text-[11px] text-gray-500 mt-3">পরের পাতায় চলবে...</p>
+                <p className="text-right text-[10px] text-gray-500 mt-2">পরের পাতায় চলবে...</p>
               )}
 
               {/* ফুটার (সবসময় পাতার নিচে) */}
-              <div className="mt-auto text-center text-[10px] text-gray-500 pt-2">
-                <p className="font-bold text-gray-700 text-[12px]">ধন্যবাদ! আবার আসবেন।</p>
+              <div className="mt-auto text-center text-[9px] text-gray-500 pt-1.5">
+                <p className="font-bold text-gray-700 text-[11px]">ধন্যবাদ! আবার আসবেন।</p>
                 <p>
                   Marium Computer & Technology • Joypurhat • Computer sell and service
                   {totalPages > 1 && ` • Page ${pageIndex + 1} of ${totalPages}`}
@@ -295,17 +324,19 @@ export default function Receipt() {
           color: #1f2937 !important;
         }
 
-        /* পেমেন্ট মেথডের ব্যাজ: গাঢ় নীল ব্যাকগ্রাউন্ডে সাদা লেখা */
+        /* পেমেন্ট মেথডের ব্যাজ: হালকা নীল ব্যাকগ্রাউন্ড, গাঢ় নীল লেখা ও বর্ডার */
         .receipt-wrapper .pay-badge {
-          background-color: #0b3b60 !important;
-          color: #ffffff !important;
+          background-color: #e0f2fe !important;
+          color: #0b3b60 !important;
+          border: 1px solid #0b3b60;
+          letter-spacing: 0.5px;
         }
 
         /* A4 পাতা */
         .memo-page {
           width: 210mm;
           height: 297mm;
-          padding: 9mm 11mm;
+          padding: 8mm 10mm;
           box-sizing: border-box;
           display: flex;
           flex-direction: column;
