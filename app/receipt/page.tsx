@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
-import { supabase } from '../supabase';
+import { supabase } from '../supabase'; // পাথ ঠিক করা হলো
 
 export default function Receipt() {
   const [saleData, setSaleData] = useState<any>(null);
@@ -59,52 +59,49 @@ export default function Receipt() {
         className="bg-white p-8 shadow-lg w-full max-w-[210mm] min-h-[297mm] print:shadow-none print:m-0 print:p-8" 
         id="memo-section"
       >
-        {/* হেডার */}
-        <div className="flex justify-between items-start mb-6">
-          <div className="flex items-center gap-4">
-            <div className="w-24 h-24 relative">
+        {/* হেডার (কমপ্যাক্ট) */}
+        <div className="flex justify-between items-start mb-4">
+          <div className="flex items-center gap-3">
+            <div className="w-16 h-16 relative">
               <Image src="/logo.png" alt="Logo" fill className="object-contain" />
             </div>
             <div>
-              {/* নাম এক লাইনে করা হলো */}
-              <h1 className="text-2xl font-bold text-[#0b3b60]">Marium Computer & Technology</h1>
-              <p className="text-sm text-blue-600 font-semibold mt-1">Computer sell and service</p>
+              <h1 className="text-xl font-bold text-[#0b3b60]">Marium Computer & Technology</h1>
+              <p className="text-xs text-blue-600 font-semibold mt-1">Computer sell and service</p>
             </div>
           </div>
-          {/* লোকেশন stylish করা হলো */}
-          <div className="text-right text-sm bg-gray-50 p-4 rounded-lg border border-gray-300 shadow-sm">
-            <div className="flex items-start gap-2 justify-end mb-2">
-              <span className="text-lg mt-0.5">📍</span>
+          <div className="text-right text-xs bg-gray-50 p-2.5 rounded-lg border border-gray-300 shadow-sm">
+            <div className="flex items-start gap-1 justify-end mb-1">
+              <span className="text-base mt-0.5">📍</span>
               <p className="font-bold text-gray-800 leading-tight">Joypurhat Pourashava Market,<br/>2nd Floor, Joypurhat</p>
             </div>
-            <div className="flex items-center gap-2 justify-end mt-2">
-              <span className="text-lg">📞</span>
+            <div className="flex items-center gap-1 justify-end mt-1">
+              <span className="text-base">📞</span>
               <p className="font-bold text-gray-800">Mobile: 017xxxxxxxx</p>
             </div>
           </div>
         </div>
 
         {/* নীল ডেকোরেটিভ লাইন */}
-        <div className="flex items-center mb-6">
-          <div className="w-1/2 h-2 bg-[#0b3b60] rounded-l-full"></div>
-          <div className="w-1/2 h-2 bg-blue-400 rounded-r-full"></div>
+        <div className="flex items-center mb-4">
+          <div className="w-1/2 h-1.5 bg-[#0b3b60] rounded-l-full"></div>
+          <div className="w-1/2 h-1.5 bg-blue-400 rounded-r-full"></div>
         </div>
 
-        {/* ইনভয়েস ও কাস্টমার তথ্য */}
-        <div className="flex justify-between mb-6">
-          <div className="bg-gray-50 p-4 rounded-lg w-[48%] border border-gray-200">
-            <p className="flex items-center gap-2 mb-2 text-gray-800"><span className="text-xl">📄</span> <strong>Invoice No:</strong> #INV-{saleData.id}</p>
-            <p className="flex items-center gap-2 mb-2 text-gray-800"><span className="text-xl">📅</span> <strong>Date:</strong> {saleDate}</p>
-            <p className="flex items-center gap-2 text-gray-800"><span className="text-xl">🕒</span> <strong>Time:</strong> {currentTime}</p>
+        {/* ইনভয়েস ও কাস্টমার তথ্য (কমপ্যাক্ট) */}
+        <div className="flex justify-between mb-4">
+          <div className="bg-gray-50 p-3 rounded-lg w-[48%] border border-gray-200">
+            <p className="flex items-center gap-2 mb-1.5 text-sm text-gray-800"><span className="text-base">📄</span> <strong>Invoice No:</strong> #INV-{saleData.id}</p>
+            <p className="flex items-center gap-2 mb-1.5 text-sm text-gray-800"><span className="text-base">📅</span> <strong>Date:</strong> {saleDate}</p>
+            <p className="flex items-center gap-2 text-sm text-gray-800"><span className="text-base">🕒</span> <strong>Time:</strong> {currentTime}</p>
           </div>
-          <div className="bg-gray-50 p-4 rounded-lg w-[48%] border border-gray-200">
-            <p className="flex items-center gap-2 mb-2 text-gray-800"><span className="text-xl">👤</span> <strong>Customer Name:</strong> {customer?.name || 'General Customer'}</p>
-            <p className="flex items-center gap-2 mb-2 text-gray-800"><span className="text-xl">📱</span> <strong>Mobile:</strong> {customer?.phone || 'N/A'}</p>
-            {/* পেমেন্ট মেথড রঙ ঠিক করা হলো */}
-            <p className="flex items-center gap-2 text-gray-800">
-              <span className="text-xl">💳</span> 
+          <div className="bg-gray-50 p-3 rounded-lg w-[48%] border border-gray-200">
+            <p className="flex items-center gap-2 mb-1.5 text-sm text-gray-800"><span className="text-base">👤</span> <strong>Customer Name:</strong> {customer?.name || 'General Customer'}</p>
+            <p className="flex items-center gap-2 mb-1.5 text-sm text-gray-800"><span className="text-base">📱</span> <strong>Mobile:</strong> {customer?.phone || 'N/A'}</p>
+            <p className="flex items-center gap-2 text-sm text-gray-800">
+              <span className="text-base">💳</span> 
               <strong>Payment Method:</strong> 
-              <span className="bg-[#0b3b60] text-white px-3 py-1 rounded-md text-xs font-bold">CASH</span>
+              <span className="bg-[#0b3b60] text-white px-2 py-0.5 rounded text-[10px] font-bold">CASH</span>
             </p>
           </div>
         </div>
@@ -180,7 +177,6 @@ export default function Receipt() {
               </span>
               <span>৳ {saleData.due_amount.toLocaleString()}</span>
             </div>
-            {/* In words বাদ দেওয়া হলো */}
           </div>
         </div>
 
@@ -189,8 +185,8 @@ export default function Receipt() {
           <p className="font-bold mb-2 flex items-center gap-2"><span className="text-lg">📜</span> শর্তাবলী (Terms & Conditions):</p>
           <ol className="list-decimal pl-5 space-y-1 text-gray-700">
             <li>মালামাল বিক্রির ৭ দিনের মধ্যে কোনো সমস্যা হলে আমাদের জানাবেন।</li>
-            <li>ওয়ারেন্টি ক্লেইমের ক্ষেত্রে সর্বনিম্ন ৭-১৫ দিন সময় লাগতে পারে অথবা পণ্যের ৫০% পেমেন্ট রিটার্ন করা হবে।</li>
-            <li>ওয়ারেন্টি শুধুমাত্র এই মেমোর ভিত্তিতে প্রযোজ্য এবং বাসা/স্টিকারের হাতে ওয়ারেন্টি কার্ড যাবে না।</li>
+            <li>ওয়ারেন্টি ক্লেইম যাচাই করতে ৭-১৫ দিন সময় লাগতে পারে। পণ্য রিপ্লেস না হলে ৫০% পেমেন্ট ফেরত দেওয়া হবে।</li>
+            <li>ওয়ারেন্টি শুধুমাত্র এই মেমোর ভিত্তিতে প্রযোজ্য।</li>
           </ol>
         </div>
 
