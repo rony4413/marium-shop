@@ -35,7 +35,7 @@ const getLocalDate = () => {
 export default function Dashboard() {
   const router = useRouter();
 
-  // লগইন ও পাসওয়ার্ড স্টেট
+  // লগইন ও পাসওয়ার্ড স্টেট
   const [authChecked, setAuthChecked] = useState(false);
   const [unlocked, setUnlocked] = useState(false);
   const [authMode, setAuthMode] = useState<'create' | 'login' | 'forgot'>('login');
@@ -91,11 +91,11 @@ export default function Dashboard() {
     e.preventDefault();
     setAuthMsg('');
     if (passInput.trim().length < 4) {
-      setAuthMsg('পাসওয়ার্ড অন্তত ৪ অক্ষরের দিন।');
+      setAuthMsg('পাসওয়ার্ড অন্তত ৪ অক্ষরের দিন।');
       return;
     }
     if (passInput !== passConfirm) {
-      setAuthMsg('দুটি পাসওয়ার্ড এক হয়নি।');
+      setAuthMsg('দুটি পাসওয়ার্ড এক হয়নি।');
       return;
     }
     if (!secretInput.trim()) {
@@ -125,7 +125,7 @@ export default function Dashboard() {
       setUnlocked(true);
       setPassInput('');
     } else {
-      setAuthMsg('পাসওয়ার্ড ভুল হয়েছে!');
+      setAuthMsg('পাসওয়ার্ড ভুল হয়েছে!');
     }
   };
 
@@ -138,7 +138,7 @@ export default function Dashboard() {
       return;
     }
     if (newPassInput.trim().length < 4) {
-      setAuthMsg('নতুন পাসওয়ার্ড অন্তত ৪ অক্ষরের দিন।');
+      setAuthMsg('নতুন পাসওয়ার্ড অন্তত ৪ অক্ষরের দিন।');
       return;
     }
 
@@ -503,7 +503,7 @@ export default function Dashboard() {
     );
   }
 
-  // পাসওয়ার্ড লগইন / তৈরি / রিসেট স্ক্রিন
+  // পাসওয়ার্ড লগইন / তৈরি / রিসেট স্ক্রিন
   if (!unlocked) {
     return (
       <div className="min-h-screen bg-[#0f172a] text-white flex items-center justify-center p-4 relative font-sans">
@@ -535,19 +535,19 @@ export default function Dashboard() {
 
           {authMode === 'create' && (
             <form onSubmit={handleCreatePass} className="space-y-3">
-              <h2 className="font-bold text-blue-300 text-base">নতুন পাসওয়ার্ড তৈরি করুন</h2>
+              <h2 className="font-bold text-blue-300 text-base">নতুন পাসওয়ার্ড তৈরি করুন</h2>
               <input
                 type="password"
                 value={passInput}
                 onChange={(e) => setPassInput(e.target.value)}
-                placeholder="পাসওয়ার্ড (কমপক্ষে ৪ অক্ষর)"
+                placeholder="পাসওয়ার্ড (কমপক্ষে ৪ অক্ষর)"
                 className="w-full bg-black/40 border border-white/15 rounded-lg px-3 py-2.5 text-sm text-white"
               />
               <input
                 type="password"
                 value={passConfirm}
                 onChange={(e) => setPassConfirm(e.target.value)}
-                placeholder="পাসওয়ার্ড আবার লিখুন"
+                placeholder="পাসওয়ার্ড আবার লিখুন"
                 className="w-full bg-black/40 border border-white/15 rounded-lg px-3 py-2.5 text-sm text-white"
               />
               <input
@@ -568,12 +568,12 @@ export default function Dashboard() {
 
           {authMode === 'login' && (
             <form onSubmit={handleLoginSubmit} className="space-y-3">
-              <h2 className="font-bold text-white text-base">পাসওয়ার্ড দিন</h2>
+              <h2 className="font-bold text-white text-base">পাসওয়ার্ড দিন</h2>
               <input
                 type="password"
                 value={passInput}
                 onChange={(e) => setPassInput(e.target.value)}
-                placeholder="আপনার পাসওয়ার্ড লিখুন"
+                placeholder="আপনার পাসওয়ার্ড লিখুন"
                 className="w-full bg-black/40 border border-white/15 rounded-lg px-3 py-2.5 text-sm text-white"
               />
               <button
@@ -599,7 +599,7 @@ export default function Dashboard() {
 
           {authMode === 'forgot' && (
             <form onSubmit={handleResetPass} className="space-y-3">
-              <h2 className="font-bold text-yellow-300 text-base">পাসওয়ার্ড রিসেট</h2>
+              <h2 className="font-bold text-yellow-300 text-base">পাসওয়ার্ড রিসেট</h2>
               <input
                 type="text"
                 value={secretInput}
@@ -611,7 +611,7 @@ export default function Dashboard() {
                 type="password"
                 value={newPassInput}
                 onChange={(e) => setNewPassInput(e.target.value)}
-                placeholder="নতুন পাসওয়ার্ড দিন"
+                placeholder="নতুন পাসওয়ার্ড দিন"
                 className="w-full bg-black/40 border border-white/15 rounded-lg px-3 py-2.5 text-sm text-white"
               />
               <button
@@ -658,7 +658,7 @@ export default function Dashboard() {
         }}
       ></div>
 
-      {/* মোবাইল মেনু ড্রয়ার */}
+      {/* মোবাইল মেনু ড্রয়ার */}
       {mobileMenuOpen && (
         <div className="fixed inset-0 z-40 md:hidden flex">
           <div className="fixed inset-0 bg-black/60" onClick={() => setMobileMenuOpen(false)}></div>
@@ -702,8 +702,8 @@ export default function Dashboard() {
                 <Link href="/customers" onClick={() => setMobileMenuOpen(false)} className={menuItem}>
                   <span className="text-lg">👥</span> Customer Ledger
                 </Link>
-                <Link href="/reports" onClick={() => setMobileMenuOpen(false)} className={menuItem}>
-                  <span className="text-lg">📊</span> Profit Report
+                <Link href="/profit" onClick={() => setMobileMenuOpen(false)} className={menuItem}>
+                  <span className="text-lg">📊</span> Profit
                 </Link>
               </nav>
             </div>
@@ -744,8 +744,8 @@ export default function Dashboard() {
               <Link href="/customers" className={menuItem}>
                 <span className="text-lg">👥</span> Customer Ledger
               </Link>
-              <Link href="/reports" className={menuItem}>
-                <span className="text-lg">📊</span> Profit Report
+              <Link href="/profit" className={menuItem}>
+                <span className="text-lg">📊</span> Profit
               </Link>
             </nav>
           </div>
