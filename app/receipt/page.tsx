@@ -3,7 +3,10 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
-import { supabase } from '../supabase'; // পাথ ঠিক করা হলো
+import { supabase } from '../supabase';
+
+// প্রতি পাতায় সর্বোচ্চ কয়টা আইটেম থাকবে
+const ITEMS_PER_PAGE = 10;
 
 export default function Receipt() {
   const [saleData, setSaleData] = useState<any>(null);
@@ -43,173 +46,221 @@ export default function Receipt() {
   };
 
   if (loading) return <div className="p-10 text-center text-black bg-white">লোড হচ্ছে...</div>;
-  if (!saleData) return <div className="p-10 text-center text-red-500 bg-white">মেমো পাওয়া যায়নি!</div>;
+  if (!saleData) return <div className="p-10 text-center text-red-500 bg-white">মেমো পাওয়া যায়নি!</div>;
 
   const customer = saleData.customers;
   const items = saleData.sale_items || [];
-  
+
   const saleDate = new Date(saleData.sale_date).toLocaleDateString('en-GB');
   const currentTime = new Date().toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' });
 
+  // হিসাব: total_amount হলো ডিসকাউন্টের পরের মোট, তাই সাব-টোটাল = মোট + ডিসকাউন্ট
+  const discount = Number(saleData.discount_amount) || 0;
+  const grandTotal = Number(saleData.total_amount) || 0;
+  const subTotal = grandTotal + discount;
+  const paidAmount = Number(saleData.paid_amount) || 0;
+  const dueAmount = Number(saleData.due_amount) || 0;
+
+  // আইটেমগুলো ১০টা করে পাতায় ভাগ করা
+  const pages: any[][] = [];
+  for (let i = 0; i < items.length; i += ITEMS_PER_PAGE) {
+    pages.push(items.slice(i, i + ITEMS_PER_PAGE));
+  }
+  if (pages.length === 0) pages.push([]);
+  const totalPages = pages.length;
+
   return (
-    <div className="min-h-screen bg-gray-100 py-8 flex flex-col items-center print:bg-white print:py-0 receipt-wrapper">
-      
-      {/* A4 সাইজের মেমো কার্ড */}
-      <div 
-        className="bg-white p-8 shadow-lg w-full max-w-[210mm] min-h-[297mm] print:shadow-none print:m-0 print:p-8" 
-        id="memo-section"
-      >
-        {/* হেডার (কমপ্যাক্ট) */}
-        <div className="flex justify-between items-start mb-4">
-          <div className="flex items-center gap-3">
-            <div className="w-16 h-16 relative">
-              <Image src="/logo.png" alt="Logo" fill className="object-contain" />
-            </div>
-            <div>
-              <h1 className="text-xl font-bold text-[#0b3b60]">Marium Computer & Technology</h1>
-              <p className="text-xs text-blue-600 font-semibold mt-1">Computer sell and service</p>
-            </div>
-          </div>
-          <div className="text-right text-xs bg-gray-50 p-2.5 rounded-lg border border-gray-300 shadow-sm">
-            <div className="flex items-start gap-1 justify-end mb-1">
-              <span className="text-base mt-0.5">📍</span>
-              <p className="font-bold text-gray-800 leading-tight">Joypurhat Pourashava Market,<br/>2nd Floor, Joypurhat</p>
-            </div>
-            <div className="flex items-center gap-1 justify-end mt-1">
-              <span className="text-base">📞</span>
-              <p className="font-bold text-gray-800">Mobile: 017xxxxxxxx</p>
-            </div>
-          </div>
-        </div>
+    <div className="min-h-screen bg-gray-100 py-6 flex flex-col items-center print:bg-white print:py-0 receipt-wrapper">
+      <div className="max-w-full overflow-x-auto print:overflow-visible">
+        {pages.map((pageItems, pageIndex) => {
+          const isLastPage = pageIndex === totalPages - 1;
+          const startIndex = pageIndex * ITEMS_PER_PAGE;
 
-        {/* নীল ডেকোরেটিভ লাইন */}
-        <div className="flex items-center mb-4">
-          <div className="w-1/2 h-1.5 bg-[#0b3b60] rounded-l-full"></div>
-          <div className="w-1/2 h-1.5 bg-blue-400 rounded-r-full"></div>
-        </div>
-
-        {/* ইনভয়েস ও কাস্টমার তথ্য (কমপ্যাক্ট) */}
-        <div className="flex justify-between mb-4">
-          <div className="bg-gray-50 p-3 rounded-lg w-[48%] border border-gray-200">
-            <p className="flex items-center gap-2 mb-1.5 text-sm text-gray-800"><span className="text-base">📄</span> <strong>Invoice No:</strong> #INV-{saleData.id}</p>
-            <p className="flex items-center gap-2 mb-1.5 text-sm text-gray-800"><span className="text-base">📅</span> <strong>Date:</strong> {saleDate}</p>
-            <p className="flex items-center gap-2 text-sm text-gray-800"><span className="text-base">🕒</span> <strong>Time:</strong> {currentTime}</p>
-          </div>
-          <div className="bg-gray-50 p-3 rounded-lg w-[48%] border border-gray-200">
-            <p className="flex items-center gap-2 mb-1.5 text-sm text-gray-800"><span className="text-base">👤</span> <strong>Customer Name:</strong> {customer?.name || 'General Customer'}</p>
-            <p className="flex items-center gap-2 mb-1.5 text-sm text-gray-800"><span className="text-base">📱</span> <strong>Mobile:</strong> {customer?.phone || 'N/A'}</p>
-            <p className="flex items-center gap-2 text-sm text-gray-800">
-              <span className="text-base">💳</span> 
-              <strong>Payment Method:</strong> 
-              <span className="bg-[#0b3b60] text-white px-2 py-0.5 rounded text-[10px] font-bold">CASH</span>
-            </p>
-          </div>
-        </div>
-
-        {/* প্রোডাক্ট টেবিল */}
-        <table className="w-full text-left border-collapse mb-6 text-sm">
-          <thead>
-            <tr className="bg-[#0b3b60] text-white">
-              <th className="py-2 px-3 border border-[#0b3b60]">Sl.</th>
-              <th className="py-2 px-3 border border-[#0b3b60]">Product Name</th>
-              <th className="py-2 px-3 border border-[#0b3b60] text-center">Serial No.</th>
-              <th className="py-2 px-3 border border-[#0b3b60] text-center">Warranty</th>
-              <th className="py-2 px-3 border border-[#0b3b60] text-center">Qty</th>
-              <th className="py-2 px-3 border border-[#0b3b60] text-right">Rate</th>
-              <th className="py-2 px-3 border border-[#0b3b60] text-right">Amount</th>
-            </tr>
-          </thead>
-          <tbody>
-            {items.map((item: any, index: number) => (
-              <tr key={index} className="border-b border-gray-200">
-                <td className="py-2 px-3">{String(index + 1).padStart(2, '0')}</td>
-                <td className="py-2 px-3 font-semibold">{item.products?.name}</td>
-                <td className="py-2 px-3 text-center">{item.product_serials?.serial_no || 'N/A'}</td>
-                <td className="py-2 px-3 text-center">{warranty || 'N/A'}</td>
-                <td className="py-2 px-3 text-center">{item.qty}</td>
-                <td className="py-2 px-3 text-right">৳ {item.unit_price.toLocaleString()}</td>
-                <td className="py-2 px-3 text-right">৳ {item.total_price.toLocaleString()}</td>
-              </tr>
-            ))}
-            {[...Array(Math.max(0, 3 - items.length))].map((_, i) => (
-              <tr key={`empty-${i}`} className="border-b border-gray-200">
-                <td className="py-2 px-3 text-gray-400">&nbsp;</td>
-                <td className="py-2 px-3"></td>
-                <td className="py-2 px-3"></td>
-                <td className="py-2 px-3"></td>
-                <td className="py-2 px-3"></td>
-                <td className="py-2 px-3"></td>
-                <td className="py-2 px-3"></td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-
-        {/* হিসাব */}
-        <div className="flex justify-end mb-8">
-          <div className="w-[50%] text-sm border border-gray-300 rounded-lg overflow-hidden">
-            <div className="flex justify-between py-2 px-4 border-b border-gray-300 bg-gray-50">
-              <span>Sub-Total:</span>
-              <span className="font-semibold">৳ {saleData.total_amount.toLocaleString()}</span>
-            </div>
-            
-            {/* ডিসকাউন্ট থাকলেই শুধু দেখাবে */}
-            {saleData.discount_amount > 0 && (
-              <div className="flex justify-between py-2 px-4 border-b border-gray-300">
-                <span>Discount:</span>
-                <span className="font-semibold">৳ {saleData.discount_amount.toLocaleString()}</span>
+          return (
+            <div
+              key={pageIndex}
+              className={`memo-page bg-white shadow-lg mb-6 print:mb-0 print:shadow-none ${
+                isLastPage ? 'last-page' : ''
+              }`}
+            >
+              {/* হেডার (ছোট করা) */}
+              <div className="flex justify-between items-center mb-2">
+                <div className="flex items-center gap-2.5">
+                  <div className="w-12 h-12 relative">
+                    <Image src="/logo.png" alt="Logo" fill className="object-contain" />
+                  </div>
+                  <div>
+                    <h1 className="text-lg font-bold text-[#0b3b60] leading-tight">
+                      Marium Computer & Technology
+                    </h1>
+                    <p className="text-[11px] text-blue-600 font-semibold">Computer sell and service</p>
+                  </div>
+                </div>
+                <div className="text-right text-[11px] bg-gray-50 px-2.5 py-1.5 rounded-md border border-gray-300">
+                  <p className="font-bold text-gray-800 leading-tight">
+                    📍 Joypurhat Pourashava Market, 2nd Floor, Joypurhat
+                  </p>
+                  <p className="font-bold text-gray-800 mt-0.5">📞 Mobile: 017xxxxxxxx</p>
+                </div>
               </div>
-            )}
-            
-            {/* Total Amount */}
-            <div className="flex justify-between py-2 px-4 border-b border-gray-300 bg-gray-100 font-bold">
-              <span>Total Amount:</span>
-              <span>৳ {saleData.total_amount.toLocaleString()}</span>
-            </div>
-            
-            <div className="flex justify-between py-2 px-4 border-b border-gray-300">
-              <span>Paid Amount:</span>
-              <span className="font-semibold">৳ {saleData.paid_amount.toLocaleString()}</span>
-            </div>
-            <div className={`flex justify-between py-2 px-4 font-bold ${saleData.due_amount > 0 ? 'bg-red-50 text-red-700' : 'bg-green-50 text-green-700'}`}>
-              <span className="flex items-center gap-2">
-                {saleData.due_amount > 0 ? '⚠️' : '✅'} Due Amount:
-              </span>
-              <span>৳ {saleData.due_amount.toLocaleString()}</span>
-            </div>
-          </div>
-        </div>
 
-        {/* শর্তাবলী */}
-        <div className="bg-gray-50 p-4 rounded-lg border border-gray-200 text-sm mb-12">
-          <p className="font-bold mb-2 flex items-center gap-2"><span className="text-lg">📜</span> শর্তাবলী (Terms & Conditions):</p>
-          <ol className="list-decimal pl-5 space-y-1 text-gray-700">
-            <li>মালামাল বিক্রির ৭ দিনের মধ্যে কোনো সমস্যা হলে আমাদের জানাবেন।</li>
-            <li>ওয়ারেন্টি ক্লেইম যাচাই করতে ৭-১৫ দিন সময় লাগতে পারে। পণ্য রিপ্লেস না হলে ৫০% পেমেন্ট ফেরত দেওয়া হবে।</li>
-            <li>ওয়ারেন্টি শুধুমাত্র এই মেমোর ভিত্তিতে প্রযোজ্য।</li>
-          </ol>
-        </div>
+              {/* নীল ডেকোরেটিভ লাইন */}
+              <div className="flex items-center mb-2">
+                <div className="w-1/2 h-1 bg-[#0b3b60] rounded-l-full"></div>
+                <div className="w-1/2 h-1 bg-blue-400 rounded-r-full"></div>
+              </div>
 
-        {/* সাইন (শুধু সেলারের সাইন থাকবে) */}
-        <div className="flex justify-end items-end mt-16 pb-4">
-          <div className="text-center w-48 border-t border-gray-400 pt-2 text-sm font-semibold text-gray-700">
-            Seller Signature
-          </div>
-        </div>
+              {/* ইনভয়েস ও কাস্টমার তথ্য (প্রতি পাতায় থাকবে) */}
+              <div className="flex justify-between mb-2.5">
+                <div className="bg-gray-50 px-3 py-2 rounded-md w-[49%] border border-gray-200 text-[12px] leading-snug">
+                  <p className="text-gray-800">
+                    📄 <strong>Invoice No:</strong> #INV-{saleData.id}
+                  </p>
+                  <p className="text-gray-800">
+                    📅 <strong>Date:</strong> {saleDate}
+                  </p>
+                  <p className="text-gray-800">
+                    🕒 <strong>Time:</strong> {currentTime}
+                  </p>
+                </div>
+                <div className="bg-gray-50 px-3 py-2 rounded-md w-[49%] border border-gray-200 text-[12px] leading-snug">
+                  <p className="text-gray-800">
+                    👤 <strong>Customer Name:</strong> {customer?.name || 'General Customer'}
+                  </p>
+                  <p className="text-gray-800">
+                    📱 <strong>Mobile:</strong> {customer?.phone || 'N/A'}
+                  </p>
+                  <p className="text-gray-800">
+                    💳 <strong>Payment Method:</strong>{' '}
+                    <span className="pay-badge px-2 py-0.5 rounded text-[10px] font-bold">CASH</span>
+                  </p>
+                </div>
+              </div>
 
-        {/* ফুটার */}
-        <div className="text-center text-xs text-gray-500 mt-4">
-          <p className="font-bold text-gray-700 text-sm">ধন্যবাদ! আবার আসবেন।</p>
-          <p>Marium Computer & Technology • Joypurhat • Computer sell and service</p>
-        </div>
+              {/* প্রোডাক্ট টেবিল */}
+              <table className="w-full text-left border-collapse text-[12px]">
+                <thead>
+                  <tr className="bg-[#0b3b60] text-white">
+                    <th className="py-1.5 px-2 border border-[#0b3b60]">Sl.</th>
+                    <th className="py-1.5 px-2 border border-[#0b3b60]">Product Name</th>
+                    <th className="py-1.5 px-2 border border-[#0b3b60] text-center">Serial No.</th>
+                    <th className="py-1.5 px-2 border border-[#0b3b60] text-center">Warranty</th>
+                    <th className="py-1.5 px-2 border border-[#0b3b60] text-center">Qty</th>
+                    <th className="py-1.5 px-2 border border-[#0b3b60] text-right">Rate</th>
+                    <th className="py-1.5 px-2 border border-[#0b3b60] text-right">Amount</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {pageItems.map((item: any, index: number) => (
+                    <tr key={index} className="border-b border-gray-200">
+                      <td className="py-1.5 px-2">{String(startIndex + index + 1).padStart(2, '0')}</td>
+                      <td className="py-1.5 px-2 font-semibold">{item.products?.name}</td>
+                      <td className="py-1.5 px-2 text-center">{item.product_serials?.serial_no || 'N/A'}</td>
+                      <td className="py-1.5 px-2 text-center">{warranty || 'N/A'}</td>
+                      <td className="py-1.5 px-2 text-center">{item.qty}</td>
+                      <td className="py-1.5 px-2 text-right">৳ {Number(item.unit_price).toLocaleString()}</td>
+                      <td className="py-1.5 px-2 text-right">৳ {Number(item.total_price).toLocaleString()}</td>
+                    </tr>
+                  ))}
+                  {isLastPage &&
+                    [...Array(Math.max(0, 3 - pageItems.length))].map((_, i) => (
+                      <tr key={`empty-${i}`} className="border-b border-gray-200">
+                        <td className="py-1.5 px-2">&nbsp;</td>
+                        <td className="py-1.5 px-2"></td>
+                        <td className="py-1.5 px-2"></td>
+                        <td className="py-1.5 px-2"></td>
+                        <td className="py-1.5 px-2"></td>
+                        <td className="py-1.5 px-2"></td>
+                        <td className="py-1.5 px-2"></td>
+                      </tr>
+                    ))}
+                </tbody>
+              </table>
+
+              {/* শেষ পাতায় হিসাব, শর্তাবলী ও সাইন */}
+              {isLastPage ? (
+                <>
+                  <div className="flex justify-end mt-3 mb-3">
+                    <div className="w-[50%] text-[12px] border border-gray-300 rounded-md overflow-hidden">
+                      <div className="flex justify-between py-1 px-3 border-b border-gray-300 bg-gray-50">
+                        <span>Sub-Total:</span>
+                        <span className="font-semibold">৳ {subTotal.toLocaleString()}</span>
+                      </div>
+
+                      {discount > 0 && (
+                        <div className="flex justify-between py-1 px-3 border-b border-gray-300">
+                          <span>Discount:</span>
+                          <span className="font-semibold">- ৳ {discount.toLocaleString()}</span>
+                        </div>
+                      )}
+
+                      <div className="flex justify-between py-1 px-3 border-b border-gray-300 bg-gray-100 font-bold">
+                        <span>Total Amount:</span>
+                        <span>৳ {grandTotal.toLocaleString()}</span>
+                      </div>
+
+                      <div className="flex justify-between py-1 px-3 border-b border-gray-300">
+                        <span>Paid Amount:</span>
+                        <span className="font-semibold">৳ {paidAmount.toLocaleString()}</span>
+                      </div>
+                      <div
+                        className={`flex justify-between py-1 px-3 font-bold ${
+                          dueAmount > 0 ? 'bg-red-50 text-red-700' : 'bg-green-50 text-green-700'
+                        }`}
+                      >
+                        <span>{dueAmount > 0 ? '⚠️' : '✅'} Due Amount:</span>
+                        <span>৳ {dueAmount.toLocaleString()}</span>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="bg-gray-50 px-3 py-2 rounded-md border border-gray-200 text-[11px]">
+                    <p className="font-bold mb-1">📜 শর্তাবলী (Terms & Conditions):</p>
+                    <ol className="list-decimal pl-5 space-y-0.5 text-gray-700">
+                      <li>মালামাল বিক্রির ৭ দিনের মধ্যে কোনো সমস্যা হলে আমাদের জানাবেন।</li>
+                      <li>
+                        ওয়ারেন্টি ক্লেইম যাচাই করতে ৭-১৫ দিন সময় লাগতে পারে। পণ্য রিপ্লেস না হলে ৫০% পেমেন্ট ফেরত
+                        দেওয়া হবে।
+                      </li>
+                      <li>ওয়ারেন্টি শুধুমাত্র এই মেমোর ভিত্তিতে প্রযোজ্য।</li>
+                    </ol>
+                  </div>
+
+                  <div className="flex justify-end items-end mt-8">
+                    <div className="text-center w-44 border-t border-gray-400 pt-1 text-[12px] font-semibold text-gray-700">
+                      Seller Signature
+                    </div>
+                  </div>
+                </>
+              ) : (
+                <p className="text-right text-[11px] text-gray-500 mt-3">পরের পাতায় চলবে...</p>
+              )}
+
+              {/* ফুটার (সবসময় পাতার নিচে) */}
+              <div className="mt-auto text-center text-[10px] text-gray-500 pt-2">
+                <p className="font-bold text-gray-700 text-[12px]">ধন্যবাদ! আবার আসবেন।</p>
+                <p>
+                  Marium Computer & Technology • Joypurhat • Computer sell and service
+                  {totalPages > 1 && ` • Page ${pageIndex + 1} of ${totalPages}`}
+                </p>
+              </div>
+            </div>
+          );
+        })}
       </div>
 
       {/* প্রিন্ট বাটন (প্রিন্টের সময় দেখা যাবে না) */}
-      <div className="mt-6 flex gap-4 print:hidden">
-        <button onClick={handlePrint} className="bg-[#0b3b60] text-white px-8 py-3 rounded-lg font-bold hover:bg-blue-800 shadow-lg">
+      <div className="mt-2 flex gap-4 print:hidden">
+        <button
+          onClick={handlePrint}
+          className="bg-[#0b3b60] text-white px-8 py-3 rounded-lg font-bold hover:bg-blue-800 shadow-lg"
+        >
           মেমো প্রিন্ট করুন
         </button>
-        <Link href="/dashboard" className="bg-gray-600 text-white px-8 py-3 rounded-lg font-bold hover:bg-gray-700 shadow-lg">
+        <Link
+          href="/dashboard"
+          className="bg-gray-600 text-white px-8 py-3 rounded-lg font-bold hover:bg-gray-700 shadow-lg"
+        >
           ড্যাশবোর্ডে ফিরুন
         </Link>
       </div>
@@ -220,13 +271,13 @@ export default function Receipt() {
           color: #171717 !important;
           background-color: #f3f4f6 !important;
         }
-        
-        .receipt-wrapper h1, 
-        .receipt-wrapper h2, 
-        .receipt-wrapper p, 
-        .receipt-wrapper span, 
-        .receipt-wrapper td, 
-        .receipt-wrapper th, 
+
+        .receipt-wrapper h1,
+        .receipt-wrapper h2,
+        .receipt-wrapper p,
+        .receipt-wrapper span,
+        .receipt-wrapper td,
+        .receipt-wrapper th,
         .receipt-wrapper li,
         .receipt-wrapper strong,
         .receipt-wrapper div {
@@ -244,15 +295,52 @@ export default function Receipt() {
           color: #1f2937 !important;
         }
 
+        /* পেমেন্ট মেথডের ব্যাজ: গাঢ় নীল ব্যাকগ্রাউন্ডে সাদা লেখা */
+        .receipt-wrapper .pay-badge {
+          background-color: #0b3b60 !important;
+          color: #ffffff !important;
+        }
+
+        /* A4 পাতা */
+        .memo-page {
+          width: 210mm;
+          height: 297mm;
+          padding: 9mm 11mm;
+          box-sizing: border-box;
+          display: flex;
+          flex-direction: column;
+          overflow: hidden;
+        }
+
         @media print {
-          @page { size: A4; margin: 0; }
-          body { background: white !important; }
-          .print\\:hidden { display: none !important; }
+          @page {
+            size: A4;
+            margin: 0;
+          }
+          body {
+            background: white !important;
+          }
+          .print\\:hidden {
+            display: none !important;
+          }
           .receipt-wrapper {
             background: white !important;
             padding: 0 !important;
           }
-          .receipt-wrapper .bg-white { background: white !important; }
+          .receipt-wrapper .bg-white {
+            background: white !important;
+          }
+          .memo-page {
+            height: 296mm;
+            margin: 0 !important;
+            box-shadow: none !important;
+            break-after: page;
+            page-break-after: always;
+          }
+          .memo-page.last-page {
+            break-after: auto;
+            page-break-after: auto;
+          }
         }
       `}</style>
     </div>
