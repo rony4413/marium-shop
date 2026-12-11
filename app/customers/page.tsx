@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import Link from 'next/link';
 import { supabase } from '../supabase';
 import Footer from '../components/Footer';
@@ -18,6 +18,9 @@ export default function CustomerLedger() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   const [customers, setCustomers] = useState<any[]>([]);
+  const [selectedCustomerId, setSelectedCustomerId] = useState<string | number | null>(null);
+  const [customerSales, setCustomerSales] = useState<any[]>([]);
+  const [detailLoading, setDetailLoading] = useState(false);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -34,6 +37,7 @@ export default function CustomerLedger() {
   }, [unlocked]);
 
   const fetchCustomers = async () => {
+    setLoading(true);
     const { data, error } = await supabase
       .from('customers')
       .select(`
@@ -42,14 +46,10 @@ export default function CustomerLedger() {
       `)
       .order('name', { ascending: true });
 
-    if (error) {
-      console.error(error);
-    }
-
-    if (data) {
+    if (!error && data) {
       const formattedData = data.map((customer: any) => {
         const totalDue = (customer.sales || []).reduce(
-          (sum: number, sale: any) => sum + (sale.due_amount || 0),
+          (sum: number, sale: any) => sum + Number(sale.due_amount || 0),
           0
         );
         return { ...customer, totalDue };
@@ -59,6 +59,114 @@ export default function CustomerLedger() {
     }
     setLoading(false);
   };
+
+  const handleOpenCustomerDetails = async (customerId: string | number) => {
+    setSelectedCustomerId(customerId);
+    setDetailLoading(true);
+    setCustomerSales([]);
+
+    const { data, error } = await supabase
+      .from('sales')
+      .select(`
+        id,
+        sale_date,
+        total_amount,
+        total_cost,
+        paid_amount,
+        due_amount,
+        payment_method,
+        note,
+        sale_items (
+          id,
+          qty,
+          unit_price,
+          total_price,
+          unit_cost,
+          products ( name, purchase_price ),
+          product_serials ( serial_no )
+        )
+      `)
+      .eq('customer_id', customerId)
+      .order('created_at', { ascending: false });
+
+    if (!error && data) {
+      setCustomerSales(data);
+    }
+    setDetailLoading(false);
+  };
+
+  const selectedCustomer = useMemo(
+    () => customers.find((c) => c.id === selectedCustomerId) || null,
+    [customers, selectedCustomerId]
+  );
+
+  const summary = useMemo(() => {
+    let totalBill = 0;
+    let totalPaid = 0;
+    let totalDue = 0;
+    let totalProfit = 0;
+    const soldItems: any[] = [];
+    const methods = new Set<string>();
+
+    for (const sale of customerSales) {
+      const bill = Number(sale.total_amount || 0);
+      const paid = Number(sale.paid_amount || 0);
+      const due = Number(sale.due_amount || 0);
+
+      totalBill += bill;
+      totalPaid += paid;
+      totalDue += due;
+
+      if (sale.payment_method) {
+        methods.add(String(sale.payment_method));
+      } else if (paid > 0 && due === 0) {
+        methods.add('ক্যাশ / পরিশোধিত');
+      } else if (due > 0) {
+        methods.add('বাকি / আংশিক পেমেন্ট');
+      }
+
+      const items = sale.sale_items || [];
+      if (items.length > 0) {
+        for (const it of items) {
+          const qty = Number(it.qty || 1);
+          const itemSell =
+            it.total_price !== undefined && it.total_price !== null
+              ? Number(it.total_price)
+              : Number(it.unit_price || 0) * qty;
+          const unitCost = Number(it.unit_cost ?? it.products?.purchase_price ?? 0);
+          const itemCost = unitCost * qty;
+          const itemProfit = itemSell - itemCost;
+
+          totalProfit += itemProfit;
+          soldItems.push({
+            id: `${sale.id}-${it.id}`,
+            saleId: sale.id,
+            saleDate: sale.sale_date,
+            productName: it.products?.name || 'Unnamed Product',
+            serialNo: it.product_serials?.serial_no || '',
+            qty,
+            itemSell,
+            itemCost,
+            itemProfit,
+            paymentMethod: sale.payment_method || (due > 0 ? 'বাকি / আংশিক' : 'ক্যাশ'),
+            paidAmount: paid,
+          });
+        }
+      } else {
+        const fallbackCost = Number(sale.total_cost || 0);
+        totalProfit += bill - fallbackCost;
+      }
+    }
+
+    return {
+      totalBill,
+      totalPaid,
+      totalDue,
+      totalProfit,
+      soldItems,
+      paymentMethodsText: methods.size > 0 ? Array.from(methods).join(', ') : 'N/A',
+    };
+  }, [customerSales]);
 
   const sendSMS = (phone: string, name: string, due: number) => {
     const message = `প্রিয় ${name}, আপনার কাছে ${due} টাকা বাকি আছে। অনুগ্রহ করে দ্রুত পরিশোধ করুন। - Marium Computer`;
@@ -94,7 +202,6 @@ export default function CustomerLedger() {
 
   return (
     <div className="min-h-screen md:h-screen flex flex-col md:overflow-hidden bg-[#0f172a] text-white relative font-sans">
-      {/* ব্যাকগ্রাউন্ড ছবি */}
       <div
         className="fixed inset-0 z-0"
         style={{
@@ -218,9 +325,17 @@ export default function CustomerLedger() {
               </button>
               <div>
                 <h2 className="text-lg sm:text-xl font-bold text-white">Customer Ledger</h2>
-                <p className="text-xs sm:text-sm text-gray-300">কাস্টমারদের বাকির হিসাব</p>
+                <p className="text-xs sm:text-sm text-gray-300">
+                  কাস্টমারের নামের ওপর ক্লিক করলে বিস্তারিত ও প্রফিট দেখা যাবে
+                </p>
               </div>
             </div>
+            <Link
+              href="/reports"
+              className="bg-blue-600/30 hover:bg-blue-600/50 border border-blue-400/40 text-blue-200 px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold"
+            >
+              📊 Profit Report
+            </Link>
           </header>
 
           <main className="flex-1 md:overflow-y-auto p-3 sm:p-6">
@@ -248,7 +363,15 @@ export default function CustomerLedger() {
                           key={customer.id}
                           className="border-b border-white/10 hover:bg-white/5 transition"
                         >
-                          <td className="p-3 font-semibold">{customer.name}</td>
+                          <td className="p-3 font-semibold">
+                            <button
+                              type="button"
+                              onClick={() => handleOpenCustomerDetails(customer.id)}
+                              className="text-sky-300 hover:text-sky-200 hover:underline font-bold text-left cursor-pointer"
+                            >
+                              {customer.name}
+                            </button>
+                          </td>
                           <td className="p-3 text-gray-300 whitespace-nowrap">
                             {customer.phone || 'N/A'}
                           </td>
@@ -281,7 +404,129 @@ export default function CustomerLedger() {
         </div>
       </div>
 
-      {/* ফুটার */}
+      {/* কাস্টমারের নামের ওপর ক্লিক করলে ডিটেইলস প্যানেল */}
+      {selectedCustomer && (
+        <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4">
+          <div className="w-full max-w-2xl bg-[#0f172a] border border-white/15 rounded-2xl shadow-2xl p-4 sm:p-6 max-h-[90vh] overflow-y-auto text-white">
+            <div className="flex items-start justify-between gap-3 pb-4 border-b border-white/10">
+              <div>
+                <h3 className="text-lg sm:text-xl font-bold text-sky-300">
+                  {selectedCustomer.name}
+                </h3>
+                <p className="text-xs sm:text-sm text-gray-300">
+                  মোবাইল: {selectedCustomer.phone || 'N/A'}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setSelectedCustomerId(null)}
+                className="bg-white/10 hover:bg-white/20 text-white px-3 py-1.5 rounded-lg text-xs font-bold"
+              >
+                ✕ বন্ধ করুন
+              </button>
+            </div>
+
+            {detailLoading ? (
+              <p className="py-8 text-center text-gray-300">কাস্টমারের তথ্য লোড হচ্ছে...</p>
+            ) : (
+              <div className="space-y-5 mt-4">
+                {/* সামারি কার্ড */}
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                  <div className="bg-black/35 border border-white/10 rounded-xl p-3">
+                    <p className="text-xs text-gray-400">মোট বিল</p>
+                    <p className="text-base font-bold text-white mt-0.5">
+                      ৳ {summary.totalBill.toLocaleString()}
+                    </p>
+                  </div>
+                  <div className="bg-black/35 border border-white/10 rounded-xl p-3">
+                    <p className="text-xs text-gray-400">মোট পে করেছে</p>
+                    <p className="text-base font-bold text-blue-300 mt-0.5">
+                      ৳ {summary.totalPaid.toLocaleString()}
+                    </p>
+                  </div>
+                  <div className="bg-black/35 border border-white/10 rounded-xl p-3">
+                    <p className="text-xs text-gray-400">বাকি আছে</p>
+                    <p
+                      className={`text-base font-bold mt-0.5 ${
+                        summary.totalDue > 0 ? 'text-red-400' : 'text-green-400'
+                      }`}
+                    >
+                      ৳ {summary.totalDue.toLocaleString()}
+                    </p>
+                  </div>
+                  <div className="bg-black/35 border border-white/10 rounded-xl p-3">
+                    <p className="text-xs text-gray-400">টোটাল প্রফিট</p>
+                    <p
+                      className={`text-base font-bold mt-0.5 ${
+                        summary.totalProfit >= 0 ? 'text-emerald-400' : 'text-rose-400'
+                      }`}
+                    >
+                      ৳ {summary.totalProfit.toLocaleString()}
+                    </p>
+                  </div>
+                </div>
+
+                {/* কিসে পে করেছে */}
+                <div className="bg-black/30 border border-white/10 rounded-xl p-3.5 text-xs sm:text-sm">
+                  <span className="text-gray-300 font-semibold">পেমেন্ট মাধ্যম: </span>
+                  <span className="text-amber-300 font-bold">{summary.paymentMethodsText}</span>
+                </div>
+
+                {/* কী কী মাল সেল করা হয়েছে */}
+                <div>
+                  <h4 className="text-sm sm:text-base font-bold text-white mb-2.5">
+                    বিক্রিত পণ্যের তালিকা ({summary.soldItems.length} টি আইটেম)
+                  </h4>
+
+                  {summary.soldItems.length === 0 ? (
+                    <p className="text-xs sm:text-sm text-gray-400 bg-black/25 p-4 rounded-xl">
+                      এই কাস্টমারের কোনো বিক্রিত আইটেমের বিস্তারিত পাওয়া যায়নি।
+                    </p>
+                  ) : (
+                    <div className="space-y-2.5">
+                      {summary.soldItems.map((it) => (
+                        <div
+                          key={it.id}
+                          className="bg-black/30 border border-white/10 rounded-xl p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs sm:text-sm"
+                        >
+                          <div className="space-y-1">
+                            <p className="font-bold text-white">
+                              {it.productName}{' '}
+                              <span className="text-gray-400 font-normal">({it.qty} pcs)</span>
+                            </p>
+                            {it.serialNo && (
+                              <p className="text-xs text-gray-400">সিরিয়াল: {it.serialNo}</p>
+                            )}
+                            <p className="text-xs text-amber-300">
+                              পেমেন্ট মাধ্যম: {it.paymentMethod} | পেড: ৳{' '}
+                              {it.paidAmount.toLocaleString()}
+                            </p>
+                          </div>
+
+                          <div className="sm:text-right space-y-0.5">
+                            <p className="text-blue-300 font-semibold">
+                              সেল: ৳ {it.itemSell.toLocaleString()}
+                            </p>
+                            <p
+                              className={`font-bold ${
+                                it.itemProfit >= 0 ? 'text-emerald-400' : 'text-rose-400'
+                              }`}
+                            >
+                              প্রফিট: {it.itemProfit >= 0 ? '+' : ''}৳{' '}
+                              {it.itemProfit.toLocaleString()}
+                            </p>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
       <Footer />
     </div>
   );
