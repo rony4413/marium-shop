@@ -172,21 +172,23 @@ export default function Receipt() {
                 {/* হেডার (নিচে নীল বর্ডার লাইন, ফাঁকা জায়গা নেই) */}
                 <div className="flex justify-between items-center pb-1.5 mb-2 border-b-[3px] border-[#0b3b60]">
                   <div className="flex items-center gap-2">
-                    <div className="w-10 h-10 relative">
+                    <div className="w-10 h-10 relative shrink-0">
                       <Image src="/logo.png" alt="Logo" fill className="object-contain" />
                     </div>
                     <div>
-                      <h1 className="text-base font-bold text-[#0b3b60] leading-tight">
+                      <h1 className="text-base font-bold text-[#0b3b60] leading-tight whitespace-nowrap">
                         Marium Computer & Technology
                       </h1>
-                      <p className="text-[10px] text-blue-600 font-semibold leading-tight">
+                      <p className="text-[10px] text-blue-600 font-semibold leading-tight whitespace-nowrap">
                         Computer sell and service
                       </p>
                     </div>
                   </div>
-                  <div className="text-right text-[10px] bg-gray-50 px-2 py-1 rounded border border-gray-300 leading-tight">
-                    <p className="font-bold text-gray-800">📍 Joypurhat Pourashava Market, 2nd Floor, Joypurhat</p>
-                    <p className="font-bold text-gray-800">📞 Mobile: 017xxxxxxxx</p>
+                  <div className="text-right text-[10px] bg-gray-50 px-2 py-1 rounded border border-gray-300 leading-tight shrink-0">
+                    <p className="font-bold text-gray-800 whitespace-nowrap">
+                      📍 Joypurhat Pour Market, 2nd Floor, Joypurhat
+                    </p>
+                    <p className="font-bold text-gray-800 whitespace-nowrap">📞 Mobile: 01873885519</p>
                   </div>
                 </div>
 
