@@ -58,7 +58,10 @@ export default function Receipt() {
           const mid = (lo + hi) / 2;
           inner.style.width = `${100 / mid}%`;
           inner.style.transform = `scale(${mid})`;
-          if (inner.offsetHeight * mid <= avail) lo = mid;
+          const fitsHeight = inner.offsetHeight * mid <= avail;
+          // পাশে লেখা কেটে যাচ্ছে কিনা (যেমন ঠিকানার বক্স) সেটাও দেখা
+          const fitsWidth = inner.scrollWidth <= inner.clientWidth + 1;
+          if (fitsHeight && fitsWidth) lo = mid;
           else hi = mid;
         }
         common = Math.min(common, lo);
@@ -394,7 +397,7 @@ export default function Receipt() {
         .memo-page {
           width: 210mm;
           height: 297mm;
-          padding: 8mm 10mm;
+          padding: 8mm 14mm;
           box-sizing: border-box;
           overflow: hidden;
         }
