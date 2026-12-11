@@ -449,6 +449,11 @@ export default function Dashboard() {
       }
 
       const today = getLocalDate();
+      const noteWithMethod = paymentMethod
+        ? specialNote.trim()
+          ? `[পেমেন্ট: ${paymentMethod}] ${specialNote.trim()}`
+          : `[পেমেন্ট: ${paymentMethod}]`
+        : specialNote.trim();
 
       const { data: saleData, error: saleError } = await supabase
         .from('sales')
@@ -465,8 +470,7 @@ export default function Dashboard() {
             paid_amount: paid,
             due_amount: due,
             due_date: due > 0 ? dueDate : null,
-            payment_method: paymentMethod,
-            note: specialNote,
+            note: noteWithMethod,
           },
         ])
         .select()
@@ -515,9 +519,10 @@ export default function Dashboard() {
         }
       }
 
-      alert('বিক্রয় সফলভাবে সম্পন্ন হয়েছে!');
+      alert('Rony ভাই, বিক্রয় সফলভাবে সম্পন্ন হয়েছে!');
       localStorage.removeItem('marium_cart');
       localStorage.setItem('warranty', warranty);
+      localStorage.setItem('payment_method', paymentMethod);
       localStorage.setItem('last_sale_id', String(saleData.id));
       setCart([]);
 
@@ -948,7 +953,7 @@ export default function Dashboard() {
                   <div className="space-y-2 max-h-48 overflow-y-auto pr-1">
                     {cart.length === 0 ? (
                       <p className="text-xs text-gray-300 bg-black/25 p-3 rounded-lg border border-white/10">
-                        কার্টে কোনো পণ্য যোগ করা হয়নি।
+                        Rony ভাই, কার্টে এখনো কোনো পণ্য যোগ করা হয়নি।
                       </p>
                     ) : (
                       cart.map((item, idx) => (
@@ -976,34 +981,49 @@ export default function Dashboard() {
                   </div>
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    <input
-                      type="text"
-                      value={customerName}
-                      onChange={(e) => setCustomerName(e.target.value)}
-                      placeholder="কাস্টমারের নাম"
-                      className="bg-black/30 border border-white/15 rounded-lg px-3 py-2 text-xs sm:text-sm text-white placeholder-gray-300"
-                    />
-                    <input
-                      type="text"
-                      value={customerPhone}
-                      onChange={(e) => setCustomerPhone(e.target.value)}
-                      placeholder="মোবাইল নম্বর"
-                      className="bg-black/30 border border-white/15 rounded-lg px-3 py-2 text-xs sm:text-sm text-white placeholder-gray-300"
-                    />
+                    <div>
+                      <label className="block text-xs text-sky-200 font-medium mb-1">
+                        Rony ভাই, কাস্টমারের নাম কী?
+                      </label>
+                      <input
+                        type="text"
+                        value={customerName}
+                        onChange={(e) => setCustomerName(e.target.value)}
+                        placeholder="কাস্টমারের নাম লিখুন..."
+                        className="w-full bg-black/30 border border-white/15 rounded-lg px-3 py-2 text-xs sm:text-sm text-white placeholder-gray-400"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs text-sky-200 font-medium mb-1">
+                        Rony ভাই, মোবাইল নম্বর কত?
+                      </label>
+                      <input
+                        type="text"
+                        value={customerPhone}
+                        onChange={(e) => setCustomerPhone(e.target.value)}
+                        placeholder="01XXXXXXXXX"
+                        className="w-full bg-black/30 border border-white/15 rounded-lg px-3 py-2 text-xs sm:text-sm text-white placeholder-gray-400"
+                      />
+                    </div>
                   </div>
 
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                     <div>
-                      <label className="block text-xs text-gray-300 mb-1">ডিসকাউন্ট (৳)</label>
+                      <label className="block text-xs text-amber-200 font-medium mb-1">
+                        Rony ভাই, কোনো ডিসকাউন্ট দিবেন কি?
+                      </label>
                       <input
                         type="number"
                         value={discount}
                         onChange={(e) => setDiscount(e.target.value)}
+                        placeholder="0"
                         className="w-full bg-black/30 border border-white/15 rounded-lg px-3 py-2 text-xs sm:text-sm text-white"
                       />
                     </div>
                     <div>
-                      <label className="block text-xs text-gray-300 mb-1">জমা টাকা (৳)</label>
+                      <label className="block text-xs text-emerald-200 font-medium mb-1">
+                        Rony ভাই, কত টাকা দিলো?
+                      </label>
                       <input
                         type="number"
                         value={paidAmount}
@@ -1013,7 +1033,9 @@ export default function Dashboard() {
                       />
                     </div>
                     <div>
-                      <label className="block text-xs text-gray-300 mb-1">পেমেন্ট মাধ্যম</label>
+                      <label className="block text-xs text-cyan-200 font-medium mb-1">
+                        Rony ভাই, কিসে পেমেন্ট দিলো?
+                      </label>
                       <select
                         value={paymentMethod}
                         onChange={(e) => setPaymentMethod(e.target.value)}
@@ -1029,7 +1051,9 @@ export default function Dashboard() {
 
                   {due > 0 && (
                     <div>
-                      <label className="block text-xs text-orange-300 mb-1">বাকি পরিশোধের তারিখ *</label>
+                      <label className="block text-xs text-orange-300 font-medium mb-1">
+                        Rony ভাই, বাকি টাকা কবে দিবে? *
+                      </label>
                       <input
                         type="date"
                         value={dueDate}
@@ -1040,20 +1064,30 @@ export default function Dashboard() {
                   )}
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    <input
-                      type="text"
-                      value={warranty}
-                      onChange={(e) => setWarranty(e.target.value)}
-                      placeholder="ওয়ারেন্টি (যেমন: 1 Year)"
-                      className="bg-black/30 border border-white/15 rounded-lg px-3 py-2 text-xs sm:text-sm text-white placeholder-gray-300"
-                    />
-                    <input
-                      type="text"
-                      value={specialNote}
-                      onChange={(e) => setSpecialNote(e.target.value)}
-                      placeholder="বিশেষ নোট (ঐচ্ছিক)"
-                      className="bg-black/30 border border-white/15 rounded-lg px-3 py-2 text-xs sm:text-sm text-white placeholder-gray-300"
-                    />
+                    <div>
+                      <label className="block text-xs text-purple-200 font-medium mb-1">
+                        Rony ভাই, কতদিনের ওয়ারেন্টি দিবেন?
+                      </label>
+                      <input
+                        type="text"
+                        value={warranty}
+                        onChange={(e) => setWarranty(e.target.value)}
+                        placeholder="যেমন: ১ মাস / ১ বছর"
+                        className="w-full bg-black/30 border border-white/15 rounded-lg px-3 py-2 text-xs sm:text-sm text-white placeholder-gray-400"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs text-gray-200 font-medium mb-1">
+                        Rony ভাই, বিশেষ কোনো নোট লিখবেন?
+                      </label>
+                      <input
+                        type="text"
+                        value={specialNote}
+                        onChange={(e) => setSpecialNote(e.target.value)}
+                        placeholder="ঐচ্ছিক নোট লিখুন..."
+                        className="w-full bg-black/30 border border-white/15 rounded-lg px-3 py-2 text-xs sm:text-sm text-white placeholder-gray-400"
+                      />
+                    </div>
                   </div>
 
                   <div className="bg-black/35 border border-white/10 rounded-lg p-3 space-y-1 text-xs sm:text-sm">
@@ -1080,7 +1114,7 @@ export default function Dashboard() {
                     disabled={loading}
                     className="w-full bg-green-600 hover:bg-green-700 disabled:opacity-60 text-white py-3 rounded-lg font-bold text-sm transition shadow-lg"
                   >
-                    {loading ? 'সেভ হচ্ছে...' : '✅ বিক্রয় সম্পন্ন করুন'}
+                    {loading ? 'সেভ হচ্ছে...' : '✅ Rony ভাই, বিক্রয় সম্পন্ন করুন'}
                   </button>
                 </form>
               </div>
