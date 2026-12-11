@@ -7,10 +7,9 @@ import { Html5QrcodeScanner } from 'html5-qrcode';
 import { supabase } from '../supabase';
 import Footer from '../components/Footer';
 
-// গ্লাস ডিজাইনের কমন স্টাইল
 const glass = 'bg-black/30 backdrop-blur-[3px] border border-white/15';
+const menuItem = 'flex items-center gap-3 px-4 py-3 text-gray-200 hover:bg-white/10 hover:text-white rounded-lg transition-colors';
 
-// বাংলাদেশের আজকের তারিখ
 const getLocalDate = () => {
   const d = new Date();
   const y = d.getFullYear();
@@ -362,7 +361,6 @@ export default function Dashboard() {
 
   return (
     <div className="h-screen flex flex-col overflow-hidden bg-[#0f172a] text-white relative font-sans">
-      {/* ব্যাকগ্রাউন্ড ছবি */}
       <div
         className="absolute inset-0 z-0"
         style={{ backgroundImage: "url('/bg-banner.jpg')", backgroundSize: 'cover', backgroundPosition: 'center', opacity: 0.6 }}
@@ -372,9 +370,7 @@ export default function Dashboard() {
         style={{ background: 'linear-gradient(to bottom, rgba(15,23,42,0.30), rgba(15,23,42,0.05) 50%, rgba(15,23,42,0.50))' }}
       ></div>
 
-      {/* সাইডবার + মেইন কন্টেন্ট */}
       <div className="relative z-10 flex flex-1 min-h-0">
-        {/* সাইডবার */}
         <aside className={`w-64 ${glass} border-y-0 border-l-0 flex flex-col shadow-2xl`}>
           <div className="p-5 border-b border-white/10 flex items-center gap-3">
             <div className="w-10 h-10 bg-blue-600 rounded-lg flex items-center justify-center text-white font-bold text-xl shadow-lg">M</div>
@@ -389,25 +385,29 @@ export default function Dashboard() {
               <Link href="/dashboard" className="flex items-center gap-3 px-4 py-3 bg-blue-600/30 text-blue-300 font-medium rounded-lg border border-blue-500/40">
                 <span className="text-lg">🏠</span> Dashboard
               </Link>
-              <Link href="/sales" className="flex items-center gap-3 px-4 py-3 text-gray-200 hover:bg-white/10 hover:text-white rounded-lg transition-colors">
+              <Link href="/sales" className={menuItem}>
                 <span className="text-lg">🧾</span> Sales History
               </Link>
-              <Link href="/items" className="flex items-center gap-3 px-4 py-3 text-gray-200 hover:bg-white/10 hover:text-white rounded-lg transition-colors">
+              <Link href="/items" className={menuItem}>
                 <span className="text-lg">📋</span> Total Items
               </Link>
-              <Link href="/stock" className="flex items-center gap-3 px-4 py-3 text-gray-200 hover:bg-white/10 hover:text-white rounded-lg transition-colors">
+              <Link href="/stock" className={menuItem}>
                 <span className="text-lg">📦</span> Stock & Inventory
               </Link>
-              <Link href="/customers" className="flex items-center gap-3 px-4 py-3 text-gray-200 hover:bg-white/10 hover:text-white rounded-lg transition-colors">
+              <Link href="/customers" className={menuItem}>
                 <span className="text-lg">👥</span> Customer Ledger
               </Link>
+              
+              {/* এখানে Profit Report লিংকটি যোগ করা হয়েছে */}
+              <Link href="/reports" className={menuItem}>
+                <span className="text-lg">📊</span> Profit Report
+              </Link>
+
             </nav>
           </div>
         </aside>
 
-        {/* মেইন কন্টেন্ট */}
         <div className="flex-1 flex flex-col min-w-0 h-full overflow-hidden">
-          {/* টপ বার */}
           <header className={`${glass} border-x-0 border-t-0 p-4 flex justify-between items-center`}>
             <div className="flex-1 max-w-2xl">
               <div className="relative">
@@ -426,9 +426,7 @@ export default function Dashboard() {
             </div>
           </header>
 
-          {/* মেইন বডি */}
           <main className="flex-1 overflow-y-auto p-6">
-            {/* টপ সামারি কার্ডস */}
             <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
               <Link href="/items" className={`${glass} rounded-xl p-5 shadow-xl hover:bg-black/40 transition-colors cursor-pointer flex items-center gap-4`}>
                 <div className="w-12 h-12 bg-blue-500/30 rounded-full flex items-center justify-center text-blue-300 text-2xl">📦</div>
@@ -455,14 +453,11 @@ export default function Dashboard() {
               </Link>
             </div>
 
-            {/* দুই কলাম লেআউট */}
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-              {/* বাম কলাম: প্রোডাক্ট সার্চ ও লিস্ট */}
               <div className="lg:col-span-7">
                 <div className={`${glass} rounded-xl p-5 shadow-xl h-full flex flex-col`}>
                   <h2 className="font-bold text-lg text-white mb-4">পণ্য খুঁজুন বা বারকোড স্ক্যান করুন</h2>
 
-                  {/* স্ক্যানার বাটন সহ সার্চ বার */}
                   <div className="flex gap-2 mb-4">
                     <div className="relative flex-1">
                       <input
@@ -513,7 +508,6 @@ export default function Dashboard() {
                 </div>
               </div>
 
-              {/* ডান কলাম: কার্ট */}
               <div className="lg:col-span-5">
                 <div className={`${glass} rounded-xl shadow-xl h-full flex flex-col`}>
                   <div className="p-5 border-b border-white/10 flex justify-between items-center">
@@ -549,7 +543,6 @@ export default function Dashboard() {
                     )}
                   </div>
 
-                  {/* কার্ট ফর্ম */}
                   <div className="p-5 bg-black/30 border-t border-white/10 rounded-b-xl">
                     <div className="grid grid-cols-2 gap-4 mb-4">
                       <div>
@@ -644,7 +637,6 @@ export default function Dashboard() {
         </div>
       </div>
 
-      {/* ফুটার এখানে বসানো হলো */}
       <Footer />
 
       {showScanner && (
