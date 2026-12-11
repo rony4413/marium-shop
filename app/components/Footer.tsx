@@ -2,20 +2,22 @@
 
 export default function Footer() {
   return (
-    <footer className="relative z-10 w-full py-3 flex items-center justify-between bg-black/50 backdrop-blur-md border-t border-white/10 mt-auto">
-      {/* বাম দিকের লাইন */}
-      <div className="flex-1 border-t-2 border-dashed border-gray-400 opacity-60 ml-4"></div>
-      
-      {/* মাঝখানের লেখা */}
-      <p className="footer-rgb-text text-center px-6 text-xl font-extrabold whitespace-nowrap text-white">
-        Marium Computer hamar dokan 🥺
-      </p>
-      
-      {/* ডান দিকের লাইন */}
-      <div className="flex-1 border-t-2 border-dashed border-gray-400 opacity-60 mr-4"></div>
-      
+    <footer className="relative z-10 w-full bg-black/60 backdrop-blur-md border-t border-white/10 mt-auto py-2 overflow-hidden flex items-center">
+      <div className="w-full overflow-hidden whitespace-nowrap">
+        <p className="footer-text-animated inline-block font-extrabold text-xl px-4">
+          Marium Computer hamar dokan 🥺 | Marium Computer hamar dokan 🥺 | Marium Computer hamar dokan 🥺
+        </p>
+      </div>
+
       <style jsx global>{`
-        @keyframes footer-rgb {
+        /* লেখা ডান থেকে বামে যাওয়ার অ্যানিমেশন */
+        @keyframes marquee {
+          0% { transform: translateX(0); }
+          100% { transform: translateX(-50%); }
+        }
+        
+        /* রঙ পরিবর্তনের অ্যানিমেশন */
+        @keyframes rgb-color {
           0% { color: #ef4444; }
           20% { color: #eab308; }
           40% { color: #22c55e; }
@@ -23,8 +25,12 @@ export default function Footer() {
           80% { color: #3b82f6; }
           100% { color: #d946ef; }
         }
-        .footer-rgb-text {
-          animation: footer-rgb 7s linear infinite !important;
+
+        .footer-text-animated {
+          /* প্রথমে ১৫ সেকেন্ডে একবার ঘুরবে, আর ৭ সেকেন্ডে একবার রঙ বদলাবে */
+          animation: 
+            marquee 15s linear infinite, 
+            rgb-color 7s linear infinite;
         }
       `}</style>
     </footer>
