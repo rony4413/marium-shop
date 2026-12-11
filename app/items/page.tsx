@@ -12,6 +12,11 @@ const menuItem =
 const PASS_KEY = 'marium_pos_pass';
 const AUTH_KEY = 'marium_pos_auth';
 
+const getSupplierName = (product: any) => {
+  if (!product) return 'N/A';
+  return product.supplier || product.supplier_name || 'N/A';
+};
+
 export default function Items() {
   const [authChecked, setAuthChecked] = useState(false);
   const [unlocked, setUnlocked] = useState(false);
@@ -34,9 +39,7 @@ export default function Items() {
     const load = async () => {
       const { data, error } = await supabase
         .from('products')
-        .select(
-          `id, name, sell_price, purchase_price, stock_qty, track_serial, product_serials ( id, serial_no, status )`
-        )
+        .select(`*, product_serials ( id, serial_no, status )`)
         .order('name');
 
       if (error) return setMessage(error.message);
@@ -53,7 +56,12 @@ export default function Items() {
   }, []);
 
   const total = products.reduce((sum, p) => sum + (p.stock_qty || 0), 0);
-  const shown = products.filter((p) => (p.name || '').toLowerCase().includes(search.toLowerCase()));
+  const shown = products.filter((p) => {
+    const q = search.toLowerCase();
+    const nameMatch = (p.name || '').toLowerCase().includes(q);
+    const supplierMatch = getSupplierName(p).toLowerCase().includes(q);
+    return nameMatch || supplierMatch;
+  });
 
   const dateText = now
     ? `${now.toLocaleDateString('bn-BD', {
@@ -83,7 +91,7 @@ export default function Items() {
         <div className="max-w-sm w-full bg-black/50 border border-white/15 rounded-2xl p-6 text-center space-y-4">
           <h2 className="text-lg font-bold text-white">আগে লগইন করুন</h2>
           <p className="text-xs text-gray-300">
-            Total Items দেখতে ড্যাশবোর্ড থেকে একবার পাসওয়ার্ড দিয়ে লগইন করুন।
+            Total Items দেখতে ড্যাশবোর্ড থেকে একবার পাসওয়ার্ড দিয়ে লগইন করুন।
           </p>
           <Link
             href="/dashboard"
@@ -115,7 +123,7 @@ export default function Items() {
         }}
       ></div>
 
-      {/* মোবাইল মেনু ড্রয়ার */}
+      {/* মোবাইল মেনু ড্রয়ার */}
       {mobileMenuOpen && (
         <div className="fixed inset-0 z-40 md:hidden flex">
           <div className="fixed inset-0 bg-black/60" onClick={() => setMobileMenuOpen(false)}></div>
@@ -159,8 +167,8 @@ export default function Items() {
                 <Link href="/customers" onClick={() => setMobileMenuOpen(false)} className={menuItem}>
                   <span className="text-lg">👥</span> Customer Ledger
                 </Link>
-                <Link href="/reports" onClick={() => setMobileMenuOpen(false)} className={menuItem}>
-                  <span className="text-lg">📊</span> Profit Report
+                <Link href="/profit" onClick={() => setMobileMenuOpen(false)} className={menuItem}>
+                  <span className="text-lg">📊</span> Profit
                 </Link>
               </nav>
             </div>
@@ -201,8 +209,8 @@ export default function Items() {
               <Link href="/customers" className={menuItem}>
                 <span className="text-lg">👥</span> Customer Ledger
               </Link>
-              <Link href="/reports" className={menuItem}>
-                <span className="text-lg">📊</span> Profit Report
+              <Link href="/profit" className={menuItem}>
+                <span className="text-lg">📊</span> Profit
               </Link>
             </nav>
           </div>
@@ -220,7 +228,9 @@ export default function Items() {
               </button>
               <div>
                 <h2 className="text-lg sm:text-xl font-bold text-white">Total Items</h2>
-                <p className="text-xs sm:text-sm text-gray-300">স্টকে থাকা সব পণ্যের তালিকা</p>
+                <p className="text-xs sm:text-sm text-gray-300">
+                  পণ্যের নামে ক্লিক করলে সাপ্লায়ার, সিরিয়াল ও বিক্রির বিস্তারিত দেখা যাবে
+                </p>
               </div>
             </div>
             <div className="hidden sm:block text-sm text-gray-100">{dateText}</div>
@@ -235,7 +245,7 @@ export default function Items() {
                     type="text"
                     value={search}
                     onChange={(e) => setSearch(e.target.value)}
-                    placeholder="পণ্যের নাম লিখুন..."
+                    placeholder="পণ্যের নাম বা সাপ্লায়ার লিখুন..."
                     className="w-full bg-black/30 border border-white/15 rounded-lg py-2.5 px-4 pl-10 text-sm sm:text-base text-white placeholder-gray-300 focus:outline-none focus:ring-2 focus:ring-blue-500"
                   />
                   <span className="absolute left-3 top-3 text-gray-300">🔍</span>
@@ -245,10 +255,11 @@ export default function Items() {
               {message && <p className="text-base sm:text-lg text-gray-100 mb-3">{message}</p>}
 
               <div className="overflow-x-auto">
-                <table className="w-full min-w-[640px] text-left text-white text-xs sm:text-sm">
+                <table className="w-full min-w-[740px] text-left text-white text-xs sm:text-sm">
                   <thead>
                     <tr className="bg-black/40 text-gray-200">
                       <th className="p-3 rounded-l-lg">পণ্যের নাম</th>
+                      <th className="p-3">সাপ্লায়ার</th>
                       <th className="p-3">স্টক</th>
                       <th className="p-3">স্টকে থাকা সিরিয়াল</th>
                       <th className="p-3">ক্রয় মূল্য</th>
@@ -260,6 +271,8 @@ export default function Items() {
                       const serials = (p.product_serials || []).filter((s: any) => s.status === 'in_stock');
                       const mismatch = p.track_serial && serials.length !== (p.stock_qty || 0);
                       const out = (p.stock_qty || 0) <= 0;
+                      const supplierName = getSupplierName(p);
+
                       return (
                         <tr
                           key={p.id}
@@ -275,6 +288,7 @@ export default function Items() {
                               {p.name}
                             </Link>
                           </td>
+                          <td className="p-3 text-cyan-300 whitespace-nowrap">{supplierName}</td>
                           <td className="p-3 whitespace-nowrap">
                             {out ? <span className="font-bold text-red-300">স্টক আউট</span> : `${p.stock_qty} টি`}
                           </td>

@@ -1,18 +1,31 @@
 'use client';
 
 import { useState, useEffect } from 'react';
+import { useParams } from 'next/navigation';
 import Link from 'next/link';
-import { supabase } from '../supabase';
-import Footer from '../components/Footer';
+import { supabase } from '../../supabase';
+import Footer from '../../components/Footer';
+
+const glass = 'bg-black/30 backdrop-blur-[3px] border border-white/15';
 
 const PASS_KEY = 'marium_pos_pass';
 const AUTH_KEY = 'marium_pos_auth';
 
-export default function SalesHistory() {
+const getSupplierName = (product: any) => {
+  if (!product) return 'N/A';
+  return product.supplier || product.supplier_name || 'N/A';
+};
+
+export default function SaleDetailsPage() {
+  const params = useParams();
+  const saleId = params?.id as string;
+
   const [authChecked, setAuthChecked] = useState(false);
   const [unlocked, setUnlocked] = useState(false);
 
-  const [sales, setSales] = useState<any[]>([]);
+  const [sale, setSale] = useState<any>(null);
+  const [customer, setCustomer] = useState<any>(null);
+  const [items, setItems] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -23,23 +36,101 @@ export default function SalesHistory() {
   }, []);
 
   useEffect(() => {
-    if (unlocked) {
-      fetchSales();
-    }
-  }, [unlocked]);
+    if (!unlocked || !saleId) return;
 
-  const fetchSales = async () => {
-    const { data } = await supabase
-      .from('sales')
-      .select(`
-        id, sale_date, total_amount, paid_amount, due_amount,
-        customers ( name, phone )
-      `)
-      .order('created_at', { ascending: false });
+    const loadSaleDetails = async () => {
+      setLoading(true);
 
-    if (data) setSales(data);
-    setLoading(false);
-  };
+      // ১. মূল ইনভয়েস তথ্য
+      const { data: saleRow } = await supabase
+        .from('sales')
+        .select('*')
+        .eq('id', saleId)
+        .single();
+
+      if (!saleRow) {
+        setSale(null);
+        setLoading(false);
+        return;
+      }
+
+      setSale(saleRow);
+
+      // ২. কাস্টমারের তথ্য
+      if (saleRow.customer_id) {
+        const { data: custRow } = await supabase
+          .from('customers')
+          .select('id, name, phone')
+          .eq('id', saleRow.customer_id)
+          .single();
+        if (custRow) setCustomer(custRow);
+      }
+
+      // ৩. বিক্রিত আইটেমগুলো
+      const { data: itemRows } = await supabase
+        .from('sale_items')
+        .select('*')
+        .eq('sale_id', saleId)
+        .order('id', { ascending: true });
+
+      const productIds = Array.from(
+        new Set((itemRows || []).map((it: any) => it.product_id).filter(Boolean))
+      );
+      const serialIds = Array.from(
+        new Set((itemRows || []).map((it: any) => it.serial_id).filter(Boolean))
+      );
+
+      let productsMap: Record<string, any> = {};
+      if (productIds.length > 0) {
+        const { data: prods } = await supabase.from('products').select('*').in('id', productIds);
+        (prods || []).forEach((p: any) => {
+          productsMap[p.id] = p;
+        });
+      }
+
+      let serialsMap: Record<string, any> = {};
+      if (serialIds.length > 0) {
+        const { data: sers } = await supabase
+          .from('product_serials')
+          .select('id, serial_no')
+          .in('id', serialIds);
+        (sers || []).forEach((s: any) => {
+          serialsMap[s.id] = s;
+        });
+      }
+
+      const enrichedItems = (itemRows || []).map((it: any) => {
+        const prod = productsMap[it.product_id] || null;
+        const ser = serialsMap[it.serial_id] || null;
+        const qty = Number(it.qty || 1);
+        const unitSell = Number(it.unit_price || 0);
+        const totalSell =
+          it.total_price !== undefined && it.total_price !== null
+            ? Number(it.total_price)
+            : unitSell * qty;
+        const unitCost = Number(it.unit_cost ?? prod?.purchase_price ?? 0);
+        const totalCost = unitCost * qty;
+        const profit = totalSell - totalCost;
+
+        return {
+          ...it,
+          productName: prod?.name || 'Unnamed Product',
+          supplierName: getSupplierName(prod),
+          serialNo: ser?.serial_no || '',
+          qty,
+          unitSell,
+          totalSell,
+          unitCost,
+          profit,
+        };
+      });
+
+      setItems(enrichedItems);
+      setLoading(false);
+    };
+
+    loadSaleDetails();
+  }, [unlocked, saleId]);
 
   if (!authChecked) {
     return (
@@ -54,9 +145,6 @@ export default function SalesHistory() {
       <div className="min-h-screen bg-[#0f172a] text-white flex items-center justify-center p-4">
         <div className="max-w-sm w-full bg-black/50 border border-white/15 rounded-2xl p-6 text-center space-y-4">
           <h2 className="text-lg font-bold text-white">আগে লগইন করুন</h2>
-          <p className="text-xs text-gray-300">
-            Sales History দেখতে ড্যাশবোর্ড থেকে একবার পাসওয়ার্ড দিয়ে লগইন করুন।
-          </p>
           <Link
             href="/dashboard"
             className="inline-block w-full bg-blue-600 hover:bg-blue-700 py-2.5 rounded-lg font-bold text-sm"
@@ -68,100 +156,182 @@ export default function SalesHistory() {
     );
   }
 
+  const totalBill = Number(sale?.total_amount || 0);
+  const paidAmount = Number(sale?.paid_amount || 0);
+  const dueAmount = Number(sale?.due_amount || 0);
+  const totalProfit =
+    items.length > 0
+      ? items.reduce((sum, it) => sum + it.profit, 0)
+      : totalBill - Number(sale?.total_cost || 0);
+
   return (
-    <div className="min-h-screen bg-[#0f172a] p-3 sm:p-4 relative text-white flex flex-col font-sans">
-      {/* ব্যাকগ্রাউন্ড ছবি */}
+    <div className="min-h-screen bg-[#0f172a] p-3 sm:p-6 relative text-white flex flex-col font-sans">
       <div
         className="fixed inset-0 z-[-1]"
         style={{
           backgroundImage: "url('/bg-banner.jpg')",
           backgroundSize: 'cover',
           backgroundPosition: 'center',
-          opacity: 0.15,
+          opacity: 0.25,
         }}
       ></div>
 
-      <div className="max-w-6xl mx-auto relative z-10 w-full flex-grow">
-        <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-3 mb-5 sm:mb-6 bg-white/5 backdrop-blur-md p-4 rounded-lg border border-white/10 shadow-lg">
+      <div className="max-w-5xl mx-auto w-full flex-grow space-y-5">
+        {/* হেডার */}
+        <div className={`${glass} rounded-xl p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3`}>
           <div>
-            <h1 className="text-xl sm:text-2xl font-bold">পণ্য বিক্রয় (Sales History)</h1>
-            <p className="text-xs sm:text-sm text-gray-400">বিগত সব বিক্রয়ের তালিকা</p>
+            <h1 className="text-xl sm:text-2xl font-bold text-white">
+              বিক্রয়ের বিস্তারিত <span className="text-blue-300 font-mono">#INV-{saleId}</span>
+            </h1>
+            {sale && (
+              <p className="text-xs sm:text-sm text-gray-300 mt-1">
+                তারিখ: {new Date(sale.sale_date).toLocaleDateString('bn-BD')} | পেমেন্ট মাধ্যম:{' '}
+                <span className="text-amber-300 font-semibold">
+                  {sale.payment_method || (dueAmount > 0 ? 'বাকি / আংশিক' : 'ক্যাশ')}
+                </span>
+              </p>
+            )}
           </div>
-          <Link
-            href="/dashboard"
-            className="bg-gray-600 text-white px-4 py-2 rounded hover:bg-gray-700 transition text-center text-sm font-medium"
-          >
-            ড্যাশবোর্ডে ফিরুন
-          </Link>
+
+          <div className="flex items-center gap-2">
+            {sale && (
+              <Link
+                href={`/receipt?id=${sale.id}`}
+                className="bg-blue-600 hover:bg-blue-700 text-white px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold transition"
+              >
+                🖨️ রিসিট দেখুন
+              </Link>
+            )}
+            <Link
+              href="/sales"
+              className="bg-white/10 hover:bg-white/20 border border-white/15 text-white px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold transition"
+            >
+              ← Sales History-তে ফিরুন
+            </Link>
+          </div>
         </div>
 
-        <div className="bg-white/5 backdrop-blur-md rounded-lg shadow-lg border border-white/10 overflow-x-auto">
-          <table className="w-full min-w-[640px] text-left border-collapse">
-            <thead>
-              <tr className="bg-white/10 border-b border-white/10 text-xs sm:text-sm">
-                <th className="p-3 sm:p-4 font-semibold">তারিখ</th>
-                <th className="p-3 sm:p-4 font-semibold">ইনভয়েস নং</th>
-                <th className="p-3 sm:p-4 font-semibold">কাস্টমার</th>
-                <th className="p-3 sm:p-4 font-semibold">মোট বিল</th>
-                <th className="p-3 sm:p-4 font-semibold">বাকি</th>
-                <th className="p-3 sm:p-4 font-semibold text-center">অ্যাকশন</th>
-              </tr>
-            </thead>
-            <tbody className="text-xs sm:text-sm">
-              {loading ? (
-                <tr>
-                  <td colSpan={6} className="p-4 text-center text-gray-400">
-                    লোড হচ্ছে...
-                  </td>
-                </tr>
-              ) : sales.length === 0 ? (
-                <tr>
-                  <td colSpan={6} className="p-4 text-center text-gray-400">
-                    কোনো বিক্রয় পাওয়া যায়নি
-                  </td>
-                </tr>
+        {loading ? (
+          <div className={`${glass} rounded-xl p-8 text-center text-gray-300`}>
+            বিস্তারিত লোড হচ্ছে...
+          </div>
+        ) : !sale ? (
+          <div className={`${glass} rounded-xl p-8 text-center text-red-300`}>
+            এই ইনভয়েসের তথ্য পাওয়া যায়নি।
+          </div>
+        ) : (
+          <>
+            {/* কাস্টমার ও টাকার হিসাব */}
+            <div className="grid grid-cols-1 sm:grid-cols-5 gap-3">
+              <div className={`${glass} rounded-xl p-4 sm:col-span-2`}>
+                <p className="text-xs text-gray-400">কাস্টমারের তথ্য</p>
+                <p className="text-base sm:text-lg font-bold text-sky-300 mt-1">
+                  {customer?.name || 'সাধারণ কাস্টমার'}
+                </p>
+                <p className="text-xs sm:text-sm text-gray-300">
+                  মোবাইল: {customer?.phone || 'N/A'}
+                </p>
+              </div>
+
+              <div className={`${glass} rounded-xl p-4`}>
+                <p className="text-xs text-gray-400">মোট বিল</p>
+                <p className="text-base sm:text-lg font-bold text-white mt-1">
+                  ৳ {totalBill.toLocaleString()}
+                </p>
+                <p className="text-xs text-blue-300 mt-0.5">
+                  পেড: ৳ {paidAmount.toLocaleString()}
+                </p>
+              </div>
+
+              <div className={`${glass} rounded-xl p-4`}>
+                <p className="text-xs text-gray-400">বাকি আছে</p>
+                <p
+                  className={`text-base sm:text-lg font-bold mt-1 ${
+                    dueAmount > 0 ? 'text-red-400' : 'text-green-400'
+                  }`}
+                >
+                  ৳ {dueAmount.toLocaleString()}
+                </p>
+              </div>
+
+              <div className={`${glass} rounded-xl p-4`}>
+                <p className="text-xs text-gray-400">মোট প্রফিট</p>
+                <p
+                  className={`text-base sm:text-lg font-bold mt-1 ${
+                    totalProfit >= 0 ? 'text-emerald-400' : 'text-rose-400'
+                  }`}
+                >
+                  {totalProfit >= 0 ? '+' : ''}৳ {totalProfit.toLocaleString()}
+                </p>
+              </div>
+            </div>
+
+            {sale.note && (
+              <div className={`${glass} rounded-xl p-3.5 text-xs sm:text-sm text-gray-200`}>
+                <span className="font-semibold text-amber-300">নোট: </span>
+                {sale.note}
+              </div>
+            )}
+
+            {/* বিক্রিত পণ্যের তালিকা (সাপ্লায়ারসহ) */}
+            <div className={`${glass} rounded-xl p-4 sm:p-5`}>
+              <h2 className="text-base sm:text-lg font-bold text-white mb-3">
+                বিক্রিত পণ্যের তালিকা ({items.length} টি আইটেম)
+              </h2>
+
+              {items.length === 0 ? (
+                <p className="text-xs sm:text-sm text-gray-400">
+                  এই ইনভয়েসের কোনো পণ্যের বিস্তারিত পাওয়া যায়নি।
+                </p>
               ) : (
-                sales.map((sale) => (
-                  <tr key={sale.id} className="border-b border-white/10 hover:bg-white/5">
-                    <td className="p-3 sm:p-4 text-gray-300 whitespace-nowrap">
-                      {new Date(sale.sale_date).toLocaleDateString('bn-BD')}
-                    </td>
-                    <td className="p-3 sm:p-4 font-mono text-blue-300 whitespace-nowrap">
-                      #INV-{sale.id}
-                    </td>
-                    <td className="p-3 sm:p-4">
-                      <p className="font-semibold text-white">
-                        {sale.customers?.name || 'সাধারণ কাস্টমার'}
-                      </p>
-                      <p className="text-xs text-gray-400">{sale.customers?.phone || 'N/A'}</p>
-                    </td>
-                    <td className="p-3 sm:p-4 text-gray-300 whitespace-nowrap">
-                      ৳ {sale.total_amount}
-                    </td>
-                    <td
-                      className={`p-3 sm:p-4 font-bold whitespace-nowrap ${
-                        sale.due_amount > 0 ? 'text-red-400' : 'text-green-400'
-                      }`}
-                    >
-                      ৳ {sale.due_amount}
-                    </td>
-                    <td className="p-3 sm:p-4 text-center whitespace-nowrap">
-                      <Link
-                        href={`/receipt?id=${sale.id}`}
-                        className="text-blue-400 hover:text-blue-300 font-semibold hover:underline"
-                      >
-                        বিস্তারিত দেখুন
-                      </Link>
-                    </td>
-                  </tr>
-                ))
+                <div className="overflow-x-auto">
+                  <table className="w-full min-w-[700px] text-left text-xs sm:text-sm text-white">
+                    <thead>
+                      <tr className="bg-black/40 text-gray-200">
+                        <th className="p-3 rounded-l-lg">পণ্যের নাম</th>
+                        <th className="p-3">সাপ্লায়ার</th>
+                        <th className="p-3">সিরিয়াল নং</th>
+                        <th className="p-3">পরিমাণ</th>
+                        <th className="p-3">ক্রয় মূল্য</th>
+                        <th className="p-3">বিক্রয় মূল্য</th>
+                        <th className="p-3 rounded-r-lg text-right">প্রফিট</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {items.map((it) => (
+                        <tr key={it.id} className="border-b border-white/10 hover:bg-white/5">
+                          <td className="p-3 font-bold text-white">{it.productName}</td>
+                          <td className="p-3 text-cyan-300 font-semibold whitespace-nowrap">
+                            {it.supplierName}
+                          </td>
+                          <td className="p-3 font-mono text-xs text-gray-300">
+                            {it.serialNo || 'N/A'}
+                          </td>
+                          <td className="p-3 whitespace-nowrap">{it.qty} টি</td>
+                          <td className="p-3 text-gray-300 whitespace-nowrap">
+                            ৳ {it.unitCost.toLocaleString()}
+                          </td>
+                          <td className="p-3 text-blue-300 font-semibold whitespace-nowrap">
+                            ৳ {it.totalSell.toLocaleString()}
+                          </td>
+                          <td
+                            className={`p-3 text-right font-bold whitespace-nowrap ${
+                              it.profit >= 0 ? 'text-emerald-400' : 'text-rose-400'
+                            }`}
+                          >
+                            {it.profit >= 0 ? '+' : ''}৳ {it.profit.toLocaleString()}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
               )}
-            </tbody>
-          </table>
-        </div>
+            </div>
+          </>
+        )}
       </div>
 
-      {/* ফুটার কম্পোনেন্ট */}
       <Footer />
     </div>
   );
