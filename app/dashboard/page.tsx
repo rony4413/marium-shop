@@ -71,23 +71,47 @@ export default function Dashboard() {
   const [dueDate, setDueDate] = useState('');
   const [specialNote, setSpecialNote] = useState('');
 
+  // পেজ খোলার সময় লগইন চেক: আগে লগইন করা থাকলে সরাসরি ঢুকবে,
+  // না থাকলে Supabase থেকে পাসওয়ার্ড আছে কিনা দেখবে
   useEffect(() => {
-    const savedPass = localStorage.getItem(PASS_KEY);
-    const isLoggedIn = localStorage.getItem(AUTH_KEY) === 'yes';
+    const initAuth = async () => {
+      const isLoggedIn = localStorage.getItem(AUTH_KEY) === 'yes';
+      if (isLoggedIn) {
+        setUnlocked(true);
+        setAuthChecked(true);
+        return;
+      }
 
-    if (!savedPass) {
-      setAuthMode('create');
-      setUnlocked(false);
-    } else if (isLoggedIn) {
-      setUnlocked(true);
-    } else {
-      setAuthMode('login');
-      setUnlocked(false);
-    }
-    setAuthChecked(true);
+      const { data } = await supabase
+        .from('app_settings')
+        .select('pass_hash, secret')
+        .eq('id', 1)
+        .maybeSingle();
+
+      if (data && data.pass_hash) {
+        localStorage.setItem(PASS_KEY, data.pass_hash);
+        localStorage.setItem(SECRET_KEY, data.secret || '');
+        setAuthMode('login');
+      } else {
+        const localPass = localStorage.getItem(PASS_KEY);
+        const localSecret = localStorage.getItem(SECRET_KEY);
+        if (localPass) {
+          // এই ব্রাউজারে আগের পাসওয়ার্ড থাকলে সেটা Supabase-এ তুলে দিচ্ছি
+          await supabase
+            .from('app_settings')
+            .upsert({ id: 1, pass_hash: localPass, secret: localSecret || '' });
+          setAuthMode('login');
+        } else {
+          setAuthMode('create');
+        }
+      }
+      setAuthChecked(true);
+    };
+
+    initAuth();
   }, []);
 
-  const handleCreatePass = (e: React.FormEvent) => {
+  const handleCreatePass = async (e: React.FormEvent) => {
     e.preventDefault();
     setAuthMsg('');
     if (passInput.trim().length < 4) {
@@ -103,8 +127,20 @@ export default function Dashboard() {
       return;
     }
 
-    localStorage.setItem(PASS_KEY, makeCode(passInput.trim()));
-    localStorage.setItem(SECRET_KEY, secretInput.trim().toLowerCase());
+    const passHash = makeCode(passInput.trim());
+    const secret = secretInput.trim().toLowerCase();
+
+    const { error } = await supabase
+      .from('app_settings')
+      .upsert({ id: 1, pass_hash: passHash, secret });
+
+    if (error) {
+      setAuthMsg(`সার্ভারে সেভ করা যায়নি: ${error.message}`);
+      return;
+    }
+
+    localStorage.setItem(PASS_KEY, passHash);
+    localStorage.setItem(SECRET_KEY, secret);
     localStorage.setItem(AUTH_KEY, 'yes');
     setUnlocked(true);
     setPassInput('');
@@ -129,7 +165,7 @@ export default function Dashboard() {
     }
   };
 
-  const handleResetPass = (e: React.FormEvent) => {
+  const handleResetPass = async (e: React.FormEvent) => {
     e.preventDefault();
     setAuthMsg('');
     const savedSecret = localStorage.getItem(SECRET_KEY);
@@ -142,7 +178,18 @@ export default function Dashboard() {
       return;
     }
 
-    localStorage.setItem(PASS_KEY, makeCode(newPassInput.trim()));
+    const passHash = makeCode(newPassInput.trim());
+
+    const { error } = await supabase
+      .from('app_settings')
+      .upsert({ id: 1, pass_hash: passHash, secret: savedSecret });
+
+    if (error) {
+      setAuthMsg(`সার্ভারে সেভ করা যায়নি: ${error.message}`);
+      return;
+    }
+
+    localStorage.setItem(PASS_KEY, passHash);
     localStorage.setItem(AUTH_KEY, 'yes');
     setUnlocked(true);
     setSecretInput('');
