@@ -29,15 +29,80 @@ export default function SalesHistory() {
   }, [unlocked]);
 
   const fetchSales = async () => {
-    const { data } = await supabase
+    setLoading(true);
+
+    const { data: salesData } = await supabase
       .from('sales')
       .select(`
-        id, sale_date, total_amount, paid_amount, due_amount,
+        *,
         customers ( name, phone )
       `)
       .order('created_at', { ascending: false });
 
-    if (data) setSales(data);
+    if (!salesData || salesData.length === 0) {
+      setSales([]);
+      setLoading(false);
+      return;
+    }
+
+    const saleIds = salesData.map((s: any) => s.id).filter(Boolean);
+    let itemsBySale: Record<string, any[]> = {};
+    let productsMap: Record<string, any> = {};
+
+    if (saleIds.length > 0) {
+      const { data: saleItems } = await supabase
+        .from('sale_items')
+        .select('*')
+        .in('sale_id', saleIds);
+
+      (saleItems || []).forEach((it: any) => {
+        if (!itemsBySale[it.sale_id]) itemsBySale[it.sale_id] = [];
+        itemsBySale[it.sale_id].push(it);
+      });
+
+      const productIds = Array.from(
+        new Set((saleItems || []).map((it: any) => it.product_id).filter(Boolean))
+      );
+
+      if (productIds.length > 0) {
+        const { data: prods } = await supabase
+          .from('products')
+          .select('id, purchase_price')
+          .in('id', productIds);
+
+        (prods || []).forEach((p: any) => {
+          productsMap[p.id] = p;
+        });
+      }
+    }
+
+    const enrichedSales = salesData.map((sale: any) => {
+      const sItems = itemsBySale[sale.id] || [];
+      let profit = 0;
+
+      if (sItems.length > 0) {
+        profit = sItems.reduce((sum: number, it: any) => {
+          const prod = productsMap[it.product_id] || null;
+          const qty = Number(it.qty || 1);
+          const unitSell = Number(it.unit_price || 0);
+          const totalSell =
+            it.total_price !== undefined && it.total_price !== null
+              ? Number(it.total_price)
+              : unitSell * qty;
+          const unitCost = Number(it.unit_cost ?? prod?.purchase_price ?? 0);
+          return sum + (totalSell - unitCost * qty);
+        }, 0);
+      } else {
+        profit = Number(sale.total_amount || 0) - Number(sale.total_cost || 0);
+      }
+
+      return {
+        ...sale,
+        profit,
+      };
+    });
+
+    setSales(enrichedSales);
     setLoading(false);
   };
 
@@ -68,6 +133,8 @@ export default function SalesHistory() {
     );
   }
 
+  const totalSalesProfit = sales.reduce((sum, s) => sum + Number(s.profit || 0), 0);
+
   return (
     <div className="min-h-screen bg-[#0f172a] p-3 sm:p-4 relative text-white flex flex-col font-sans">
       {/* ব্যাকগ্রাউন্ড ছবি */}
@@ -85,7 +152,16 @@ export default function SalesHistory() {
         <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-3 mb-5 sm:mb-6 bg-white/5 backdrop-blur-md p-4 rounded-lg border border-white/10 shadow-lg">
           <div>
             <h1 className="text-xl sm:text-2xl font-bold">পণ্য বিক্রয় (Sales History)</h1>
-            <p className="text-xs sm:text-sm text-gray-400">বিগত সব বিক্রয়ের তালিকা</p>
+            <p className="text-xs sm:text-sm text-gray-400">
+              বিগত সব বিক্রয়ের তালিকা | মোট প্রফিট:{' '}
+              <span
+                className={`font-bold ${
+                  totalSalesProfit >= 0 ? 'text-emerald-400' : 'text-rose-400'
+                }`}
+              >
+                {totalSalesProfit >= 0 ? '+' : ''}৳ {totalSalesProfit.toLocaleString()}
+              </span>
+            </p>
           </div>
           <Link
             href="/dashboard"
@@ -96,7 +172,7 @@ export default function SalesHistory() {
         </div>
 
         <div className="bg-white/5 backdrop-blur-md rounded-lg shadow-lg border border-white/10 overflow-x-auto">
-          <table className="w-full min-w-[640px] text-left border-collapse">
+          <table className="w-full min-w-[740px] text-left border-collapse">
             <thead>
               <tr className="bg-white/10 border-b border-white/10 text-xs sm:text-sm">
                 <th className="p-3 sm:p-4 font-semibold">তারিখ</th>
@@ -104,59 +180,70 @@ export default function SalesHistory() {
                 <th className="p-3 sm:p-4 font-semibold">কাস্টমার</th>
                 <th className="p-3 sm:p-4 font-semibold">মোট বিল</th>
                 <th className="p-3 sm:p-4 font-semibold">বাকি</th>
+                <th className="p-3 sm:p-4 font-semibold">প্রফিট</th>
                 <th className="p-3 sm:p-4 font-semibold text-center">অ্যাকশন</th>
               </tr>
             </thead>
             <tbody className="text-xs sm:text-sm">
               {loading ? (
                 <tr>
-                  <td colSpan={6} className="p-4 text-center text-gray-400">
+                  <td colSpan={7} className="p-4 text-center text-gray-400">
                     লোড হচ্ছে...
                   </td>
                 </tr>
               ) : sales.length === 0 ? (
                 <tr>
-                  <td colSpan={6} className="p-4 text-center text-gray-400">
+                  <td colSpan={7} className="p-4 text-center text-gray-400">
                     কোনো বিক্রয় পাওয়া যায়নি
                   </td>
                 </tr>
               ) : (
-                sales.map((sale) => (
-                  <tr key={sale.id} className="border-b border-white/10 hover:bg-white/5">
-                    <td className="p-3 sm:p-4 text-gray-300 whitespace-nowrap">
-                      {new Date(sale.sale_date).toLocaleDateString('bn-BD')}
-                    </td>
-                    <td className="p-3 sm:p-4 font-mono text-blue-300 whitespace-nowrap">
-                      <Link href={`/sales/${sale.id}`} className="hover:underline">
-                        #INV-{sale.id}
-                      </Link>
-                    </td>
-                    <td className="p-3 sm:p-4">
-                      <p className="font-semibold text-white">
-                        {sale.customers?.name || 'সাধারণ কাস্টমার'}
-                      </p>
-                      <p className="text-xs text-gray-400">{sale.customers?.phone || 'N/A'}</p>
-                    </td>
-                    <td className="p-3 sm:p-4 text-gray-300 whitespace-nowrap">
-                      ৳ {sale.total_amount}
-                    </td>
-                    <td
-                      className={`p-3 sm:p-4 font-bold whitespace-nowrap ${
-                        sale.due_amount > 0 ? 'text-red-400' : 'text-green-400'
-                      }`}
-                    >
-                      ৳ {sale.due_amount}
-                    </td>
-                    <td className="p-3 sm:p-4 text-center whitespace-nowrap">
-                      <Link
-                        href={`/sales/${sale.id}`}
-                        className="text-blue-400 hover:text-blue-300 font-semibold hover:underline"
+                sales.map((sale) => {
+                  const pVal = Number(sale.profit || 0);
+                  return (
+                    <tr key={sale.id} className="border-b border-white/10 hover:bg-white/5">
+                      <td className="p-3 sm:p-4 text-gray-300 whitespace-nowrap">
+                        {new Date(sale.sale_date).toLocaleDateString('bn-BD')}
+                      </td>
+                      <td className="p-3 sm:p-4 font-mono text-blue-300 whitespace-nowrap">
+                        <Link href={`/sales/${sale.id}`} className="hover:underline">
+                          #INV-{sale.id}
+                        </Link>
+                      </td>
+                      <td className="p-3 sm:p-4">
+                        <p className="font-semibold text-white">
+                          {sale.customers?.name || 'সাধারণ কাস্টমার'}
+                        </p>
+                        <p className="text-xs text-gray-400">{sale.customers?.phone || 'N/A'}</p>
+                      </td>
+                      <td className="p-3 sm:p-4 text-gray-300 whitespace-nowrap">
+                        ৳ {Number(sale.total_amount || 0).toLocaleString()}
+                      </td>
+                      <td
+                        className={`p-3 sm:p-4 font-bold whitespace-nowrap ${
+                          sale.due_amount > 0 ? 'text-red-400' : 'text-green-400'
+                        }`}
                       >
-                        বিস্তারিত দেখুন
-                      </Link>
-                    </td>
-                  </tr>
-                ))
+                        ৳ {Number(sale.due_amount || 0).toLocaleString()}
+                      </td>
+                      <td
+                        className={`p-3 sm:p-4 font-bold whitespace-nowrap ${
+                          pVal >= 0 ? 'text-emerald-400' : 'text-rose-400'
+                        }`}
+                      >
+                        {pVal >= 0 ? '+' : ''}৳ {pVal.toLocaleString()}
+                      </td>
+                      <td className="p-3 sm:p-4 text-center whitespace-nowrap">
+                        <Link
+                          href={`/sales/${sale.id}`}
+                          className="text-blue-400 hover:text-blue-300 font-semibold hover:underline"
+                        >
+                          বিস্তারিত দেখুন
+                        </Link>
+                      </td>
+                    </tr>
+                  );
+                })
               )}
             </tbody>
           </table>
