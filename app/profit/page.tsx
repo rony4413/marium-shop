@@ -12,6 +12,31 @@ const menuItem =
 const PASS_KEY = 'marium_pos_pass';
 const AUTH_KEY = 'marium_pos_auth';
 
+type PeriodFilter = 'ALL' | 'TODAY' | 'WEEK' | 'MONTH';
+
+const parseSaleDate = (rawDate?: string | null) => {
+  if (!rawDate) return null;
+  if (/^\d{4}-\d{2}-\d{2}$/.test(rawDate)) {
+    const [y, m, d] = rawDate.split('-').map(Number);
+    return new Date(y, m - 1, d);
+  }
+  const dt = new Date(rawDate);
+  if (Number.isNaN(dt.getTime())) return null;
+  return new Date(dt.getFullYear(), dt.getMonth(), dt.getDate());
+};
+
+const getSupplierLabel = (product: any) => {
+  if (!product) return 'উল্লেখ নেই';
+  return (
+    product.supplier ||
+    product.supplier_name ||
+    product.vendor ||
+    product.vendor_name ||
+    product.source ||
+    'উল্লেখ নেই'
+  );
+};
+
 export default function ProfitPage() {
   const [authChecked, setAuthChecked] = useState(false);
   const [unlocked, setUnlocked] = useState(false);
@@ -20,6 +45,7 @@ export default function ProfitPage() {
   const [rows, setRows] = useState<any[]>([]);
   const [selectedCustomer, setSelectedCustomer] = useState<string>('ALL');
   const [searchCustomer, setSearchCustomer] = useState<string>('');
+  const [period, setPeriod] = useState<PeriodFilter>('ALL');
   const [loading, setLoading] = useState(true);
   const [errorMsg, setErrorMsg] = useState('');
 
@@ -48,18 +74,19 @@ export default function ProfitPage() {
         unit_price,
         total_price,
         unit_cost,
-        products ( name, purchase_price, supplier_name ),
+        products ( * ),
         product_serials ( serial_no ),
         sales (
           id,
           sale_date,
+          created_at,
           customers ( name, phone )
         )
       `)
       .order('id', { ascending: false });
 
     if (error) {
-      setErrorMsg(`প্রফিট ডেটা লোড করতে সমস্যা হয়েছে: ${error.message}`);
+      setErrorMsg(`প্রফিট ডেটা লোড করতে সমস্যা হয়েছে: ${error.message}`);
       setLoading(false);
       return;
     }
@@ -72,7 +99,7 @@ export default function ProfitPage() {
     return rows.map((item) => {
       const customerName = item.sales?.customers?.name || 'সাধারণ কাস্টমার';
       const productName = item.products?.name || 'Unnamed Product';
-      const supplierName = item.products?.supplier_name || 'উল্লেখ নেই';
+      const supplierName = getSupplierLabel(item.products);
       const qty = Number(item.qty || 1);
       const unitCost = Number(item.unit_cost ?? item.products?.purchase_price ?? 0);
       const unitSell = Number(item.unit_price ?? 0);
@@ -82,6 +109,7 @@ export default function ProfitPage() {
           ? Number(item.total_price)
           : unitSell * qty;
       const itemProfit = productSell - productCost;
+      const saleDateObj = parseSaleDate(item.sales?.sale_date || item.sales?.created_at);
 
       return {
         id: item.id,
@@ -92,17 +120,49 @@ export default function ProfitPage() {
         productCost,
         productSell,
         itemProfit,
+        saleDateObj,
+        saleDateText: item.sales?.sale_date || '',
       };
     });
   }, [rows]);
 
+  const periodFilteredItems = useMemo(() => {
+    if (period === 'ALL') return itemsList;
+
+    const now = new Date();
+    const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+    const dayMs = 24 * 60 * 60 * 1000;
+
+    return itemsList.filter((r) => {
+      if (!r.saleDateObj) return false;
+      const itemTime = r.saleDateObj.getTime();
+
+      if (period === 'TODAY') {
+        return itemTime === todayStart;
+      }
+      if (period === 'WEEK') {
+        return itemTime >= todayStart - 6 * dayMs && itemTime <= todayStart;
+      }
+      if (period === 'MONTH') {
+        return itemTime >= todayStart - 29 * dayMs && itemTime <= todayStart;
+      }
+      return true;
+    });
+  }, [itemsList, period]);
+
   const customerNames = useMemo(() => {
     const set = new Set<string>();
-    for (const r of itemsList) {
+    for (const r of periodFilteredItems) {
       set.add(r.customerName);
     }
     return Array.from(set).sort((a, b) => a.localeCompare(b));
-  }, [itemsList]);
+  }, [periodFilteredItems]);
+
+  useEffect(() => {
+    if (selectedCustomer !== 'ALL' && !customerNames.includes(selectedCustomer)) {
+      setSelectedCustomer('ALL');
+    }
+  }, [customerNames, selectedCustomer]);
 
   const filteredCustomers = useMemo(() => {
     const q = searchCustomer.trim().toLowerCase();
@@ -111,9 +171,9 @@ export default function ProfitPage() {
   }, [customerNames, searchCustomer]);
 
   const visibleItems = useMemo(() => {
-    if (selectedCustomer === 'ALL') return itemsList;
-    return itemsList.filter((r) => r.customerName === selectedCustomer);
-  }, [itemsList, selectedCustomer]);
+    if (selectedCustomer === 'ALL') return periodFilteredItems;
+    return periodFilteredItems.filter((r) => r.customerName === selectedCustomer);
+  }, [periodFilteredItems, selectedCustomer]);
 
   const totals = useMemo(() => {
     const totalCost = visibleItems.reduce((sum, r) => sum + r.productCost, 0);
@@ -121,6 +181,15 @@ export default function ProfitPage() {
     const totalProfit = totalSell - totalCost;
     return { totalCost, totalSell, totalProfit };
   }, [visibleItems]);
+
+  const periodLabel =
+    period === 'TODAY'
+      ? 'আজকের'
+      : period === 'WEEK'
+      ? 'গত ৭ দিনের (সপ্তাহ)'
+      : period === 'MONTH'
+      ? 'গত ৩০ দিনের (মাস)'
+      : 'সব সময়ের';
 
   if (!authChecked) {
     return (
@@ -136,7 +205,7 @@ export default function ProfitPage() {
         <div className="max-w-sm w-full bg-black/50 border border-white/15 rounded-2xl p-6 text-center space-y-4">
           <h2 className="text-lg font-bold text-white">আগে লগইন করুন</h2>
           <p className="text-xs text-gray-300">
-            Profit দেখতে ড্যাশবোর্ড থেকে একবার পাসওয়ার্ড দিয়ে লগইন করুন।
+            Profit দেখতে ড্যাশবোর্ড থেকে একবার পাসওয়ার্ড দিয়ে লগইন করুন।
           </p>
           <Link
             href="/dashboard"
@@ -270,7 +339,7 @@ export default function ProfitPage() {
               <div>
                 <h2 className="text-lg sm:text-xl font-bold text-white">Profit</h2>
                 <p className="text-xs sm:text-sm text-gray-300">
-                  কাস্টমারভিত্তিক বিক্রয়, ক্রয় মূল্য ও লাভের হিসাব
+                  কাস্টমারভিত্তিক ও সময়ভিত্তিক বিক্রয়, ক্রয় মূল্য ও লাভের হিসাব
                 </p>
               </div>
             </div>
@@ -285,7 +354,7 @@ export default function ProfitPage() {
 
           <main className="flex-1 p-4 sm:p-6">
             <div className="max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-5">
-              <div className={`lg:col-span-4 ${glass} rounded-xl p-4 flex flex-col max-h-[68vh]`}>
+              <div className={`lg:col-span-4 ${glass} rounded-xl p-4 flex flex-col max-h-[72vh]`}>
                 <h3 className="text-base font-bold text-white mb-3">
                   কাস্টমার তালিকা ({customerNames.length})
                 </h3>
@@ -330,16 +399,40 @@ export default function ProfitPage() {
 
               <div className={`lg:col-span-8 ${glass} rounded-xl p-4 sm:p-5 flex flex-col justify-between`}>
                 <div>
-                  <div className="flex flex-wrap items-center justify-between gap-2 pb-3 mb-4 border-b border-white/10">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 mb-4 border-b border-white/10">
                     <div>
                       <h3 className="text-base sm:text-lg font-bold text-white">
                         {selectedCustomer === 'ALL'
-                          ? 'সব কাস্টমারের বিক্রয় ও লাভের বিবরণ'
-                          : `${selectedCustomer}-এর বিক্রয় ও লাভের বিবরণ`}
+                          ? `${periodLabel} সব কাস্টমারের বিক্রয় ও লাভের বিবরণ`
+                          : `${periodLabel} ${selectedCustomer}-এর বিক্রয় ও লাভের বিবরণ`}
                       </h3>
                       <p className="text-xs text-gray-300">
                         মোট বিক্রিত আইটেম: {visibleItems.length} টি
                       </p>
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-1.5 bg-black/35 p-1 rounded-lg border border-white/10">
+                      {(
+                        [
+                          { key: 'TODAY', label: 'আজ' },
+                          { key: 'WEEK', label: 'সপ্তাহ (৭ দিন)' },
+                          { key: 'MONTH', label: 'মাস (৩০ দিন)' },
+                          { key: 'ALL', label: 'সব সময়' },
+                        ] as { key: PeriodFilter; label: string }[]
+                      ).map((tab) => (
+                        <button
+                          key={tab.key}
+                          type="button"
+                          onClick={() => setPeriod(tab.key)}
+                          className={`px-2.5 py-1.5 rounded-md text-xs font-semibold transition ${
+                            period === tab.key
+                              ? 'bg-blue-600 text-white shadow'
+                              : 'text-gray-300 hover:text-white hover:bg-white/10'
+                          }`}
+                        >
+                          {tab.label}
+                        </button>
+                      ))}
                     </div>
                   </div>
 
@@ -353,10 +446,10 @@ export default function ProfitPage() {
                     <p className="text-gray-200 py-8 text-center">লোড হচ্ছে...</p>
                   ) : visibleItems.length === 0 ? (
                     <p className="text-gray-300 py-8 text-center">
-                      এই কাস্টমারের কোনো বিক্রয় তথ্য পাওয়া যায়নি।
+                      এই সময় বা কাস্টমারের কোনো বিক্রয় তথ্য পাওয়া যায়নি।
                     </p>
                   ) : (
-                    <div className="space-y-3 max-h-[52vh] overflow-y-auto pr-1">
+                    <div className="space-y-3 max-h-[48vh] overflow-y-auto pr-1">
                       {visibleItems.map((item) => (
                         <div
                           key={item.id}
@@ -388,7 +481,9 @@ export default function ProfitPage() {
                             </div>
 
                             <div className="sm:text-right pt-2 sm:pt-0 border-t sm:border-t-0 border-white/10">
-                              <span className="text-xs text-gray-300 block">এই আইটেমে লাভ</span>
+                              <span className="text-xs text-gray-300 block">
+                                {item.saleDateText ? `তারিখ: ${item.saleDateText}` : 'এই আইটেমে লাভ'}
+                              </span>
                               <span
                                 className={`text-base font-bold ${
                                   item.itemProfit >= 0 ? 'text-emerald-400' : 'text-rose-400'
@@ -406,21 +501,21 @@ export default function ProfitPage() {
 
                 <div className="mt-5 pt-4 border-t border-white/20 bg-black/40 rounded-xl p-4 space-y-2">
                   <div className="flex justify-between items-center text-sm sm:text-base">
-                    <span className="text-amber-300 font-semibold">Total Cost</span>
+                    <span className="text-amber-300 font-semibold">Total Cost ({periodLabel})</span>
                     <span className="font-bold text-white">
                       ৳ {totals.totalCost.toLocaleString()}
                     </span>
                   </div>
 
                   <div className="flex justify-between items-center text-sm sm:text-base">
-                    <span className="text-blue-300 font-semibold">Total Sell</span>
+                    <span className="text-blue-300 font-semibold">Total Sell ({periodLabel})</span>
                     <span className="font-bold text-white">
                       ৳ {totals.totalSell.toLocaleString()}
                     </span>
                   </div>
 
                   <div className="flex justify-between items-center text-base sm:text-lg pt-2 border-t border-white/15">
-                    <span className="text-emerald-300 font-bold">Total Profit</span>
+                    <span className="text-emerald-300 font-bold">Total Profit ({periodLabel})</span>
                     <span
                       className={`font-extrabold ${
                         totals.totalProfit >= 0 ? 'text-emerald-400' : 'text-rose-400'
