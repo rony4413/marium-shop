@@ -71,59 +71,87 @@ export default function CustomerLedger() {
     setDetailLoading(true);
     setCustomerSales([]);
 
-    const baseSelect = `
-      id,
-      customer_id,
-      sale_date,
-      total_amount,
-      total_cost,
-      paid_amount,
-      due_amount,
-      payment_method,
-      note,
-      customers ( id, name, phone ),
-      sale_items (
-        id,
-        qty,
-        unit_price,
-        total_price,
-        unit_cost,
-        products ( * ),
-        product_serials ( serial_no )
-      )
-    `;
-
     try {
-      const { data: byId, error: idError } = await supabase
+      let { data: salesRows, error: salesErr } = await supabase
         .from('sales')
-        .select(baseSelect)
+        .select('*')
         .eq('customer_id', customerId)
-        .order('created_at', { ascending: false });
+        .order('id', { ascending: false });
 
-      if (!idError && byId && byId.length > 0) {
-        setCustomerSales(byId);
-      } else {
-        // কিছু পুরনো বা সরাসরি কাস্টমার আইডি লিংক না থাকা সেলের ক্ষেত্রে ফলব্যাক চেক
-        const { data: allRecent } = await supabase
-          .from('sales')
-          .select(baseSelect)
-          .order('created_at', { ascending: false })
-          .limit(100);
+      if ((!salesRows || salesRows.length === 0) && (customer?.phone || customer?.name)) {
+        const { data: allCustomers } = await supabase.from('customers').select('id, name, phone');
+        const matchingIds = (allCustomers || [])
+          .filter((c: any) => {
+            const samePhone =
+              customer?.phone && c.phone && String(c.phone).trim() === String(customer.phone).trim();
+            const sameName =
+              customer?.name &&
+              c.name &&
+              String(c.name).trim().toLowerCase() === String(customer.name).trim().toLowerCase();
+            return samePhone || sameName;
+          })
+          .map((c: any) => c.id);
 
-        const matched = (allRecent || []).filter((s: any) => {
-          if (s.customer_id === customerId) return true;
-          const relName = (s.customers?.name || '').trim().toLowerCase();
-          const relPhone = (s.customers?.phone || '').trim();
-          const targetName = (customer?.name || '').trim().toLowerCase();
-          const targetPhone = (customer?.phone || '').trim();
-
-          if (targetPhone && relPhone && targetPhone === relPhone) return true;
-          if (targetName && relName && targetName === relName) return true;
-          return false;
-        });
-
-        setCustomerSales(matched);
+        if (matchingIds.length > 0) {
+          const fallbackRes = await supabase
+            .from('sales')
+            .select('*')
+            .in('customer_id', matchingIds)
+            .order('id', { ascending: false });
+          salesRows = fallbackRes.data || [];
+          salesErr = fallbackRes.error;
+        }
       }
+
+      if (salesErr || !salesRows || salesRows.length === 0) {
+        setCustomerSales([]);
+        return;
+      }
+
+      const saleIds = salesRows.map((s: any) => s.id);
+      const { data: saleItemsRows } = await supabase
+        .from('sale_items')
+        .select('*')
+        .in('sale_id', saleIds);
+
+      const productIds = Array.from(
+        new Set((saleItemsRows || []).map((it: any) => it.product_id).filter(Boolean))
+      );
+      const serialIds = Array.from(
+        new Set((saleItemsRows || []).map((it: any) => it.serial_id).filter(Boolean))
+      );
+
+      let productsMap: Record<string, any> = {};
+      if (productIds.length > 0) {
+        const { data: prods } = await supabase.from('products').select('*').in('id', productIds);
+        (prods || []).forEach((p: any) => {
+          productsMap[p.id] = p;
+        });
+      }
+
+      let serialsMap: Record<string, any> = {};
+      if (serialIds.length > 0) {
+        const { data: sers } = await supabase
+          .from('product_serials')
+          .select('id, serial_no')
+          .in('id', serialIds);
+        (sers || []).forEach((s: any) => {
+          serialsMap[s.id] = s;
+        });
+      }
+
+      const enrichedSales = salesRows.map((sale: any) => {
+        const items = (saleItemsRows || [])
+          .filter((it: any) => it.sale_id === sale.id)
+          .map((it: any) => ({
+            ...it,
+            products: productsMap[it.product_id] || null,
+            product_serials: serialsMap[it.serial_id] || null,
+          }));
+        return { ...sale, sale_items: items };
+      });
+
+      setCustomerSales(enrichedSales);
     } finally {
       setDetailLoading(false);
     }
