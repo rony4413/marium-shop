@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
-import { supabase } from '../supabase';
+import { supabase } from '../../supabase';
 
 export default function Receipt() {
   const [saleData, setSaleData] = useState<any>(null);
@@ -42,13 +42,12 @@ export default function Receipt() {
     window.print();
   };
 
-  if (loading) return <div className="p-10 text-center">লোড হচ্ছে...</div>;
-  if (!saleData) return <div className="p-10 text-center text-red-500">মেমো পাওয়া যায়নি!</div>;
+  if (loading) return <div className="p-10 text-center text-black bg-white">লোড হচ্ছে...</div>;
+  if (!saleData) return <div className="p-10 text-center text-red-500 bg-white">মেমো পাওয়া যায়নি!</div>;
 
   const customer = saleData.customers;
   const items = saleData.sale_items || [];
   
-  // তারিখ ফরম্যাট করা
   const saleDate = new Date(saleData.sale_date).toLocaleDateString('en-GB');
   const currentTime = new Date().toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' });
 
@@ -67,19 +66,20 @@ export default function Receipt() {
               <Image src="/logo.png" alt="Logo" fill className="object-contain" />
             </div>
             <div>
-              <h1 className="text-3xl font-bold text-[#0b3b60]">Marium Computer</h1>
-              <h2 className="text-2xl font-bold text-[#0b3b60]">& Technology</h2>
+              {/* নাম এক লাইনে করা হলো */}
+              <h1 className="text-2xl font-bold text-[#0b3b60]">Marium Computer & Technology</h1>
               <p className="text-sm text-blue-600 font-semibold mt-1">Computer sell and service</p>
             </div>
           </div>
-          <div className="text-right text-sm text-gray-700 bg-gray-50 p-3 rounded-lg border border-gray-200">
-            <div className="flex items-center gap-2 mb-1">
-              <span>📍</span>
-              <p>Joypurhat Pourashava Market,<br/>2nd Floor, Joypurhat</p>
+          {/* লোকেশন stylish করা হলো */}
+          <div className="text-right text-sm bg-gray-50 p-4 rounded-lg border border-gray-300 shadow-sm">
+            <div className="flex items-start gap-2 justify-end mb-2">
+              <span className="text-lg mt-0.5">📍</span>
+              <p className="font-bold text-gray-800 leading-tight">Joypurhat Pourashava Market,<br/>2nd Floor, Joypurhat</p>
             </div>
-            <div className="flex items-center gap-2 justify-end">
-              <span>📞</span>
-              <p>Mobile: 017xxxxxxxx</p>
+            <div className="flex items-center gap-2 justify-end mt-2">
+              <span className="text-lg">📞</span>
+              <p className="font-bold text-gray-800">Mobile: 017xxxxxxxx</p>
             </div>
           </div>
         </div>
@@ -93,14 +93,19 @@ export default function Receipt() {
         {/* ইনভয়েস ও কাস্টমার তথ্য */}
         <div className="flex justify-between mb-6">
           <div className="bg-gray-50 p-4 rounded-lg w-[48%] border border-gray-200">
-            <p className="flex items-center gap-2 mb-2"><span className="text-xl">📄</span> <strong>Invoice No:</strong> #INV-{saleData.id}</p>
-            <p className="flex items-center gap-2 mb-2"><span className="text-xl">📅</span> <strong>Date:</strong> {saleDate}</p>
-            <p className="flex items-center gap-2"><span className="text-xl">🕒</span> <strong>Time:</strong> {currentTime}</p>
+            <p className="flex items-center gap-2 mb-2 text-gray-800"><span className="text-xl">📄</span> <strong>Invoice No:</strong> #INV-{saleData.id}</p>
+            <p className="flex items-center gap-2 mb-2 text-gray-800"><span className="text-xl">📅</span> <strong>Date:</strong> {saleDate}</p>
+            <p className="flex items-center gap-2 text-gray-800"><span className="text-xl">🕒</span> <strong>Time:</strong> {currentTime}</p>
           </div>
           <div className="bg-gray-50 p-4 rounded-lg w-[48%] border border-gray-200">
-            <p className="flex items-center gap-2 mb-2"><span className="text-xl">👤</span> <strong>Customer Name:</strong> {customer?.name || 'General Customer'}</p>
-            <p className="flex items-center gap-2 mb-2"><span className="text-xl">📱</span> <strong>Mobile:</strong> {customer?.phone || 'N/A'}</p>
-            <p className="flex items-center gap-2"><span className="text-xl">💳</span> <strong>Payment Method:</strong> <span className="bg-[#0b3b60] text-white px-2 py-0.5 rounded text-xs">CASH</span></p>
+            <p className="flex items-center gap-2 mb-2 text-gray-800"><span className="text-xl">👤</span> <strong>Customer Name:</strong> {customer?.name || 'General Customer'}</p>
+            <p className="flex items-center gap-2 mb-2 text-gray-800"><span className="text-xl">📱</span> <strong>Mobile:</strong> {customer?.phone || 'N/A'}</p>
+            {/* পেমেন্ট মেথড রঙ ঠিক করা হলো */}
+            <p className="flex items-center gap-2 text-gray-800">
+              <span className="text-xl">💳</span> 
+              <strong>Payment Method:</strong> 
+              <span className="bg-[#0b3b60] text-white px-3 py-1 rounded-md text-xs font-bold">CASH</span>
+            </p>
           </div>
         </div>
 
@@ -150,14 +155,21 @@ export default function Receipt() {
               <span>Sub-Total:</span>
               <span className="font-semibold">৳ {saleData.total_amount.toLocaleString()}</span>
             </div>
-            <div className="flex justify-between py-2 px-4 border-b border-gray-300">
-              <span>Discount:</span>
-              <span className="font-semibold">৳ {saleData.discount_amount || 0}</span>
-            </div>
+            
+            {/* ডিসকাউন্ট থাকলেই শুধু দেখাবে */}
+            {saleData.discount_amount > 0 && (
+              <div className="flex justify-between py-2 px-4 border-b border-gray-300">
+                <span>Discount:</span>
+                <span className="font-semibold">৳ {saleData.discount_amount.toLocaleString()}</span>
+              </div>
+            )}
+            
+            {/* Total Amount */}
             <div className="flex justify-between py-2 px-4 border-b border-gray-300 bg-gray-100 font-bold">
-              <span>Total Payable:</span>
+              <span>Total Amount:</span>
               <span>৳ {saleData.total_amount.toLocaleString()}</span>
             </div>
+            
             <div className="flex justify-between py-2 px-4 border-b border-gray-300">
               <span>Paid Amount:</span>
               <span className="font-semibold">৳ {saleData.paid_amount.toLocaleString()}</span>
@@ -168,9 +180,7 @@ export default function Receipt() {
               </span>
               <span>৳ {saleData.due_amount.toLocaleString()}</span>
             </div>
-            <div className="py-2 px-4 bg-gray-50 text-xs text-gray-600 border-t border-gray-300">
-              In Words: One Thousand Two Hundred Taka Only.
-            </div>
+            {/* In words বাদ দেওয়া হলো */}
           </div>
         </div>
 
@@ -184,12 +194,9 @@ export default function Receipt() {
           </ol>
         </div>
 
-        {/* সাইন */}
-        <div className="flex justify-between items-end mt-16 pb-4">
-          <div className="text-center w-48 border-t border-gray-400 pt-2 text-sm">
-            Customer Signature
-          </div>
-          <div className="text-center w-48 border-t border-gray-400 pt-2 text-sm">
+        {/* সাইন (শুধু সেলারের সাইন থাকবে) */}
+        <div className="flex justify-end items-end mt-16 pb-4">
+          <div className="text-center w-48 border-t border-gray-400 pt-2 text-sm font-semibold text-gray-700">
             Seller Signature
           </div>
         </div>
@@ -211,7 +218,7 @@ export default function Receipt() {
         </Link>
       </div>
 
-      {/* মেমোর নিজস্ব স্টাইল - গ্লোবাল ডার্ক থিমের প্রভাব বাদ দিতে */}
+      {/* মেমোর নিজস্ব স্টাইল */}
       <style jsx global>{`
         .receipt-wrapper {
           color: #171717 !important;
