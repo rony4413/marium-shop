@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { Suspense, useState, useEffect } from 'react';
 import { useParams } from 'next/navigation';
 import Link from 'next/link';
 import { supabase } from '../../supabase';
@@ -24,7 +24,7 @@ const getSupplierName = (product: any) => {
   );
 };
 
-export default function SaleDetailsPage() {
+function SaleDetailsContent() {
   const params = useParams();
   const saleId = params?.id as string;
 
@@ -336,5 +336,19 @@ export default function SaleDetailsPage() {
 
       <Footer />
     </div>
+  );
+}
+
+export default function SaleDetailsPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="min-h-screen bg-[#0f172a] text-white flex items-center justify-center">
+          লোড হচ্ছে...
+        </div>
+      }
+    >
+      <SaleDetailsContent />
+    </Suspense>
   );
 }
