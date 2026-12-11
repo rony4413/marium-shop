@@ -1,4 +1,4 @@
- 'use client';
+'use client';
 
 import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
@@ -48,7 +48,7 @@ export default function ProfitPage() {
         unit_price,
         total_price,
         unit_cost,
-        products ( name, purchase_price ),
+        products ( name, purchase_price, supplier_name ),
         product_serials ( serial_no ),
         sales (
           id,
@@ -72,6 +72,7 @@ export default function ProfitPage() {
     return rows.map((item) => {
       const customerName = item.sales?.customers?.name || 'সাধারণ কাস্টমার';
       const productName = item.products?.name || 'Unnamed Product';
+      const supplierName = item.products?.supplier_name || 'উল্লেখ নেই';
       const qty = Number(item.qty || 1);
       const unitCost = Number(item.unit_cost ?? item.products?.purchase_price ?? 0);
       const unitSell = Number(item.unit_price ?? 0);
@@ -86,6 +87,7 @@ export default function ProfitPage() {
         id: item.id,
         customerName,
         productName,
+        supplierName,
         qty,
         productCost,
         productSell,
@@ -366,6 +368,10 @@ export default function ProfitPage() {
                                 Product Name :{' '}
                                 <span className="text-white">{item.productName}</span>{' '}
                                 <span className="text-xs text-gray-300">({item.qty} pcs)</span>
+                              </p>
+                              <p className="text-violet-300">
+                                Supplier :{' '}
+                                <strong className="text-white">{item.supplierName}</strong>
                               </p>
                               <p className="text-amber-300">
                                 Product Cost :{' '}
