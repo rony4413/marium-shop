@@ -1,19 +1,21 @@
 {
-  "name": "Marium Computer Shop",
-  "short_name": "Marium Shop",
-  "description": "Computer Parts Inventory & Sales Management System",
-  "start_url": "/",
+  "name": "Marium Computer POS",
+  "short_name": "Marium POS",
+  "description": "Marium Computer & Technology POS & Inventory System",
+  "start_url": "/dashboard",
+  "scope": "/",
   "display": "standalone",
-  "background_color": "#ffffff",
-  "theme_color": "#2563eb",
+  "background_color": "#0f172a",
+  "theme_color": "#0f172a",
+  "orientation": "portrait-primary",
   "icons": [
     {
-      "src": "/logo.png",
+      "src": "/icon-192.png",
       "sizes": "192x192",
       "type": "image/png"
     },
     {
-      "src": "/logo.png",
+      "src": "/icon-512.png",
       "sizes": "512x512",
       "type": "image/png"
     }
