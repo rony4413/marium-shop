@@ -4,16 +4,17 @@ export default function Footer() {
   return (
     <footer className="relative z-10 w-full bg-black/60 backdrop-blur-md border-t border-white/10 mt-auto py-2 overflow-hidden flex items-center">
       <div className="w-full overflow-hidden whitespace-nowrap">
-        <p className="footer-text-animated inline-block font-extrabold text-xl px-4">
-          Marium Computer hamar dokan 🥺 | Marium Computer hamar dokan 🥺 | Marium Computer hamar dokan 🥺
+        {/* এখানে শুধু একটাই লাইন রাখা হয়েছে, যা ডান থেকে বামে যাবে */}
+        <p className="footer-text-animated inline-block font-extrabold text-xl">
+          Marium Computer hamar dokan 🥺
         </p>
       </div>
 
       <style jsx global>{`
-        /* লেখা ডান থেকে বামে যাওয়ার অ্যানিমেশন */
+        /* ডান থেকে বামে যাওয়ার অ্যানিমেশন (100% থেকে -100%) */
         @keyframes marquee {
-          0% { transform: translateX(0); }
-          100% { transform: translateX(-50%); }
+          0% { transform: translateX(100%); }
+          100% { transform: translateX(-100%); }
         }
         
         /* রঙ পরিবর্তনের অ্যানিমেশন */
@@ -27,10 +28,11 @@ export default function Footer() {
         }
 
         .footer-text-animated {
-          /* প্রথমে ১৫ সেকেন্ডে একবার ঘুরবে, আর ৭ সেকেন্ডে একবার রঙ বদলাবে */
+          /* 12 সেকেন্ডে একবার পুরো স্ক্রিন পার হবে এবং 7 সেকেন্ডে রঙ বদলাবে */
           animation: 
-            marquee 15s linear infinite, 
+            marquee 12s linear infinite, 
             rgb-color 7s linear infinite;
+          padding-left: 100%; /* লেখাটা একদম ডান কোণা থেকে শুরু হবে */
         }
       `}</style>
     </footer>
