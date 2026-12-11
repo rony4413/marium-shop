@@ -67,7 +67,6 @@ export default function Receipt() {
   const items = saleData.sale_items || [];
 
   const saleDate = new Date(saleData.sale_date).toLocaleDateString('en-GB');
-  const currentTime = new Date().toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' });
 
   // হিসাব: total_amount হলো ডিসকাউন্টের পরের মোট, তাই সাব-টোটাল = মোট + ডিসকাউন্ট
   const discount = Number(saleData.discount_amount) || 0;
@@ -115,8 +114,8 @@ export default function Receipt() {
                 isLastPage ? 'last-page' : ''
               }`}
             >
-              {/* হেডার (ছোট) */}
-              <div className="flex justify-between items-center mb-1.5">
+              {/* হেডার (নিচে নীল বর্ডার লাইন, ফাঁকা জায়গা নেই) */}
+              <div className="flex justify-between items-center pb-1.5 mb-2 border-b-[3px] border-[#0b3b60]">
                 <div className="flex items-center gap-2">
                   <div className="w-10 h-10 relative">
                     <Image src="/logo.png" alt="Logo" fill className="object-contain" />
@@ -125,19 +124,15 @@ export default function Receipt() {
                     <h1 className="text-base font-bold text-[#0b3b60] leading-tight">
                       Marium Computer & Technology
                     </h1>
-                    <p className="text-[10px] text-blue-600 font-semibold">Computer sell and service</p>
+                    <p className="text-[10px] text-blue-600 font-semibold leading-tight">
+                      Computer sell and service
+                    </p>
                   </div>
                 </div>
                 <div className="text-right text-[10px] bg-gray-50 px-2 py-1 rounded border border-gray-300 leading-tight">
                   <p className="font-bold text-gray-800">📍 Joypurhat Pourashava Market, 2nd Floor, Joypurhat</p>
                   <p className="font-bold text-gray-800">📞 Mobile: 017xxxxxxxx</p>
                 </div>
-              </div>
-
-              {/* নীল ডেকোরেটিভ লাইন */}
-              <div className="flex items-center mb-1.5">
-                <div className="w-1/2 h-1 bg-[#0b3b60] rounded-l-full"></div>
-                <div className="w-1/2 h-1 bg-blue-400 rounded-r-full"></div>
               </div>
 
               {/* ইনভয়েস ও কাস্টমার তথ্য (প্রতি পাতায় থাকবে) */}
@@ -149,9 +144,6 @@ export default function Receipt() {
                   <p className="text-gray-800">
                     📅 <strong>Date:</strong> {saleDate}
                   </p>
-                  <p className="text-gray-800">
-                    🕒 <strong>Time:</strong> {currentTime}
-                  </p>
                 </div>
                 <div className="bg-gray-50 px-2.5 py-1.5 rounded w-[49%] border border-gray-200 text-[11px] leading-snug">
                   <p className="text-gray-800">
@@ -161,8 +153,7 @@ export default function Receipt() {
                     📱 <strong>Mobile:</strong> {customer?.phone || 'N/A'}
                   </p>
                   <p className="text-gray-800">
-                    💳 <strong>Payment Method:</strong>{' '}
-                    <span className="pay-badge px-2 py-px rounded text-[10px] font-bold">CASH</span>
+                    💳 <strong>Payment Method:</strong> <strong className="pay-badge">CASH</strong>
                   </p>
                 </div>
               </div>
@@ -245,14 +236,17 @@ export default function Receipt() {
                   </div>
 
                   <div className="flex justify-between items-end mt-1">
-                    {/* শর্তাবলী: বাম পাশে */}
+                    {/* শর্তাবলী: বাম পাশে (সংখ্যা ইংরেজিতে, বাকি লেখা বাংলায়) */}
                     <div className="w-[64%] bg-gray-50 px-2.5 py-1.5 rounded border border-gray-200 text-[10px] leading-snug">
                       <p className="font-bold mb-0.5">📜 শর্তাবলী:</p>
                       <p className="text-gray-700">
-                        ১. ওয়ারেন্টি ক্লেইম যাচাই করতে ৭-১৫ দিন সময় লাগতে পারে। পণ্য রিপ্লেস না হলে ৫০% পেমেন্ট ফেরত
+                        1. ওয়ারেন্টি ক্লেইম যাচাই করতে 7-15 দিন সময় লাগতে পারে। পণ্য রিপ্লেস না হলে 50% পেমেন্ট ফেরত
                         দেওয়া হবে।
                       </p>
-                      <p className="text-gray-700">২. ওয়ারেন্টি শুধুমাত্র এই মেমোর ভিত্তিতে প্রযোজ্য।</p>
+                      <p className="text-gray-700">2. ওয়ারেন্টি শুধুমাত্র এই মেমোর ভিত্তিতে প্রযোজ্য।</p>
+                      <p className="text-gray-700">
+                        3. বিক্রিত পণ্য ফেরত নেওয়া হয় না। বিশেষ ক্ষেত্রে পণ্যের মূল্য 50% ফেরতযোগ্য।
+                      </p>
                     </div>
 
                     {/* সিগনেচার: ডান পাশে */}
@@ -324,15 +318,21 @@ export default function Receipt() {
           color: #1f2937 !important;
         }
 
-        /* পেমেন্ট মেথডের ব্যাজ: হালকা নীল ব্যাকগ্রাউন্ড, গাঢ় নীল লেখা ও বর্ডার */
+        /* পেমেন্ট মেথডের মান (CASH): লেবেলের সমান সাইজ, নীল রঙের বোল্ড লেখা */
         .receipt-wrapper .pay-badge {
-          background-color: #e0f2fe !important;
           color: #0b3b60 !important;
-          border: 1px solid #0b3b60;
-          letter-spacing: 0.5px;
+          font-size: inherit;
+          font-weight: 700;
+          letter-spacing: 0.3px;
         }
 
-        /* A4 পাতা */
+        /* A4 পাতা: ব্যাকগ্রাউন্ড গ্রাফিক্স অপশন বন্ধ থাকলেও রং প্রিন্ট হবে */
+        .memo-page,
+        .memo-page * {
+          -webkit-print-color-adjust: exact;
+          print-color-adjust: exact;
+        }
+
         .memo-page {
           width: 210mm;
           height: 297mm;
