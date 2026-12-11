@@ -12,6 +12,11 @@ const menuItem =
 const PASS_KEY = 'marium_pos_pass';
 const AUTH_KEY = 'marium_pos_auth';
 
+const getSupplierName = (product: any) => {
+  if (!product) return 'N/A';
+  return product.supplier || product.supplier_name || 'N/A';
+};
+
 export default function CustomerLedger() {
   const [authChecked, setAuthChecked] = useState(false);
   const [unlocked, setUnlocked] = useState(false);
@@ -60,39 +65,68 @@ export default function CustomerLedger() {
     setLoading(false);
   };
 
-  const handleOpenCustomerDetails = async (customerId: string | number) => {
+  const handleOpenCustomerDetails = async (customer: any) => {
+    const customerId = customer?.id;
     setSelectedCustomerId(customerId);
     setDetailLoading(true);
     setCustomerSales([]);
 
-    const { data, error } = await supabase
-      .from('sales')
-      .select(`
+    const baseSelect = `
+      id,
+      customer_id,
+      sale_date,
+      total_amount,
+      total_cost,
+      paid_amount,
+      due_amount,
+      payment_method,
+      note,
+      customers ( id, name, phone ),
+      sale_items (
         id,
-        sale_date,
-        total_amount,
-        total_cost,
-        paid_amount,
-        due_amount,
-        payment_method,
-        note,
-        sale_items (
-          id,
-          qty,
-          unit_price,
-          total_price,
-          unit_cost,
-          products ( name, purchase_price ),
-          product_serials ( serial_no )
-        )
-      `)
-      .eq('customer_id', customerId)
-      .order('created_at', { ascending: false });
+        qty,
+        unit_price,
+        total_price,
+        unit_cost,
+        products ( * ),
+        product_serials ( serial_no )
+      )
+    `;
 
-    if (!error && data) {
-      setCustomerSales(data);
+    try {
+      const { data: byId, error: idError } = await supabase
+        .from('sales')
+        .select(baseSelect)
+        .eq('customer_id', customerId)
+        .order('created_at', { ascending: false });
+
+      if (!idError && byId && byId.length > 0) {
+        setCustomerSales(byId);
+      } else {
+        // কিছু পুরনো বা সরাসরি কাস্টমার আইডি লিংক না থাকা সেলের ক্ষেত্রে ফলব্যাক চেক
+        const { data: allRecent } = await supabase
+          .from('sales')
+          .select(baseSelect)
+          .order('created_at', { ascending: false })
+          .limit(100);
+
+        const matched = (allRecent || []).filter((s: any) => {
+          if (s.customer_id === customerId) return true;
+          const relName = (s.customers?.name || '').trim().toLowerCase();
+          const relPhone = (s.customers?.phone || '').trim();
+          const targetName = (customer?.name || '').trim().toLowerCase();
+          const targetPhone = (customer?.phone || '').trim();
+
+          if (targetPhone && relPhone && targetPhone === relPhone) return true;
+          if (targetName && relName && targetName === relName) return true;
+          return false;
+        });
+
+        setCustomerSales(matched);
+      }
+    } finally {
+      setDetailLoading(false);
     }
-    setDetailLoading(false);
   };
 
   const selectedCustomer = useMemo(
@@ -136,6 +170,7 @@ export default function CustomerLedger() {
           const unitCost = Number(it.unit_cost ?? it.products?.purchase_price ?? 0);
           const itemCost = unitCost * qty;
           const itemProfit = itemSell - itemCost;
+          const supplierName = getSupplierName(it.products);
 
           totalProfit += itemProfit;
           soldItems.push({
@@ -143,6 +178,7 @@ export default function CustomerLedger() {
             saleId: sale.id,
             saleDate: sale.sale_date,
             productName: it.products?.name || 'Unnamed Product',
+            supplierName,
             serialNo: it.product_serials?.serial_no || '',
             qty,
             itemSell,
@@ -187,7 +223,7 @@ export default function CustomerLedger() {
         <div className="max-w-sm w-full bg-black/50 border border-white/15 rounded-2xl p-6 text-center space-y-4">
           <h2 className="text-lg font-bold text-white">আগে লগইন করুন</h2>
           <p className="text-xs text-gray-300">
-            Customer Ledger দেখতে ড্যাশবোর্ড থেকে একবার পাসওয়ার্ড দিয়ে লগইন করুন।
+            Customer Ledger দেখতে ড্যাশবোর্ড থেকে একবার পাসওয়ার্ড দিয়ে লগইন করুন।
           </p>
           <Link
             href="/dashboard"
@@ -219,7 +255,7 @@ export default function CustomerLedger() {
         }}
       ></div>
 
-      {/* মোবাইল মেনু ড্রয়ার */}
+      {/* মোবাইল মেনু ড্রয়ার */}
       {mobileMenuOpen && (
         <div className="fixed inset-0 z-40 md:hidden flex">
           <div className="fixed inset-0 bg-black/60" onClick={() => setMobileMenuOpen(false)}></div>
@@ -263,8 +299,8 @@ export default function CustomerLedger() {
                 >
                   <span className="text-lg">👥</span> Customer Ledger
                 </Link>
-                <Link href="/reports" onClick={() => setMobileMenuOpen(false)} className={menuItem}>
-                  <span className="text-lg">📊</span> Profit Report
+                <Link href="/profit" onClick={() => setMobileMenuOpen(false)} className={menuItem}>
+                  <span className="text-lg">📊</span> Profit
                 </Link>
               </nav>
             </div>
@@ -305,8 +341,8 @@ export default function CustomerLedger() {
               >
                 <span className="text-lg">👥</span> Customer Ledger
               </Link>
-              <Link href="/reports" className={menuItem}>
-                <span className="text-lg">📊</span> Profit Report
+              <Link href="/profit" className={menuItem}>
+                <span className="text-lg">📊</span> Profit
               </Link>
             </nav>
           </div>
@@ -331,10 +367,10 @@ export default function CustomerLedger() {
               </div>
             </div>
             <Link
-              href="/reports"
+              href="/profit"
               className="bg-blue-600/30 hover:bg-blue-600/50 border border-blue-400/40 text-blue-200 px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold"
             >
-              📊 Profit Report
+              📊 Profit
             </Link>
           </header>
 
@@ -366,7 +402,7 @@ export default function CustomerLedger() {
                           <td className="p-3 font-semibold">
                             <button
                               type="button"
-                              onClick={() => handleOpenCustomerDetails(customer.id)}
+                              onClick={() => handleOpenCustomerDetails(customer)}
                               className="text-sky-300 hover:text-sky-200 hover:underline font-bold text-left cursor-pointer"
                             >
                               {customer.name}
@@ -472,7 +508,7 @@ export default function CustomerLedger() {
                   <span className="text-amber-300 font-bold">{summary.paymentMethodsText}</span>
                 </div>
 
-                {/* কী কী মাল সেল করা হয়েছে */}
+                {/* কী কী মাল সেল করা হয়েছে */}
                 <div>
                   <h4 className="text-sm sm:text-base font-bold text-white mb-2.5">
                     বিক্রিত পণ্যের তালিকা ({summary.soldItems.length} টি আইটেম)
@@ -480,7 +516,7 @@ export default function CustomerLedger() {
 
                   {summary.soldItems.length === 0 ? (
                     <p className="text-xs sm:text-sm text-gray-400 bg-black/25 p-4 rounded-xl">
-                      এই কাস্টমারের কোনো বিক্রিত আইটেমের বিস্তারিত পাওয়া যায়নি।
+                      এই কাস্টমারের কোনো বিক্রিত আইটেমের বিস্তারিত পাওয়া যায়নি।
                     </p>
                   ) : (
                     <div className="space-y-2.5">
@@ -494,8 +530,11 @@ export default function CustomerLedger() {
                               {it.productName}{' '}
                               <span className="text-gray-400 font-normal">({it.qty} pcs)</span>
                             </p>
+                            <p className="text-xs text-cyan-300">
+                              সাপ্লায়ার: {it.supplierName}
+                            </p>
                             {it.serialNo && (
-                              <p className="text-xs text-gray-400">সিরিয়াল: {it.serialNo}</p>
+                              <p className="text-xs text-gray-400">সিরিয়াল: {it.serialNo}</p>
                             )}
                             <p className="text-xs text-amber-300">
                               পেমেন্ট মাধ্যম: {it.paymentMethod} | পেড: ৳{' '}
