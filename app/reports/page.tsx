@@ -1,111 +1,268 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { supabase } from '../supabase';
 import Footer from '../components/Footer';
 
 const glass = 'bg-black/30 backdrop-blur-[3px] border border-white/15';
-const menuItem = 'flex items-center gap-3 px-4 py-3 text-gray-200 hover:bg-white/10 hover:text-white rounded-lg transition-colors';
+const menuItem =
+  'flex items-center gap-3 px-4 py-3 text-gray-200 hover:bg-white/10 hover:text-white rounded-lg transition-colors';
 
-export default function ProfitReport() {
-  const [customers, setCustomers] = useState<any[]>([]);
-  const [selectedCustomer, setSelectedCustomer] = useState<any>(null);
-  const [customerSales, setCustomerSales] = useState<any[]>([]);
-  const [searchQuery, setSearchQuery] = useState('');
-  const [loading, setLoading] = useState(false);
-  const [loadingCustomers, setLoadingCustomers] = useState(true);
+const PASS_KEY = 'marium_pos_pass';
+const AUTH_KEY = 'marium_pos_auth';
+
+export default function ProfitReportPage() {
+  const [authChecked, setAuthChecked] = useState(false);
+  const [unlocked, setUnlocked] = useState(false);
+
+  const [rows, setRows] = useState<any[]>([]);
+  const [selectedCustomer, setSelectedCustomer] = useState<string>('ALL');
+  const [searchCustomer, setSearchCustomer] = useState<string>('');
+  const [mobileMenuOpen, setMobileMenuOpen] = useState<boolean>(false);
+  const [loading, setLoading] = useState<boolean>(true);
+  const [errorMsg, setErrorMsg] = useState<string>('');
 
   useEffect(() => {
-    fetchCustomers();
+    const savedPass = localStorage.getItem(PASS_KEY);
+    const isLoggedIn = localStorage.getItem(AUTH_KEY) === 'yes';
+
+    if (!savedPass || !isLoggedIn) {
+      setUnlocked(false);
+    } else {
+      setUnlocked(true);
+    }
+    setAuthChecked(true);
   }, []);
 
-  const fetchCustomers = async () => {
-    const { data, error } = await supabase
-      .from('customers')
-      .select('*')
-      .order('name', { ascending: true });
-    
-    if (data) {
-      setCustomers(data);
-      if (data.length > 0) {
-        handleCustomerSelect(data[0]);
-      }
+  useEffect(() => {
+    if (unlocked) {
+      fetchProfitReport();
     }
-    setLoadingCustomers(false);
-  };
+  }, [unlocked]);
 
-  const handleCustomerSelect = async (customer: any) => {
-    setSelectedCustomer(customer);
+  const fetchProfitReport = async () => {
     setLoading(true);
+    setErrorMsg('');
 
-    // কাস্টমারের সব সেল এবং তার আইটেমগুলো আনা
     const { data, error } = await supabase
-      .from('sales')
+      .from('sale_items')
       .select(`
-        id, sale_date,
-        sale_items (
-          qty, unit_price, unit_cost,
-          products ( name )
+        id,
+        qty,
+        unit_price,
+        total_price,
+        unit_cost,
+        products ( name, purchase_price ),
+        product_serials ( serial_no ),
+        sales (
+          id,
+          sale_date,
+          discount_amount,
+          customers ( name, phone )
         )
       `)
-      .eq('customer_id', customer.id);
+      .order('id', { ascending: false });
 
-    if (data) {
-      // সব সেলের আইটেম একসাথে ফ্ল্যাট করা
-      const allItems: any[] = [];
-      data.forEach((sale: any) => {
-        sale.sale_items.forEach((item: any) => {
-          const profit = (item.unit_price - item.unit_cost) * item.qty;
-          allItems.push({
-            productName: item.products?.name,
-            qty: item.qty,
-            unitCost: item.unit_cost,
-            unitPrice: item.unit_price,
-            profit: profit,
-          });
-        });
-      });
-      setCustomerSales(allItems);
+    if (error) {
+      setErrorMsg(`রিপোর্ট লোড করতে সমস্যা হয়েছে: ${error.message}`);
+      setLoading(false);
+      return;
     }
+
+    setRows(data || []);
     setLoading(false);
   };
 
-  const filteredCustomers = customers.filter((c) => 
-    c.name.toLowerCase().includes(searchQuery.toLowerCase())
-  );
+  const normalizedItems = useMemo(() => {
+    return rows.map((item) => {
+      const customerName = item.sales?.customers?.name || 'সাধারণ কাস্টমার';
+      const customerPhone = item.sales?.customers?.phone || 'N/A';
+      const productName = item.products?.name || 'Unnamed Product';
+      const serialNo = item.product_serials?.serial_no || '';
+      const qty = Number(item.qty || 1);
+      const unitCost = Number(item.unit_cost ?? item.products?.purchase_price ?? 0);
+      const unitSell = Number(item.unit_price ?? 0);
+      const productCost = unitCost * qty;
+      const productSell =
+        item.total_price !== undefined && item.total_price !== null
+          ? Number(item.total_price)
+          : unitSell * qty;
+      const itemProfit = productSell - productCost;
 
-  // মোট হিসাব
-  const totalItems = customerSales.reduce((sum, item) => sum + item.qty, 0);
-  const totalInvoices = new Set(customerSales.map(item => item.sale_id)).size; // Invoice count
-  const totalCost = customerSales.reduce((sum, item) => sum + (item.unitCost * item.qty), 0);
-  const totalSell = customerSales.reduce((sum, item) => sum + (item.unitPrice * item.qty), 0);
-  const totalProfit = totalSell - totalCost;
+      return {
+        id: item.id,
+        saleId: item.sales?.id,
+        saleDate: item.sales?.sale_date,
+        customerName,
+        customerPhone,
+        productName,
+        serialNo,
+        qty,
+        productCost,
+        productSell,
+        itemProfit,
+      };
+    });
+  }, [rows]);
+
+  const customerList = useMemo(() => {
+    const unique = new Set<string>();
+    for (const r of normalizedItems) {
+      unique.add(r.customerName);
+    }
+    return Array.from(unique).sort((a, b) => a.localeCompare(b));
+  }, [normalizedItems]);
+
+  const filteredCustomers = useMemo(() => {
+    const q = searchCustomer.trim().toLowerCase();
+    if (!q) return customerList;
+    return customerList.filter((name) => name.toLowerCase().includes(q));
+  }, [customerList, searchCustomer]);
+
+  const visibleItems = useMemo(() => {
+    if (selectedCustomer === 'ALL') return normalizedItems;
+    return normalizedItems.filter((r) => r.customerName === selectedCustomer);
+  }, [normalizedItems, selectedCustomer]);
+
+  const totals = useMemo(() => {
+    const totalCost = visibleItems.reduce((sum, r) => sum + r.productCost, 0);
+    const totalSell = visibleItems.reduce((sum, r) => sum + r.productSell, 0);
+    const totalProfit = totalSell - totalCost;
+    return { totalCost, totalSell, totalProfit };
+  }, [visibleItems]);
+
+  if (!authChecked) {
+    return (
+      <div className="min-h-screen bg-[#0f172a] text-white flex items-center justify-center">
+        লোড হচ্ছে...
+      </div>
+    );
+  }
+
+  if (!unlocked) {
+    return (
+      <div className="min-h-screen bg-[#0f172a] text-white flex items-center justify-center p-4">
+        <div className="max-w-sm w-full bg-black/50 border border-white/15 rounded-2xl p-6 text-center space-y-4">
+          <h2 className="text-lg font-bold text-white">আগে লগইন করুন</h2>
+          <p className="text-xs text-gray-300">
+            Profit Report দেখতে ড্যাশবোর্ড থেকে একবার পাসওয়ার্ড দিয়ে লগইন করুন।
+          </p>
+          <Link
+            href="/dashboard"
+            className="inline-block w-full bg-blue-600 hover:bg-blue-700 py-2.5 rounded-lg font-bold text-sm"
+          >
+            Login পেজে যান
+          </Link>
+        </div>
+      </div>
+    );
+  }
 
   return (
-    <div className="h-screen flex flex-col overflow-hidden bg-[#0f172a] text-white relative font-sans">
-      {/* ব্যাকগ্রাউন্ড */}
-      <div className="absolute inset-0 z-0" style={{ backgroundImage: "url('/bg-banner.jpg')", backgroundSize: 'cover', backgroundPosition: 'center', opacity: 0.6 }}></div>
-      <div className="absolute inset-0 z-0" style={{ background: 'linear-gradient(to bottom, rgba(15,23,42,0.30), rgba(15,23,42,0.05) 50%, rgba(15,23,42,0.50))' }}></div>
+    <div className="min-h-screen flex flex-col bg-[#0f172a] text-white relative font-sans">
+      <div
+        className="fixed inset-0 z-0"
+        style={{
+          backgroundImage: "url('/bg-banner.jpg')",
+          backgroundSize: 'cover',
+          backgroundPosition: 'center',
+          opacity: 0.25,
+        }}
+      ></div>
+      <div
+        className="fixed inset-0 z-0"
+        style={{
+          background:
+            'linear-gradient(to bottom, rgba(15,23,42,0.55), rgba(15,23,42,0.35) 50%, rgba(15,23,42,0.75))',
+        }}
+      ></div>
+
+      {/* মোবাইল সাইডবার ড্রয়ার */}
+      {mobileMenuOpen && (
+        <div className="fixed inset-0 z-40 md:hidden flex">
+          <div className="fixed inset-0 bg-black/60" onClick={() => setMobileMenuOpen(false)}></div>
+          <aside className={`relative z-50 w-64 ${glass} h-full flex flex-col p-3`}>
+            <div className="p-3 border-b border-white/10 flex items-center justify-between">
+              <div className="flex items-center gap-2.5">
+                <div className="w-9 h-9 bg-blue-600 rounded-lg flex items-center justify-center font-bold text-lg">
+                  M
+                </div>
+                <div>
+                  <h1 className="font-bold text-sm">Marium Computer</h1>
+                  <p className="text-[11px] text-gray-300">POS & Inventory</p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setMobileMenuOpen(false)}
+                className="text-gray-300 hover:text-white px-2 py-1 rounded bg-white/10 text-xs"
+              >
+                ✕
+              </button>
+            </div>
+            <nav className="mt-4 space-y-1">
+              <Link href="/dashboard" className={menuItem} onClick={() => setMobileMenuOpen(false)}>
+                <span>🏠</span> Dashboard
+              </Link>
+              <Link href="/sales" className={menuItem} onClick={() => setMobileMenuOpen(false)}>
+                <span>🧾</span> Sales History
+              </Link>
+              <Link href="/items" className={menuItem} onClick={() => setMobileMenuOpen(false)}>
+                <span>📋</span> Total Items
+              </Link>
+              <Link href="/stock" className={menuItem} onClick={() => setMobileMenuOpen(false)}>
+                <span>📦</span> Stock & Inventory
+              </Link>
+              <Link href="/customers" className={menuItem} onClick={() => setMobileMenuOpen(false)}>
+                <span>👥</span> Customer Ledger
+              </Link>
+              <Link
+                href="/reports"
+                className="flex items-center gap-3 px-4 py-3 bg-blue-600/30 text-blue-300 font-medium rounded-lg border border-blue-500/40"
+                onClick={() => setMobileMenuOpen(false)}
+              >
+                <span>📊</span> Profit Report
+              </Link>
+            </nav>
+          </aside>
+        </div>
+      )}
 
       <div className="relative z-10 flex flex-1 min-h-0">
-        {/* সাইডবার */}
-        <aside className={`w-64 ${glass} border-y-0 border-l-0 flex flex-col shadow-2xl`}>
+        {/* ডেস্কটপ সাইডবার */}
+        <aside className={`hidden md:flex w-64 ${glass} border-y-0 border-l-0 flex-col shrink-0`}>
           <div className="p-5 border-b border-white/10 flex items-center gap-3">
-            <div className="w-10 h-10 bg-blue-600 rounded-lg flex items-center justify-center text-white font-bold text-xl shadow-lg">M</div>
+            <div className="w-10 h-10 bg-blue-600 rounded-lg flex items-center justify-center text-white font-bold text-xl shadow-lg">
+              M
+            </div>
             <div>
               <h1 className="font-bold text-white text-sm tracking-wide">Marium Computer</h1>
               <p className="text-xs text-gray-300">POS & Inventory System</p>
             </div>
           </div>
+
           <div className="flex-1 overflow-y-auto py-4 px-2">
             <nav className="space-y-1">
-              <Link href="/dashboard" className={menuItem}><span className="text-lg">🏠</span> Dashboard</Link>
-              <Link href="/sales" className={menuItem}><span className="text-lg">🧾</span> Sales History</Link>
-              <Link href="/items" className={menuItem}><span className="text-lg">📋</span> Total Items</Link>
-              <Link href="/stock" className={menuItem}><span className="text-lg">📦</span> Stock & Inventory</Link>
-              <Link href="/customers" className={menuItem}><span className="text-lg">👥</span> Customer Ledger</Link>
-              <Link href="/reports" className="flex items-center gap-3 px-4 py-3 bg-blue-600/30 text-blue-300 font-medium rounded-lg border border-blue-500/40">
+              <Link href="/dashboard" className={menuItem}>
+                <span className="text-lg">🏠</span> Dashboard
+              </Link>
+              <Link href="/sales" className={menuItem}>
+                <span className="text-lg">🧾</span> Sales History
+              </Link>
+              <Link href="/items" className={menuItem}>
+                <span className="text-lg">📋</span> Total Items
+              </Link>
+              <Link href="/stock" className={menuItem}>
+                <span className="text-lg">📦</span> Stock & Inventory
+              </Link>
+              <Link href="/customers" className={menuItem}>
+                <span className="text-lg">👥</span> Customer Ledger
+              </Link>
+              <Link
+                href="/reports"
+                className="flex items-center gap-3 px-4 py-3 bg-blue-600/30 text-blue-300 font-medium rounded-lg border border-blue-500/40"
+              >
                 <span className="text-lg">📊</span> Profit Report
               </Link>
             </nav>
@@ -113,115 +270,184 @@ export default function ProfitReport() {
         </aside>
 
         {/* মেইন কন্টেন্ট */}
-        <div className="flex-1 flex flex-col min-w-0 h-full overflow-hidden">
-          <header className={`${glass} border-x-0 border-t-0 p-4 flex justify-between items-center`}>
-            <div>
-              <h2 className="text-xl font-bold text-white">Profit Report</h2>
-              <p className="text-sm text-gray-300">কাস্টমার ভিত্তিক লাভ-ক্ষতির হিসাব</p>
+        <div className="flex-1 flex flex-col min-w-0">
+          <header className={`${glass} border-x-0 border-t-0 p-4 flex flex-wrap justify-between items-center gap-3`}>
+            <div className="flex items-center gap-3">
+              <button
+                type="button"
+                onClick={() => setMobileMenuOpen(true)}
+                className="md:hidden bg-white/10 hover:bg-white/20 border border-white/15 px-3 py-2 rounded-lg text-sm font-bold"
+              >
+                ☰
+              </button>
+              <div>
+                <h2 className="text-lg sm:text-xl font-bold text-white">Profit Report</h2>
+                <p className="text-xs sm:text-sm text-gray-300">
+                  কাস্টমারভিত্তিক বিক্রয়, ক্রয় মূল্য ও লাভের হিসাব
+                </p>
+              </div>
             </div>
+
+            <Link
+              href="/dashboard"
+              className="bg-gray-700/80 hover:bg-gray-600 text-white px-3.5 py-2 rounded-lg text-xs sm:text-sm font-medium transition"
+            >
+              ড্যাশবোর্ডে ফিরুন
+            </Link>
           </header>
 
-          <main className="flex-1 overflow-y-auto p-6 flex gap-6">
-            {/* বাম দিকের প্যানেল: কাস্টমার লিস্ট */}
-            <div className={`w-72 flex-shrink-0 ${glass} rounded-xl shadow-xl p-4 flex flex-col h-full`}>
-              <h3 className="font-bold text-lg mb-4 text-white">কাস্টমার তালিকা</h3>
-              <div className="relative mb-4">
+          <main className="flex-1 p-4 sm:p-6">
+            <div className="max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-5">
+              {/* বাম পাশে: কাস্টমার লিস্ট */}
+              <div className={`lg:col-span-4 ${glass} rounded-xl p-4 flex flex-col max-h-[68vh]`}>
+                <h3 className="text-base font-bold text-white mb-3">
+                  কাস্টমার তালিকা ({customerList.length})
+                </h3>
+
                 <input
                   type="text"
+                  value={searchCustomer}
+                  onChange={(e) => setSearchCustomer(e.target.value)}
                   placeholder="কাস্টমারের নাম খুঁজুন..."
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  className="w-full bg-black/30 border border-white/15 rounded-lg py-2 px-3 pl-9 text-sm text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  className="w-full bg-black/35 border border-white/15 rounded-lg py-2 px-3 text-sm text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500 mb-3"
                 />
-                <span className="absolute left-2.5 top-2 text-gray-400">🔍</span>
-              </div>
-              <div className="flex-1 overflow-y-auto space-y-1">
-                {loadingCustomers ? (
-                  <p className="text-gray-400 text-sm text-center">লোড হচ্ছে...</p>
-                ) : filteredCustomers.length === 0 ? (
-                  <p className="text-gray-400 text-sm text-center">কোনো কাস্টমার নেই</p>
-                ) : (
-                  filteredCustomers.map((customer) => (
+
+                <div className="overflow-y-auto space-y-1.5 pr-1">
+                  <button
+                    type="button"
+                    onClick={() => setSelectedCustomer('ALL')}
+                    className={`w-full text-left px-3.5 py-2.5 rounded-lg text-sm font-semibold transition ${
+                      selectedCustomer === 'ALL'
+                        ? 'bg-blue-600/40 text-blue-200 border border-blue-400/50'
+                        : 'bg-black/20 text-gray-200 hover:bg-white/10'
+                    }`}
+                  >
+                    সব কাস্টমার (All Customers)
+                  </button>
+
+                  {filteredCustomers.map((name) => (
                     <button
-                      key={customer.id}
-                      onClick={() => handleCustomerSelect(customer)}
-                      className={`w-full text-left px-3 py-2.5 rounded-lg text-sm transition-colors ${
-                        selectedCustomer?.id === customer.id
-                          ? 'bg-blue-600/40 text-white border border-blue-400/50'
-                          : 'text-gray-300 hover:bg-white/10'
+                      key={name}
+                      type="button"
+                      onClick={() => setSelectedCustomer(name)}
+                      className={`w-full text-left px-3.5 py-2.5 rounded-lg text-sm font-medium transition ${
+                        selectedCustomer === name
+                          ? 'bg-blue-600/40 text-blue-200 border border-blue-400/50'
+                          : 'bg-black/20 text-gray-200 hover:bg-white/10'
                       }`}
                     >
-                      <span className="mr-2">👤</span> {customer.name}
+                      {name}
                     </button>
-                  ))
-                )}
+                  ))}
+                </div>
               </div>
-            </div>
 
-            {/* ডান দিকের প্যানেল: কাস্টমারের বিক্রয় ও লাভ */}
-            <div className={`flex-1 ${glass} rounded-xl shadow-xl p-6 flex flex-col h-full`}>
-              {selectedCustomer ? (
-                <>
-                  <div className="flex justify-between items-center mb-6 pb-4 border-b border-white/10">
-                    <h3 className="text-xl font-bold text-white">
-                      কাস্টমার: <span className="text-blue-400">{selectedCustomer.name}</span>
-                    </h3>
-                    <div className="flex gap-4 text-sm text-gray-300">
-                      <span className="bg-black/40 px-3 py-1 rounded-full border border-white/10">📦 মোট আইটেম: {totalItems} টি</span>
-                      <span className="bg-black/40 px-3 py-1 rounded-full border border-white/10">🧾 মোট ইনভয়েস: {totalInvoices} টি</span>
+              {/* ডান পাশে: আইটেম অনুযায়ী ৩ রো + লাভ + নিচে Total */}
+              <div className={`lg:col-span-8 ${glass} rounded-xl p-4 sm:p-5 flex flex-col justify-between`}>
+                <div>
+                  <div className="flex flex-wrap items-center justify-between gap-2 pb-3 mb-4 border-b border-white/10">
+                    <div>
+                      <h3 className="text-base sm:text-lg font-bold text-white">
+                        {selectedCustomer === 'ALL'
+                          ? 'সব কাস্টমারের বিক্রয় ও লাভের বিবরণ'
+                          : `${selectedCustomer}-এর বিক্রয় ও লাভের বিবরণ`}
+                      </h3>
+                      <p className="text-xs text-gray-300">
+                        মোট বিক্রিত আইটেম: {visibleItems.length} টি
+                      </p>
                     </div>
                   </div>
 
+                  {errorMsg && (
+                    <div className="mb-4 px-4 py-2.5 rounded-lg bg-red-500/20 border border-red-400/30 text-red-200 text-sm">
+                      {errorMsg}
+                    </div>
+                  )}
+
                   {loading ? (
-                    <div className="flex-1 flex items-center justify-center text-gray-400">হিসাব করা হচ্ছে...</div>
-                  ) : customerSales.length === 0 ? (
-                    <div className="flex-1 flex items-center justify-center text-gray-400">এই কাস্টমারের কোনো কেনাকাটা নেই।</div>
+                    <p className="text-gray-200 py-8 text-center">লোড হচ্ছে...</p>
+                  ) : visibleItems.length === 0 ? (
+                    <p className="text-gray-300 py-8 text-center">
+                      এই কাস্টমারের কোনো বিক্রয় তথ্য পাওয়া যায়নি।
+                    </p>
                   ) : (
-                    <div className="flex-1 overflow-y-auto space-y-3 pr-2">
-                      {customerSales.map((item, index) => (
-                        <div key={index} className="bg-black/30 border border-white/10 rounded-lg p-4 flex flex-col gap-2 hover:bg-black/40 transition">
-                          <div className="flex justify-between items-start">
-                            <p className="font-bold text-white text-lg">{item.productName} ({item.qty} Pcs)</p>
-                            <span className="bg-green-500/20 text-green-400 px-3 py-1 rounded-full text-xs font-bold border border-green-500/30">
-                              লাভ (Profit): + ৳ {item.profit}
-                            </span>
-                          </div>
-                          <div className="flex gap-6 text-sm mt-1">
-                            <p className="text-gray-400">Product Cost: <span className="text-orange-400 font-semibold">৳ {item.unitCost}</span></p>
-                            <p className="text-gray-400">Product Sell: <span className="text-blue-400 font-semibold">৳ {item.unitPrice}</span></p>
+                    <div className="space-y-3 max-h-[52vh] overflow-y-auto pr-1">
+                      {visibleItems.map((item) => (
+                        <div
+                          key={item.id}
+                          className="bg-black/25 border border-white/10 rounded-lg p-3.5 sm:p-4"
+                        >
+                          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+                            <div className="space-y-1 text-sm">
+                              <p className="font-bold text-sky-300">
+                                Product Name :{' '}
+                                <span className="text-white">{item.productName}</span>{' '}
+                                <span className="text-xs text-gray-300">({item.qty} pcs)</span>
+                              </p>
+                              <p className="text-amber-300">
+                                Product Cost :{' '}
+                                <strong className="text-white">
+                                  ৳ {item.productCost.toLocaleString()}
+                                </strong>
+                              </p>
+                              <p className="text-blue-300">
+                                Product Sell :{' '}
+                                <strong className="text-white">
+                                  ৳ {item.productSell.toLocaleString()}
+                                </strong>
+                              </p>
+                            </div>
+
+                            <div className="sm:text-right pt-2 sm:pt-0 border-t sm:border-t-0 border-white/10">
+                              <span className="text-xs text-gray-300 block">এই আইটেমে লাভ</span>
+                              <span
+                                className={`text-base font-bold ${
+                                  item.itemProfit >= 0 ? 'text-emerald-400' : 'text-rose-400'
+                                }`}
+                              >
+                                {item.itemProfit >= 0 ? '+' : ''}৳ {item.itemProfit.toLocaleString()}
+                              </span>
+                            </div>
                           </div>
                         </div>
                       ))}
                     </div>
                   )}
-
-                  {/* নিচের মোট হিসাব */}
-                  {customerSales.length > 0 && !loading && (
-                    <div className="mt-6 pt-4 border-t border-white/10 grid grid-cols-1 md:grid-cols-3 gap-4">
-                      <div className="bg-orange-500/10 border border-orange-500/30 p-4 rounded-xl text-center">
-                        <p className="text-sm text-orange-300 font-semibold mb-1">Total Cost</p>
-                        <p className="text-2xl font-bold text-orange-400">৳ {totalCost}</p>
-                      </div>
-                      <div className="bg-blue-500/10 border border-blue-500/30 p-4 rounded-xl text-center">
-                        <p className="text-sm text-blue-300 font-semibold mb-1">Total Sell</p>
-                        <p className="text-2xl font-bold text-blue-400">৳ {totalSell}</p>
-                      </div>
-                      <div className="bg-green-500/10 border border-green-500/30 p-4 rounded-xl text-center">
-                        <p className="text-sm text-green-300 font-semibold mb-1">Total Profit</p>
-                        <p className="text-2xl font-bold text-green-400">৳ {totalProfit}</p>
-                      </div>
-                    </div>
-                  )}
-                </>
-              ) : (
-                <div className="flex-1 flex items-center justify-center text-gray-400">
-                  বাম দিক থেকে একজন কাস্টমার সিলেক্ট করুন।
                 </div>
-              )}
+
+                {/* একদম নিচে: Total Cost, Total Sell এবং Total Profit */}
+                <div className="mt-5 pt-4 border-t border-white/20 bg-black/40 rounded-xl p-4 space-y-2">
+                  <div className="flex justify-between items-center text-sm sm:text-base">
+                    <span className="text-amber-300 font-semibold">Total Cost</span>
+                    <span className="font-bold text-white">
+                      ৳ {totals.totalCost.toLocaleString()}
+                    </span>
+                  </div>
+
+                  <div className="flex justify-between items-center text-sm sm:text-base">
+                    <span className="text-blue-300 font-semibold">Total Sell</span>
+                    <span className="font-bold text-white">
+                      ৳ {totals.totalSell.toLocaleString()}
+                    </span>
+                  </div>
+
+                  <div className="flex justify-between items-center text-base sm:text-lg pt-2 border-t border-white/15">
+                    <span className="text-emerald-300 font-bold">Total Profit</span>
+                    <span
+                      className={`font-extrabold ${
+                        totals.totalProfit >= 0 ? 'text-emerald-400' : 'text-rose-400'
+                      }`}
+                    >
+                      ৳ {totals.totalProfit.toLocaleString()}
+                    </span>
+                  </div>
+                </div>
+              </div>
             </div>
           </main>
         </div>
       </div>
+
       <Footer />
     </div>
   );

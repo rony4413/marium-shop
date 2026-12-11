@@ -8,7 +8,21 @@ import { supabase } from '../supabase';
 import Footer from '../components/Footer';
 
 const glass = 'bg-black/30 backdrop-blur-[3px] border border-white/15';
-const menuItem = 'flex items-center gap-3 px-4 py-3 text-gray-200 hover:bg-white/10 hover:text-white rounded-lg transition-colors';
+const menuItem =
+  'flex items-center gap-3 px-4 py-3 text-gray-200 hover:bg-white/10 hover:text-white rounded-lg transition-colors';
+
+const PASS_KEY = 'marium_pos_pass';
+const AUTH_KEY = 'marium_pos_auth';
+const SECRET_KEY = 'marium_pos_secret';
+
+const makeCode = (text: string) => {
+  let h = 0;
+  for (let i = 0; i < text.length; i += 1) {
+    h = (h << 5) - h + text.charCodeAt(i);
+    h |= 0;
+  }
+  return `k_${Math.abs(h)}_${text.length}`;
+};
 
 const getLocalDate = () => {
   const d = new Date();
@@ -20,6 +34,20 @@ const getLocalDate = () => {
 
 export default function Dashboard() {
   const router = useRouter();
+
+  // লগইন ও পাসওয়ার্ড স্টেট
+  const [authChecked, setAuthChecked] = useState(false);
+  const [unlocked, setUnlocked] = useState(false);
+  const [authMode, setAuthMode] = useState<'create' | 'login' | 'forgot'>('login');
+  const [passInput, setPassInput] = useState('');
+  const [passConfirm, setPassConfirm] = useState('');
+  const [secretInput, setSecretInput] = useState('');
+  const [newPassInput, setNewPassInput] = useState('');
+  const [authMsg, setAuthMsg] = useState('');
+
+  // মোবাইল মেনু স্টেট
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+
   const [showScanner, setShowScanner] = useState(false);
   const [loading, setLoading] = useState(false);
 
@@ -42,6 +70,93 @@ export default function Dashboard() {
   const [warranty, setWarranty] = useState('');
   const [dueDate, setDueDate] = useState('');
   const [specialNote, setSpecialNote] = useState('');
+
+  useEffect(() => {
+    const savedPass = localStorage.getItem(PASS_KEY);
+    const isLoggedIn = localStorage.getItem(AUTH_KEY) === 'yes';
+
+    if (!savedPass) {
+      setAuthMode('create');
+      setUnlocked(false);
+    } else if (isLoggedIn) {
+      setUnlocked(true);
+    } else {
+      setAuthMode('login');
+      setUnlocked(false);
+    }
+    setAuthChecked(true);
+  }, []);
+
+  const handleCreatePass = (e: React.FormEvent) => {
+    e.preventDefault();
+    setAuthMsg('');
+    if (passInput.trim().length < 4) {
+      setAuthMsg('পাসওয়ার্ড অন্তত ৪ অক্ষরের দিন।');
+      return;
+    }
+    if (passInput !== passConfirm) {
+      setAuthMsg('দুটি পাসওয়ার্ড এক হয়নি।');
+      return;
+    }
+    if (!secretInput.trim()) {
+      setAuthMsg('ভুলে গেলে রিসেটের জন্য একটি সিক্রেট শব্দ দিন (যেমন: Joypurhat)।');
+      return;
+    }
+
+    localStorage.setItem(PASS_KEY, makeCode(passInput.trim()));
+    localStorage.setItem(SECRET_KEY, secretInput.trim().toLowerCase());
+    localStorage.setItem(AUTH_KEY, 'yes');
+    setUnlocked(true);
+    setPassInput('');
+    setPassConfirm('');
+    setSecretInput('');
+  };
+
+  const handleLoginSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    setAuthMsg('');
+    const saved = localStorage.getItem(PASS_KEY);
+    if (!saved) {
+      setAuthMode('create');
+      return;
+    }
+    if (makeCode(passInput.trim()) === saved) {
+      localStorage.setItem(AUTH_KEY, 'yes');
+      setUnlocked(true);
+      setPassInput('');
+    } else {
+      setAuthMsg('পাসওয়ার্ড ভুল হয়েছে!');
+    }
+  };
+
+  const handleResetPass = (e: React.FormEvent) => {
+    e.preventDefault();
+    setAuthMsg('');
+    const savedSecret = localStorage.getItem(SECRET_KEY);
+    if (!savedSecret || secretInput.trim().toLowerCase() !== savedSecret) {
+      setAuthMsg('সিক্রেট শব্দ মিলছে না!');
+      return;
+    }
+    if (newPassInput.trim().length < 4) {
+      setAuthMsg('নতুন পাসওয়ার্ড অন্তত ৪ অক্ষরের দিন।');
+      return;
+    }
+
+    localStorage.setItem(PASS_KEY, makeCode(newPassInput.trim()));
+    localStorage.setItem(AUTH_KEY, 'yes');
+    setUnlocked(true);
+    setSecretInput('');
+    setNewPassInput('');
+    setAuthMsg('');
+  };
+
+  const handleLockApp = () => {
+    localStorage.setItem(AUTH_KEY, 'no');
+    setUnlocked(false);
+    setAuthMode('login');
+    setPassInput('');
+    setAuthMsg('');
+  };
 
   const subTotal = cart.reduce((sum, item) => sum + item.sell_price * item.qty, 0);
   const discountAmount = Number(discount) || 0;
@@ -214,7 +329,8 @@ export default function Dashboard() {
 
     if (product.type === 'serial') {
       if (product.status === 'sold') return alert('এই সিরিয়ালটি ইতিমধ্যে বিক্রি হয়ে গেছে!');
-      if (cart.some((item) => item.serial_no === product.serial_no)) return alert('এই সিরিয়ালটি ইতিমধ্যে কার্টে আছে!');
+      if (cart.some((item) => item.serial_no === product.serial_no))
+        return alert('এই সিরিয়ালটি ইতিমধ্যে কার্টে আছে!');
 
       setCart((prev) => [
         ...prev,
@@ -320,12 +436,22 @@ export default function Dashboard() {
 
       for (const item of cart) {
         if (item.type === 'serial') {
-          await supabase.from('product_serials').update({ status: 'sold', sale_id: saleData.id }).eq('id', item.serial_id);
+          await supabase
+            .from('product_serials')
+            .update({ status: 'sold', sale_id: saleData.id })
+            .eq('id', item.serial_id);
         }
 
-        const { data: product } = await supabase.from('products').select('stock_qty').eq('id', item.product_id).single();
+        const { data: product } = await supabase
+          .from('products')
+          .select('stock_qty')
+          .eq('id', item.product_id)
+          .single();
         if (product) {
-          await supabase.from('products').update({ stock_qty: product.stock_qty - item.qty }).eq('id', item.product_id);
+          await supabase
+            .from('products')
+            .update({ stock_qty: product.stock_qty - item.qty })
+            .eq('id', item.product_id);
         }
       }
 
@@ -351,29 +477,247 @@ export default function Dashboard() {
         setShowScanner(false);
         scanner.clear();
       },
-      (error) => {}
+      () => {}
     );
   };
 
   const dateText = now
-    ? `${now.toLocaleDateString('bn-BD', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Asia/Dhaka' })} | ${now.toLocaleTimeString('bn-BD', { hour: '2-digit', minute: '2-digit', hour12: true, timeZone: 'Asia/Dhaka' })}`
+    ? `${now.toLocaleDateString('bn-BD', {
+        day: 'numeric',
+        month: 'long',
+        year: 'numeric',
+        timeZone: 'Asia/Dhaka',
+      })} | ${now.toLocaleTimeString('bn-BD', {
+        hour: '2-digit',
+        minute: '2-digit',
+        hour12: true,
+        timeZone: 'Asia/Dhaka',
+      })}`
     : '';
 
+  if (!authChecked) {
+    return (
+      <div className="min-h-screen bg-[#0f172a] text-white flex items-center justify-center">
+        লোড হচ্ছে...
+      </div>
+    );
+  }
+
+  // পাসওয়ার্ড লগইন / তৈরি / রিসেট স্ক্রিন
+  if (!unlocked) {
+    return (
+      <div className="min-h-screen bg-[#0f172a] text-white flex items-center justify-center p-4 relative font-sans">
+        <div
+          className="fixed inset-0 z-0"
+          style={{
+            backgroundImage: "url('/bg-banner.jpg')",
+            backgroundSize: 'cover',
+            backgroundPosition: 'center',
+            opacity: 0.35,
+          }}
+        ></div>
+        <div className="relative z-10 w-full max-w-md bg-black/55 backdrop-blur-md border border-white/15 rounded-2xl p-6 shadow-2xl">
+          <div className="flex items-center gap-3 mb-5">
+            <div className="w-10 h-10 bg-blue-600 rounded-lg flex items-center justify-center font-bold text-xl">
+              M
+            </div>
+            <div>
+              <h1 className="font-bold text-lg">Marium Computer</h1>
+              <p className="text-xs text-gray-300">POS & Inventory Login</p>
+            </div>
+          </div>
+
+          {authMsg && (
+            <div className="mb-4 p-3 rounded-lg bg-red-500/20 border border-red-400/40 text-red-200 text-xs">
+              {authMsg}
+            </div>
+          )}
+
+          {authMode === 'create' && (
+            <form onSubmit={handleCreatePass} className="space-y-3">
+              <h2 className="font-bold text-blue-300 text-base">নতুন পাসওয়ার্ড তৈরি করুন</h2>
+              <input
+                type="password"
+                value={passInput}
+                onChange={(e) => setPassInput(e.target.value)}
+                placeholder="পাসওয়ার্ড (কমপক্ষে ৪ অক্ষর)"
+                className="w-full bg-black/40 border border-white/15 rounded-lg px-3 py-2.5 text-sm text-white"
+              />
+              <input
+                type="password"
+                value={passConfirm}
+                onChange={(e) => setPassConfirm(e.target.value)}
+                placeholder="পাসওয়ার্ড আবার লিখুন"
+                className="w-full bg-black/40 border border-white/15 rounded-lg px-3 py-2.5 text-sm text-white"
+              />
+              <input
+                type="text"
+                value={secretInput}
+                onChange={(e) => setSecretInput(e.target.value)}
+                placeholder="রিকভারি শব্দ (যেমন: Joypurhat)"
+                className="w-full bg-black/40 border border-white/15 rounded-lg px-3 py-2.5 text-sm text-white"
+              />
+              <button
+                type="submit"
+                className="w-full bg-blue-600 hover:bg-blue-700 py-2.5 rounded-lg font-bold text-sm"
+              >
+                সেভ করে ঢুকুন
+              </button>
+            </form>
+          )}
+
+          {authMode === 'login' && (
+            <form onSubmit={handleLoginSubmit} className="space-y-3">
+              <h2 className="font-bold text-white text-base">পাসওয়ার্ড দিন</h2>
+              <input
+                type="password"
+                value={passInput}
+                onChange={(e) => setPassInput(e.target.value)}
+                placeholder="আপনার পাসওয়ার্ড লিখুন"
+                className="w-full bg-black/40 border border-white/15 rounded-lg px-3 py-2.5 text-sm text-white"
+              />
+              <button
+                type="submit"
+                className="w-full bg-blue-600 hover:bg-blue-700 py-2.5 rounded-lg font-bold text-sm"
+              >
+                লগইন
+              </button>
+              <div className="pt-1 text-right">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setAuthMsg('');
+                    setAuthMode('forgot');
+                  }}
+                  className="text-xs text-yellow-300 hover:underline"
+                >
+                  Forgot Password?
+                </button>
+              </div>
+            </form>
+          )}
+
+          {authMode === 'forgot' && (
+            <form onSubmit={handleResetPass} className="space-y-3">
+              <h2 className="font-bold text-yellow-300 text-base">পাসওয়ার্ড রিসেট</h2>
+              <input
+                type="text"
+                value={secretInput}
+                onChange={(e) => setSecretInput(e.target.value)}
+                placeholder="আগের রিকভারি শব্দ লিখুন"
+                className="w-full bg-black/40 border border-white/15 rounded-lg px-3 py-2.5 text-sm text-white"
+              />
+              <input
+                type="password"
+                value={newPassInput}
+                onChange={(e) => setNewPassInput(e.target.value)}
+                placeholder="নতুন পাসওয়ার্ড দিন"
+                className="w-full bg-black/40 border border-white/15 rounded-lg px-3 py-2.5 text-sm text-white"
+              />
+              <button
+                type="submit"
+                className="w-full bg-green-600 hover:bg-green-700 py-2.5 rounded-lg font-bold text-sm"
+              >
+                রিসেট ও লগইন
+              </button>
+              <div className="pt-1 text-center">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setAuthMsg('');
+                    setAuthMode('login');
+                  }}
+                  className="text-xs text-gray-300 hover:underline"
+                >
+                  ← লগইনে ফিরুন
+                </button>
+              </div>
+            </form>
+          )}
+        </div>
+      </div>
+    );
+  }
+
   return (
-    <div className="h-screen flex flex-col overflow-hidden bg-[#0f172a] text-white relative font-sans">
+    <div className="min-h-screen md:h-screen flex flex-col md:overflow-hidden bg-[#0f172a] text-white relative font-sans">
       <div
-        className="absolute inset-0 z-0"
-        style={{ backgroundImage: "url('/bg-banner.jpg')", backgroundSize: 'cover', backgroundPosition: 'center', opacity: 0.6 }}
+        className="fixed inset-0 z-0"
+        style={{
+          backgroundImage: "url('/bg-banner.jpg')",
+          backgroundSize: 'cover',
+          backgroundPosition: 'center',
+          opacity: 0.6,
+        }}
       ></div>
       <div
-        className="absolute inset-0 z-0"
-        style={{ background: 'linear-gradient(to bottom, rgba(15,23,42,0.30), rgba(15,23,42,0.05) 50%, rgba(15,23,42,0.50))' }}
+        className="fixed inset-0 z-0"
+        style={{
+          background:
+            'linear-gradient(to bottom, rgba(15,23,42,0.30), rgba(15,23,42,0.05) 50%, rgba(15,23,42,0.50))',
+        }}
       ></div>
 
+      {/* মোবাইল মেনু ড্রয়ার */}
+      {mobileMenuOpen && (
+        <div className="fixed inset-0 z-40 md:hidden flex">
+          <div className="fixed inset-0 bg-black/60" onClick={() => setMobileMenuOpen(false)}></div>
+          <aside className={`relative z-50 w-64 ${glass} h-full flex flex-col shadow-2xl`}>
+            <div className="p-4 border-b border-white/10 flex items-center justify-between">
+              <div className="flex items-center gap-2.5">
+                <div className="w-9 h-9 bg-blue-600 rounded-lg flex items-center justify-center text-white font-bold text-lg">
+                  M
+                </div>
+                <div>
+                  <h1 className="font-bold text-white text-sm">Marium Computer</h1>
+                  <p className="text-xs text-gray-300">POS & Inventory</p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setMobileMenuOpen(false)}
+                className="px-2 py-1 rounded bg-white/10 text-xs"
+              >
+                ✕
+              </button>
+            </div>
+            <div className="flex-1 overflow-y-auto py-4 px-2">
+              <nav className="space-y-1">
+                <Link
+                  href="/dashboard"
+                  onClick={() => setMobileMenuOpen(false)}
+                  className="flex items-center gap-3 px-4 py-3 bg-blue-600/30 text-blue-300 font-medium rounded-lg border border-blue-500/40"
+                >
+                  <span className="text-lg">🏠</span> Dashboard
+                </Link>
+                <Link href="/sales" onClick={() => setMobileMenuOpen(false)} className={menuItem}>
+                  <span className="text-lg">🧾</span> Sales History
+                </Link>
+                <Link href="/items" onClick={() => setMobileMenuOpen(false)} className={menuItem}>
+                  <span className="text-lg">📋</span> Total Items
+                </Link>
+                <Link href="/stock" onClick={() => setMobileMenuOpen(false)} className={menuItem}>
+                  <span className="text-lg">📦</span> Stock & Inventory
+                </Link>
+                <Link href="/customers" onClick={() => setMobileMenuOpen(false)} className={menuItem}>
+                  <span className="text-lg">👥</span> Customer Ledger
+                </Link>
+                <Link href="/reports" onClick={() => setMobileMenuOpen(false)} className={menuItem}>
+                  <span className="text-lg">📊</span> Profit Report
+                </Link>
+              </nav>
+            </div>
+          </aside>
+        </div>
+      )}
+
       <div className="relative z-10 flex flex-1 min-h-0">
-        <aside className={`w-64 ${glass} border-y-0 border-l-0 flex flex-col shadow-2xl`}>
+        {/* ডেস্কটপ সাইডবার */}
+        <aside className={`hidden md:flex w-64 ${glass} border-y-0 border-l-0 flex-col shadow-2xl shrink-0`}>
           <div className="p-5 border-b border-white/10 flex items-center gap-3">
-            <div className="w-10 h-10 bg-blue-600 rounded-lg flex items-center justify-center text-white font-bold text-xl shadow-lg">M</div>
+            <div className="w-10 h-10 bg-blue-600 rounded-lg flex items-center justify-center text-white font-bold text-xl shadow-lg">
+              M
+            </div>
             <div>
               <h1 className="font-bold text-white text-sm tracking-wide">Marium Computer</h1>
               <p className="text-xs text-gray-300">POS & Inventory System</p>
@@ -382,7 +726,10 @@ export default function Dashboard() {
 
           <div className="flex-1 overflow-y-auto py-4 px-2">
             <nav className="space-y-1">
-              <Link href="/dashboard" className="flex items-center gap-3 px-4 py-3 bg-blue-600/30 text-blue-300 font-medium rounded-lg border border-blue-500/40">
+              <Link
+                href="/dashboard"
+                className="flex items-center gap-3 px-4 py-3 bg-blue-600/30 text-blue-300 font-medium rounded-lg border border-blue-500/40"
+              >
                 <span className="text-lg">🏠</span> Dashboard
               </Link>
               <Link href="/sales" className={menuItem}>
@@ -397,74 +744,100 @@ export default function Dashboard() {
               <Link href="/customers" className={menuItem}>
                 <span className="text-lg">👥</span> Customer Ledger
               </Link>
-              
-              {/* এখানে Profit Report লিংকটি যোগ করা হয়েছে */}
               <Link href="/reports" className={menuItem}>
                 <span className="text-lg">📊</span> Profit Report
               </Link>
-
             </nav>
           </div>
         </aside>
 
-        <div className="flex-1 flex flex-col min-w-0 h-full overflow-hidden">
-          <header className={`${glass} border-x-0 border-t-0 p-4 flex justify-between items-center`}>
-            <div className="flex-1 max-w-2xl">
-              <div className="relative">
+        <div className="flex-1 flex flex-col min-w-0 h-full md:overflow-hidden">
+          <header className={`${glass} border-x-0 border-t-0 p-3 sm:p-4 flex flex-wrap justify-between items-center gap-2`}>
+            <div className="flex items-center gap-2 flex-1 min-w-[220px] max-w-2xl">
+              <button
+                type="button"
+                onClick={() => setMobileMenuOpen(true)}
+                className="md:hidden bg-white/10 hover:bg-white/20 border border-white/15 px-3 py-2 rounded-lg text-sm font-bold"
+              >
+                ☰
+              </button>
+              <div className="relative flex-1">
                 <input
                   type="text"
                   value={searchQuery}
                   onChange={(e) => handleSearch(e.target.value)}
                   placeholder="ইনভয়েস নম্বর, কাস্টমার নাম বা বারকোড দিয়ে খুঁজুন..."
-                  className="w-full bg-black/30 border border-white/15 rounded-lg py-2.5 px-4 pl-10 text-white placeholder-gray-300 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  className="w-full bg-black/30 border border-white/15 rounded-lg py-2 sm:py-2.5 px-4 pl-10 text-sm sm:text-base text-white placeholder-gray-300 focus:outline-none focus:ring-2 focus:ring-blue-500"
                 />
-                <span className="absolute left-3 top-3 text-gray-300">🔍</span>
+                <span className="absolute left-3 top-2.5 sm:top-3 text-gray-300">🔍</span>
               </div>
             </div>
-            <div className="flex items-center gap-4 ml-6">
-              <div className="text-sm text-gray-100">{dateText}</div>
+
+            <div className="flex items-center gap-3 ml-auto">
+              <div className="hidden sm:block text-sm text-gray-100">{dateText}</div>
+              <button
+                type="button"
+                onClick={handleLockApp}
+                className="bg-red-600/30 hover:bg-red-600/50 border border-red-400/40 text-red-200 px-3 py-1.5 rounded-lg text-xs font-semibold"
+              >
+                🔒 Lock
+              </button>
             </div>
           </header>
 
-          <main className="flex-1 overflow-y-auto p-6">
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
-              <Link href="/items" className={`${glass} rounded-xl p-5 shadow-xl hover:bg-black/40 transition-colors cursor-pointer flex items-center gap-4`}>
-                <div className="w-12 h-12 bg-blue-500/30 rounded-full flex items-center justify-center text-blue-300 text-2xl">📦</div>
+          <main className="flex-1 md:overflow-y-auto p-3 sm:p-6">
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-6 mb-6 sm:mb-8">
+              <Link
+                href="/items"
+                className={`${glass} rounded-xl p-4 sm:p-5 shadow-xl hover:bg-black/40 transition-colors cursor-pointer flex items-center gap-4`}
+              >
+                <div className="w-12 h-12 bg-blue-500/30 rounded-full flex items-center justify-center text-blue-300 text-2xl shrink-0">
+                  📦
+                </div>
                 <div>
                   <p className="text-sm text-gray-300">মোট স্টক / আইটেম</p>
-                  <p className="text-2xl font-bold text-white">{totalStock} আইটেম</p>
+                  <p className="text-xl sm:text-2xl font-bold text-white">{totalStock} আইটেম</p>
                 </div>
               </Link>
 
-              <div className={`${glass} rounded-xl p-5 shadow-xl flex items-center gap-4`}>
-                <div className="w-12 h-12 bg-green-500/30 rounded-full flex items-center justify-center text-green-300 text-2xl">💵</div>
+              <div className={`${glass} rounded-xl p-4 sm:p-5 shadow-xl flex items-center gap-4`}>
+                <div className="w-12 h-12 bg-green-500/30 rounded-full flex items-center justify-center text-green-300 text-2xl shrink-0">
+                  💵
+                </div>
                 <div>
                   <p className="text-sm text-gray-300">আজকের মোট সেলস</p>
-                  <p className="text-2xl font-bold text-white">৳ {todaySales}</p>
+                  <p className="text-xl sm:text-2xl font-bold text-white">৳ {todaySales}</p>
                 </div>
               </div>
 
-              <Link href="/customers" className={`${glass} !border-orange-500/40 rounded-xl p-5 shadow-xl hover:bg-black/40 transition-colors cursor-pointer flex items-center gap-4`}>
-                <div className="w-12 h-12 bg-orange-500/30 rounded-full flex items-center justify-center text-orange-300 text-2xl">⚠️</div>
+              <Link
+                href="/customers"
+                className={`${glass} !border-orange-500/40 rounded-xl p-4 sm:p-5 shadow-xl hover:bg-black/40 transition-colors cursor-pointer flex items-center gap-4`}
+              >
+                <div className="w-12 h-12 bg-orange-500/30 rounded-full flex items-center justify-center text-orange-300 text-2xl shrink-0">
+                  ⚠️
+                </div>
                 <div>
                   <p className="text-sm text-gray-300">মোট বাকি</p>
-                  <p className="text-2xl font-bold text-orange-400">৳ {totalDue}</p>
+                  <p className="text-xl sm:text-2xl font-bold text-orange-400">৳ {totalDue}</p>
                 </div>
               </Link>
             </div>
 
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
               <div className="lg:col-span-7">
-                <div className={`${glass} rounded-xl p-5 shadow-xl h-full flex flex-col`}>
-                  <h2 className="font-bold text-lg text-white mb-4">পণ্য খুঁজুন বা বারকোড স্ক্যান করুন</h2>
+                <div className={`${glass} rounded-xl p-4 sm:p-5 shadow-xl h-full flex flex-col`}>
+                  <h2 className="font-bold text-base sm:text-lg text-white mb-4">
+                    পণ্য খুঁজুন বা বারকোড স্ক্যান করুন
+                  </h2>
 
-                  <div className="flex gap-2 mb-4">
+                  <div className="flex flex-col sm:flex-row gap-2 mb-4">
                     <div className="relative flex-1">
                       <input
                         type="text"
                         value={searchQuery}
                         onChange={(e) => handleSearch(e.target.value)}
-                        className="w-full bg-black/30 border border-white/15 p-3 pl-10 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 text-white placeholder-gray-300"
+                        className="w-full bg-black/30 border border-white/15 p-3 pl-10 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 text-white placeholder-gray-300 text-sm sm:text-base"
                         placeholder="পণ্যের নাম বা সিরিয়াল/বারকোড নম্বর লিখুন..."
                       />
                       <span className="absolute left-3 top-3.5 text-gray-300">🔍</span>
@@ -478,26 +851,28 @@ export default function Dashboard() {
                     </button>
                   </div>
 
-                  <div className="space-y-3 overflow-y-auto flex-1 pr-2">
+                  <div className="space-y-3 overflow-y-auto flex-1 pr-1 sm:pr-2">
                     {searchResults.map((res, index) => (
                       <div
                         key={`${res.type}-${res.serial_id ?? res.product_id}-${index}`}
-                        className="flex items-center justify-between p-4 bg-black/30 border border-white/10 rounded-lg hover:bg-black/40 transition-colors"
+                        className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 sm:p-4 bg-black/30 border border-white/10 rounded-lg hover:bg-black/40 transition-colors"
                       >
-                        <div className="flex items-center gap-4">
-                          <div className="w-10 h-10 bg-white/10 rounded-lg flex items-center justify-center text-xl">💻</div>
+                        <div className="flex items-center gap-3 sm:gap-4">
+                          <div className="w-10 h-10 bg-white/10 rounded-lg flex items-center justify-center text-xl shrink-0">
+                            💻
+                          </div>
                           <div>
-                            <p className="font-bold text-white">{res.name}</p>
+                            <p className="font-bold text-white text-sm sm:text-base">{res.name}</p>
                             <p className="text-xs text-gray-300">সিরিয়াল: {res.serial_no || 'N/A'}</p>
                             <p className="text-xs text-gray-300">স্টক: {res.stock_qty || 1} টি</p>
                           </div>
                         </div>
-                        <div className="text-right flex items-center gap-4">
-                          <p className="font-bold text-blue-300 text-lg">৳ {res.sell_price}</p>
+                        <div className="flex items-center justify-between sm:justify-end gap-4">
+                          <p className="font-bold text-blue-300 text-base sm:text-lg">৳ {res.sell_price}</p>
                           <button
                             type="button"
                             onClick={() => addToCart(res)}
-                            className="px-3 py-1.5 bg-blue-600/30 text-blue-200 border border-blue-500/40 rounded-lg text-sm font-semibold hover:bg-blue-600/50 active:scale-95 transition"
+                            className="px-3 py-1.5 bg-blue-600/30 text-blue-200 border border-blue-500/40 rounded-lg text-xs sm:text-sm font-semibold hover:bg-blue-600/50 active:scale-95 transition"
                           >
                             + কার্টে যোগ করুন
                           </button>
@@ -510,30 +885,43 @@ export default function Dashboard() {
 
               <div className="lg:col-span-5">
                 <div className={`${glass} rounded-xl shadow-xl h-full flex flex-col`}>
-                  <div className="p-5 border-b border-white/10 flex justify-between items-center">
-                    <h2 className="font-bold text-lg text-white">শর্পিং কার্ট</h2>
-                    <button type="button" onClick={() => setCart([])} className="text-red-400 hover:text-red-300 text-sm font-semibold">
+                  <div className="p-4 sm:p-5 border-b border-white/10 flex justify-between items-center">
+                    <h2 className="font-bold text-base sm:text-lg text-white">শর্পিং কার্ট</h2>
+                    <button
+                      type="button"
+                      onClick={() => setCart([])}
+                      className="text-red-400 hover:text-red-300 text-xs sm:text-sm font-semibold"
+                    >
                       🗑️ কার্ট খালি করুন
                     </button>
                   </div>
 
-                  <div className="flex-1 overflow-y-auto p-5">
+                  <div className="flex-1 overflow-y-auto p-4 sm:p-5">
                     {cart.length === 0 ? (
-                      <div className="text-center py-12 text-gray-300">
+                      <div className="text-center py-10 text-gray-300">
                         <div className="text-5xl mb-4">🛒</div>
                         <p>কার্ট খালি</p>
                       </div>
                     ) : (
                       <div className="space-y-3">
                         {cart.map((item, index) => (
-                          <div key={index} className="flex items-center justify-between border-b border-white/10 pb-3">
+                          <div
+                            key={index}
+                            className="flex items-center justify-between border-b border-white/10 pb-3"
+                          >
                             <div>
                               <p className="font-bold text-white text-sm">{item.name}</p>
-                              <p className="text-xs text-gray-300">{item.serial_no || `৳ ${item.sell_price} x ${item.qty}`}</p>
+                              <p className="text-xs text-gray-300">
+                                {item.serial_no || `৳ ${item.sell_price} x ${item.qty}`}
+                              </p>
                             </div>
                             <div className="text-right">
                               <p className="font-bold text-blue-300">৳ {item.sell_price * item.qty}</p>
-                              <button type="button" onClick={() => removeFromCart(index)} className="text-xs text-red-400 hover:text-red-300">
+                              <button
+                                type="button"
+                                onClick={() => removeFromCart(index)}
+                                className="text-xs text-red-400 hover:text-red-300"
+                              >
                                 মুছুন
                               </button>
                             </div>
@@ -543,55 +931,123 @@ export default function Dashboard() {
                     )}
                   </div>
 
-                  <div className="p-5 bg-black/30 border-t border-white/10 rounded-b-xl">
-                    <div className="grid grid-cols-2 gap-4 mb-4">
+                  <div className="p-4 sm:p-5 bg-black/30 border-t border-white/10 rounded-b-xl">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4 mb-4">
                       <div>
-                        <label className="block text-xs font-semibold text-gray-200 mb-1">রনি ভাই কাস্টমারের নাম কি?</label>
-                        <input type="text" value={customerName} onChange={(e) => setCustomerName(e.target.value)} className="w-full bg-black/30 border border-white/15 p-2 rounded-lg text-sm text-white focus:outline-none focus:border-blue-500" placeholder="যেমন: রাসেল" />
+                        <label className="block text-xs font-semibold text-gray-200 mb-1">
+                          রনি ভাই কাস্টমারের নাম কি?
+                        </label>
+                        <input
+                          type="text"
+                          value={customerName}
+                          onChange={(e) => setCustomerName(e.target.value)}
+                          className="w-full bg-black/30 border border-white/15 p-2 rounded-lg text-sm text-white focus:outline-none focus:border-blue-500"
+                          placeholder="যেমন: রাসেল"
+                        />
                       </div>
                       <div>
-                        <label className="block text-xs font-semibold text-gray-200 mb-1">রনি ভাই কাস্টমারের মোবাইল নাম্বার?</label>
-                        <input type="text" value={customerPhone} onChange={(e) => setCustomerPhone(e.target.value)} className="w-full bg-black/30 border border-white/15 p-2 rounded-lg text-sm text-white focus:outline-none focus:border-blue-500" placeholder="017..." />
+                        <label className="block text-xs font-semibold text-gray-200 mb-1">
+                          রনি ভাই কাস্টমারের মোবাইল নাম্বার?
+                        </label>
+                        <input
+                          type="text"
+                          value={customerPhone}
+                          onChange={(e) => setCustomerPhone(e.target.value)}
+                          className="w-full bg-black/30 border border-white/15 p-2 rounded-lg text-sm text-white focus:outline-none focus:border-blue-500"
+                          placeholder="017..."
+                        />
                       </div>
                     </div>
 
-                    <div className="grid grid-cols-2 gap-4 mb-4">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4 mb-4">
                       <div>
-                        <label className="block text-xs font-semibold text-gray-200 mb-1">রনি ভাই কোনো ডিসকাউন্ট দিবেন কি?</label>
-                        <input type="number" value={discount} onChange={(e) => setDiscount(e.target.value)} className="w-full bg-black/30 border border-white/15 p-2 rounded-lg text-sm text-white focus:outline-none focus:border-blue-500" placeholder="৳ ০" />
+                        <label className="block text-xs font-semibold text-gray-200 mb-1">
+                          রনি ভাই কোনো ডিসকাউন্ট দিবেন কি?
+                        </label>
+                        <input
+                          type="number"
+                          value={discount}
+                          onChange={(e) => setDiscount(e.target.value)}
+                          className="w-full bg-black/30 border border-white/15 p-2 rounded-lg text-sm text-white focus:outline-none focus:border-blue-500"
+                          placeholder="৳ ০"
+                        />
                       </div>
                       <div>
-                        <label className="block text-xs font-semibold text-gray-200 mb-1">ভাই পেমেন্টটা কিসে নিচ্ছেন?</label>
-                        <select value={paymentMethod} onChange={(e) => setPaymentMethod(e.target.value)} className="w-full bg-black/30 border border-white/15 p-2 rounded-lg text-sm text-white focus:outline-none focus:border-blue-500">
-                          <option className="text-black" value="ক্যাশ">ক্যাশ</option>
-                          <option className="text-black" value="বিকাশ">বিকাশ</option>
-                          <option className="text-black" value="নগদ">নগদ</option>
-                          <option className="text-black" value="ব্যাংক">ব্যাংক</option>
+                        <label className="block text-xs font-semibold text-gray-200 mb-1">
+                          ভাই পেমেন্টটা কিসে নিচ্ছেন?
+                        </label>
+                        <select
+                          value={paymentMethod}
+                          onChange={(e) => setPaymentMethod(e.target.value)}
+                          className="w-full bg-black/30 border border-white/15 p-2 rounded-lg text-sm text-white focus:outline-none focus:border-blue-500"
+                        >
+                          <option className="text-black" value="ক্যাশ">
+                            ক্যাশ
+                          </option>
+                          <option className="text-black" value="বিকাশ">
+                            বিকাশ
+                          </option>
+                          <option className="text-black" value="নগদ">
+                            নগদ
+                          </option>
+                          <option className="text-black" value="ব্যাংক">
+                            ব্যাংক
+                          </option>
                         </select>
                       </div>
                     </div>
 
-                    <div className="grid grid-cols-2 gap-4 mb-4">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4 mb-4">
                       <div>
-                        <label className="block text-xs font-semibold text-gray-200 mb-1">ওয়ারেন্টি / গ্যারান্টি</label>
-                        <input type="text" value={warranty} onChange={(e) => setWarranty(e.target.value)} className="w-full bg-black/30 border border-white/15 p-2 rounded-lg text-sm text-white focus:outline-none focus:border-blue-500" placeholder="1 Year..." />
+                        <label className="block text-xs font-semibold text-gray-200 mb-1">
+                          ওয়ারেন্টি / গ্যারান্টি
+                        </label>
+                        <input
+                          type="text"
+                          value={warranty}
+                          onChange={(e) => setWarranty(e.target.value)}
+                          className="w-full bg-black/30 border border-white/15 p-2 rounded-lg text-sm text-white focus:outline-none focus:border-blue-500"
+                          placeholder="1 Year..."
+                        />
                       </div>
                       <div>
-                        <label className="block text-xs font-semibold text-gray-200 mb-1">কাস্টমার কত টাকা জমা দিচ্ছে?</label>
-                        <input type="number" value={paidAmount} onChange={(e) => setPaidAmount(e.target.value)} className="w-full bg-black/30 border border-white/15 p-2 rounded-lg text-sm text-white focus:outline-none focus:border-blue-500" placeholder="৳ ০" />
+                        <label className="block text-xs font-semibold text-gray-200 mb-1">
+                          কাস্টমার কত টাকা জমা দিচ্ছে?
+                        </label>
+                        <input
+                          type="number"
+                          value={paidAmount}
+                          onChange={(e) => setPaidAmount(e.target.value)}
+                          className="w-full bg-black/30 border border-white/15 p-2 rounded-lg text-sm text-white focus:outline-none focus:border-blue-500"
+                          placeholder="৳ ০"
+                        />
                       </div>
                     </div>
 
                     {due > 0 && (
                       <div className="mb-4 p-3 bg-red-500/15 border border-red-500/40 rounded-lg">
-                        <label className="block text-xs font-bold text-red-300 mb-1">বাকি পরিশোধের তারিখ (আবশ্যক)</label>
-                        <input type="date" value={dueDate} onChange={(e) => setDueDate(e.target.value)} className="w-full bg-black/30 border border-red-500/40 p-2 rounded-lg text-sm text-white focus:outline-none" required />
+                        <label className="block text-xs font-bold text-red-300 mb-1">
+                          বাকি পরিশোধের তারিখ (আবশ্যক)
+                        </label>
+                        <input
+                          type="date"
+                          value={dueDate}
+                          onChange={(e) => setDueDate(e.target.value)}
+                          className="w-full bg-black/30 border border-red-500/40 p-2 rounded-lg text-sm text-white focus:outline-none"
+                          required
+                        />
                       </div>
                     )}
 
                     <div className="mb-4">
                       <label className="block text-xs font-semibold text-gray-200 mb-1">বিশেষ নোট</label>
-                      <input type="text" value={specialNote} onChange={(e) => setSpecialNote(e.target.value)} className="w-full bg-black/30 border border-white/15 p-2 rounded-lg text-sm text-white focus:outline-none focus:border-blue-500" placeholder="যেমন:..." />
+                      <input
+                        type="text"
+                        value={specialNote}
+                        onChange={(e) => setSpecialNote(e.target.value)}
+                        className="w-full bg-black/30 border border-white/15 p-2 rounded-lg text-sm text-white focus:outline-none focus:border-blue-500"
+                        placeholder="যেমন:..."
+                      />
                     </div>
 
                     <div className="mt-4 p-4 bg-red-900/50 rounded-xl border border-red-500/40 text-white shadow-inner">
@@ -644,7 +1100,11 @@ export default function Dashboard() {
           <div className="bg-white p-4 rounded-lg w-full max-w-md">
             <h3 className="text-lg font-bold mb-4 text-center text-black">স্ক্যান করুন</h3>
             <div id="reader" className="w-full"></div>
-            <button type="button" onClick={() => setShowScanner(false)} className="w-full mt-4 bg-red-500 text-white py-2 rounded">
+            <button
+              type="button"
+              onClick={() => setShowScanner(false)}
+              className="w-full mt-4 bg-red-500 text-white py-2 rounded"
+            >
               বাতিল
             </button>
           </div>
