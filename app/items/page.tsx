@@ -3,6 +3,7 @@
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { supabase } from '../supabase';
+import Footer from '../../components/Footer'; // ফুটার কম্পোনেন্ট ইমপোর্ট করা হলো
 
 // গ্লাস ডিজাইনের কমন স্টাইল (ড্যাশবোর্ডের মতোই)
 const glass = 'bg-black/30 backdrop-blur-[3px] border border-white/15';
@@ -43,44 +44,6 @@ export default function Items() {
 
   return (
     <div className="h-screen flex flex-col overflow-hidden bg-[#0f172a] text-white relative font-sans">
-      <style>{`
-        .mc-footer {
-          height: 30px;
-          overflow: hidden;
-          display: flex;
-          align-items: center;
-          background: rgba(0, 0, 0, 0.55);
-          border-top: 1px solid rgba(255, 255, 255, 0.1);
-        }
-        .mc-footer-track {
-          width: 100%;
-          overflow: hidden;
-          white-space: nowrap;
-        }
-        .mc-footer-text {
-          display: inline-block;
-          white-space: nowrap;
-          padding-left: 100%;
-          font-size: 15px;
-          font-weight: 700;
-          line-height: 30px;
-          animation: mc-marquee 5s linear infinite, mc-rgb 5s linear infinite;
-        }
-        @keyframes mc-marquee {
-          0% { transform: translateX(0); }
-          100% { transform: translateX(-100%); }
-        }
-        @keyframes mc-rgb {
-          0% { color: #ff0000; }
-          17% { color: #ffff00; }
-          33% { color: #00ff00; }
-          50% { color: #00ffff; }
-          67% { color: #3b82f6; }
-          83% { color: #ff00ff; }
-          100% { color: #ff0000; }
-        }
-      `}</style>
-
       <div
         className="absolute inset-0 z-0"
         style={{ backgroundImage: "url('/bg-banner.jpg')", backgroundSize: 'cover', backgroundPosition: 'center', opacity: 0.6 }}
@@ -201,11 +164,9 @@ export default function Items() {
         </div>
       </div>
 
-      <footer className="mc-footer relative z-10">
-        <div className="mc-footer-track">
-          <span className="mc-footer-text">Marium Computer hamar dokan 🥺</span>
-        </div>
-      </footer>
+      {/* কম্পোনেন্ট থেকে ফুটারটি এখানে বসানো হলো */}
+      <Footer />
+
     </div>
   );
 }

@@ -3,6 +3,7 @@
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { supabase } from '../supabase';
+import Footer from '../../components/Footer'; // ফুটার কম্পোনেন্ট ইমপোর্ট করা হলো
 
 export default function SalesHistory() {
   const [sales, setSales] = useState<any[]>([]);
@@ -26,7 +27,7 @@ export default function SalesHistory() {
   };
 
   return (
-    <div className="min-h-screen p-4 relative text-white">
+    <div className="min-h-screen p-4 relative text-white flex flex-col">
       {/* ব্যাকগ্রাউন্ড ছবি */}
       <div 
         className="fixed inset-0 z-[-1]" 
@@ -38,7 +39,7 @@ export default function SalesHistory() {
         }}
       ></div>
       
-      <div className="max-w-6xl mx-auto relative z-10">
+      <div className="max-w-6xl mx-auto relative z-10 w-full flex-grow">
         <div className="flex justify-between items-center mb-6 bg-white/5 backdrop-blur-md p-4 rounded-lg border border-white/10 shadow-lg">
           <div>
             <h1 className="text-2xl font-bold">পণ্য বিক্রয় (Sales History)</h1>
@@ -98,6 +99,9 @@ export default function SalesHistory() {
           </table>
         </div>
       </div>
+
+      {/* ফুটার কম্পোনেন্ট */}
+      <Footer />
     </div>
   );
 }

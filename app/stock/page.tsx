@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import { supabase } from '../supabase';
-import Footer from '../components/Footer'; // ফুটার ইমপোর্ট করা হলো
+import Footer from '../../components/Footer'; // পাথ ঠিক করা হলো (../../)
 
 export default function StockIn() {
   const [loading, setLoading] = useState(false);
