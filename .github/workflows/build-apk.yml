@@ -27,6 +27,14 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      - name: Generate app icons
+        run: |
+          if [ -d assets ]; then
+            npx --yes @capacitor/assets generate --android --iconBackgroundColor '#0b3b60' --iconBackgroundColorDark '#0b3b60'
+          else
+            echo "assets ফোল্ডার নেই, আইকন বদলানো হলো না"
+          fi
+
       - name: Setup Java
         uses: actions/setup-java@v4
         with:
