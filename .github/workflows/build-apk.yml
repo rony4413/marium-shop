@@ -21,13 +21,12 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: 22
+          node-version: 24
           cache: npm
 
       - name: Install dependencies
         run: npm ci
 
-      # @capacitor/android 6.x হলে java-version: 17 দিন, 7.x বা 8.x হলে 21
       - name: Setup Java
         uses: actions/setup-java@v4
         with:
