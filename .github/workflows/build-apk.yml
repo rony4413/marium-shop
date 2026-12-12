@@ -27,13 +27,44 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      - name: Create solid icon background
+        run: |
+          mkdir -p assets
+          node <<'EOF'
+          const zlib = require('zlib');
+          const fs = require('fs');
+          const W = 1024, H = 1024, rgb = [0x0b, 0x3b, 0x60];
+          const row = Buffer.alloc(1 + W * 3);
+          for (let x = 0; x < W; x++) {
+            row[1 + x * 3] = rgb[0];
+            row[2 + x * 3] = rgb[1];
+            row[3 + x * 3] = rgb[2];
+          }
+          const raw = Buffer.concat(Array(H).fill(row));
+          const chunk = (type, data) => {
+            const len = Buffer.alloc(4);
+            len.writeUInt32BE(data.length);
+            const td = Buffer.concat([Buffer.from(type), data]);
+            const crc = Buffer.alloc(4);
+            crc.writeUInt32BE(zlib.crc32(td) >>> 0);
+            return Buffer.concat([len, td, crc]);
+          };
+          const ihdr = Buffer.alloc(13);
+          ihdr.writeUInt32BE(W, 0);
+          ihdr.writeUInt32BE(H, 4);
+          ihdr[8] = 8;
+          ihdr[9] = 2;
+          fs.writeFileSync('assets/icon-background.png', Buffer.concat([
+            Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]),
+            chunk('IHDR', ihdr),
+            chunk('IDAT', zlib.deflateSync(raw)),
+            chunk('IEND', Buffer.alloc(0)),
+          ]));
+          EOF
+
       - name: Generate app icons
         run: |
-          if [ -d assets ]; then
-            npx --yes @capacitor/assets generate --android --iconBackgroundColor '#0b3b60' --iconBackgroundColorDark '#0b3b60'
-          else
-            echo "assets ফোল্ডার নেই, আইকন বদলানো হলো না"
-          fi
+          npx --yes @capacitor/assets generate --android --iconBackgroundColor '#0b3b60' --iconBackgroundColorDark '#0b3b60'
 
       - name: Setup Java
         uses: actions/setup-java@v4
