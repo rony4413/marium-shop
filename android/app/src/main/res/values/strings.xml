@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Marium POS</string>
+    <string name="title_activity_main">Marium POS</string>
+    <string name="package_name">com.marium.pos</string>
+    <string name="custom_url_scheme">com.marium.pos</string>
+</resources>
