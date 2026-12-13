@@ -26,7 +26,7 @@ export default function StockIn() {
   const [productName, setProductName] = useState('');
   const [supplierName, setSupplierName] = useState('');
   const [warrantyInfo, setWarrantyInfo] = useState('');
-  const [purchaseDate, setPurchaseDate] = useState(getLocalDate());
+  const [purchaseDate, setPurchaseDate] = useState('');
   const [purchasePrice, setPurchasePrice] = useState('');
   const [sellPrice, setSellPrice] = useState('');
   const [stockQty, setStockQty] = useState('1');
@@ -38,6 +38,7 @@ export default function StockIn() {
     const savedPass = localStorage.getItem(PASS_KEY);
     const isLoggedIn = localStorage.getItem(AUTH_KEY) === 'yes';
     setUnlocked(Boolean(savedPass && isLoggedIn));
+    setPurchaseDate(getLocalDate());
     setAuthChecked(true);
   }, []);
 
