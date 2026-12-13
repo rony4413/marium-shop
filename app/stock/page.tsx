@@ -8,6 +8,14 @@ import Footer from '../components/Footer';
 const PASS_KEY = 'marium_pos_pass';
 const AUTH_KEY = 'marium_pos_auth';
 
+const getLocalDate = () => {
+  const d = new Date();
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${y}-${m}-${day}`;
+};
+
 export default function StockIn() {
   const [authChecked, setAuthChecked] = useState(false);
   const [unlocked, setUnlocked] = useState(false);
@@ -17,6 +25,8 @@ export default function StockIn() {
   const [serialNo, setSerialNo] = useState('');
   const [productName, setProductName] = useState('');
   const [supplierName, setSupplierName] = useState('');
+  const [warrantyInfo, setWarrantyInfo] = useState('');
+  const [purchaseDate, setPurchaseDate] = useState(getLocalDate());
   const [purchasePrice, setPurchasePrice] = useState('');
   const [sellPrice, setSellPrice] = useState('');
   const [stockQty, setStockQty] = useState('1');
@@ -61,6 +71,8 @@ export default function StockIn() {
             track_serial: isSerialBased,
             product_condition: condition,
             supplier_name: supplierName.trim(),
+            warranty_info: warrantyInfo.trim() || null,
+            purchase_date: purchaseDate || null,
           },
         ])
         .select()
@@ -82,7 +94,8 @@ export default function StockIn() {
 
       alert('নতুন মাল সফলভাবে স্টকে যোগ হয়েছে!');
 
-      // সাপ্লায়ারের নাম রেখে দেওয়া হলো, একই সাপ্লায়ারের একাধিক মাল তুলতে সুবিধা হবে
+      // সাপ্লায়ারের নাম আর তারিখ রেখে দেওয়া হলো, একই সাপ্লায়ারের একাধিক মাল তুলতে সুবিধা হবে
+      setWarrantyInfo('');
       setSerialNo('');
       setProductName('');
       setPurchasePrice('');
@@ -216,6 +229,28 @@ export default function StockIn() {
             </div>
 
             <div>
+              <label className="block text-sm font-medium text-gray-300 mb-1">ওয়ারেন্টি তথ্য</label>
+              <input
+                type="text"
+                value={warrantyInfo}
+                onChange={(e) => setWarrantyInfo(e.target.value)}
+                className="w-full bg-black/20 border border-white/10 p-2.5 rounded-lg focus:outline-none focus:border-blue-500 text-white text-sm sm:text-base"
+                placeholder="যেমন: 1 Year / ওয়ারেন্টি নেই"
+              />
+            </div>
+
+            <div>
+              <label className="block text-sm font-medium text-gray-300 mb-1">মাল কেনার তারিখ</label>
+              <input
+                type="date"
+                value={purchaseDate}
+                onChange={(e) => setPurchaseDate(e.target.value)}
+                className="w-full bg-black/20 border border-white/10 p-2.5 rounded-lg focus:outline-none focus:border-blue-500 text-white text-sm sm:text-base"
+                required
+              />
+            </div>
+
+            <div>
               <label className="block text-sm font-medium text-gray-300 mb-1">প্রোডাক্টের কন্ডিশন</label>
               <select
                 value={condition}
@@ -289,6 +324,19 @@ export default function StockIn() {
       </div>
 
       <Footer />
+
+      {/* সংখ্যার ঘরের উপর-নিচ তীর চিহ্ন বন্ধ */}
+      <style jsx global>{`
+        input[type='number']::-webkit-outer-spin-button,
+        input[type='number']::-webkit-inner-spin-button {
+          -webkit-appearance: none;
+          margin: 0;
+        }
+        input[type='number'] {
+          -moz-appearance: textfield;
+          appearance: textfield;
+        }
+      `}</style>
     </div>
   );
 }
