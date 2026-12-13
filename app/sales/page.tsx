@@ -8,6 +8,22 @@ import Footer from '../components/Footer';
 const PASS_KEY = 'marium_pos_pass';
 const AUTH_KEY = 'marium_pos_auth';
 
+function getDiscountAmount(sale: any, rawItemsSellSum: number, bill: number): number {
+  const explicitDiscount = Number(
+    sale?.discount ?? sale?.discount_amount ?? sale?.discount_tk ?? sale?.less_amount ?? 0
+  );
+
+  if (explicitDiscount > 0) {
+    return explicitDiscount;
+  }
+
+  if (rawItemsSellSum > bill && bill >= 0) {
+    return rawItemsSellSum - bill;
+  }
+
+  return 0;
+}
+
 export default function SalesHistory() {
   const [authChecked, setAuthChecked] = useState(false);
   const [unlocked, setUnlocked] = useState(false);
@@ -78,10 +94,14 @@ export default function SalesHistory() {
 
     const enrichedSales = salesData.map((sale: any) => {
       const sItems = itemsBySale[sale.id] || [];
+      const bill = Number(sale.total_amount || 0);
       let profit = 0;
 
       if (sItems.length > 0) {
-        profit = sItems.reduce((sum: number, it: any) => {
+        let rawItemsSellSum = 0;
+        let totalCostSum = 0;
+
+        for (const it of sItems) {
           const prod = productsMap[it.product_id] || null;
           const qty = Number(it.qty || 1);
           const unitSell = Number(it.unit_price || 0);
@@ -90,10 +110,20 @@ export default function SalesHistory() {
               ? Number(it.total_price)
               : unitSell * qty;
           const unitCost = Number(it.unit_cost ?? prod?.purchase_price ?? 0);
-          return sum + (totalSell - unitCost * qty);
-        }, 0);
+
+          rawItemsSellSum += totalSell;
+          totalCostSum += unitCost * qty;
+        }
+
+        const saleDiscount = getDiscountAmount(sale, rawItemsSellSum, bill);
+        const effectiveSell = Math.max(0, rawItemsSellSum - saleDiscount);
+        profit = effectiveSell - totalCostSum;
       } else {
-        profit = Number(sale.total_amount || 0) - Number(sale.total_cost || 0);
+        const fallbackDiscount = Number(
+          sale?.discount ?? sale?.discount_amount ?? sale?.discount_tk ?? sale?.less_amount ?? 0
+        );
+        const netBill = Math.max(0, bill - fallbackDiscount);
+        profit = netBill - Number(sale.total_cost || 0);
       }
 
       return {
@@ -137,7 +167,6 @@ export default function SalesHistory() {
 
   return (
     <div className="min-h-screen bg-[#0f172a] p-3 sm:p-4 relative text-white flex flex-col font-sans">
-      {/* ব্যাকগ্রাউন্ড ছবি */}
       <div
         className="fixed inset-0 z-[-1]"
         style={{
@@ -250,7 +279,6 @@ export default function SalesHistory() {
         </div>
       </div>
 
-      {/* ফুটার কম্পোনেন্ট */}
       <Footer />
     </div>
   );

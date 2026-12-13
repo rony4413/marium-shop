@@ -24,6 +24,22 @@ const getSupplierName = (product: any) => {
   );
 };
 
+function getSaleDiscount(sale: any, rawItemsSellSum: number, bill: number): number {
+  const explicitDiscount = Number(
+    sale?.discount ?? sale?.discount_amount ?? sale?.discount_tk ?? sale?.less_amount ?? 0
+  );
+
+  if (explicitDiscount > 0) {
+    return explicitDiscount;
+  }
+
+  if (rawItemsSellSum > bill && bill >= 0) {
+    return rawItemsSellSum - bill;
+  }
+
+  return 0;
+}
+
 function SaleDetailsContent() {
   const params = useParams();
   const saleId = params?.id as string;
@@ -48,6 +64,9 @@ function SaleDetailsContent() {
 
     const loadSaleDetails = async () => {
       setLoading(true);
+      setSale(null);
+      setCustomer(null);
+      setItems([]);
 
       const { data: saleRow } = await supabase
         .from('sales')
@@ -56,7 +75,6 @@ function SaleDetailsContent() {
         .single();
 
       if (!saleRow) {
-        setSale(null);
         setLoading(false);
         return;
       }
@@ -104,28 +122,55 @@ function SaleDetailsContent() {
         });
       }
 
-      const enrichedItems = (itemRows || []).map((it: any) => {
+      const rawParsed = (itemRows || []).map((it: any) => {
         const prod = productsMap[it.product_id] || null;
         const ser = serialsMap[it.serial_id] || null;
         const qty = Number(it.qty || 1);
         const unitSell = Number(it.unit_price || 0);
-        const totalSell =
+        const rawTotalSell =
           it.total_price !== undefined && it.total_price !== null
             ? Number(it.total_price)
             : unitSell * qty;
         const unitCost = Number(it.unit_cost ?? prod?.purchase_price ?? 0);
         const totalCost = unitCost * qty;
-        const profit = totalSell - totalCost;
 
         return {
-          ...it,
-          productName: prod?.name || 'Unnamed Product',
-          supplierName: getSupplierName(prod),
-          serialNo: ser?.serial_no || '',
+          raw: it,
+          prod,
+          ser,
           qty,
           unitSell,
-          totalSell,
+          rawTotalSell,
           unitCost,
+          totalCost,
+        };
+      });
+
+      const bill = Number(saleRow?.total_amount || 0);
+      const rawItemsSellSum = rawParsed.reduce((sum, x) => sum + x.rawTotalSell, 0);
+      const saleDiscount = getSaleDiscount(saleRow, rawItemsSellSum, bill);
+
+      const enrichedItems = rawParsed.map((p) => {
+        const shareRatio =
+          rawItemsSellSum > 0
+            ? p.rawTotalSell / rawItemsSellSum
+            : rawParsed.length > 0
+              ? 1 / rawParsed.length
+              : 0;
+        const itemDiscount = saleDiscount * shareRatio;
+        const netTotalSell = Math.max(0, p.rawTotalSell - itemDiscount);
+        const profit = netTotalSell - p.totalCost;
+
+        return {
+          ...p.raw,
+          productName: p.prod?.name || 'Unnamed Product',
+          supplierName: getSupplierName(p.prod),
+          serialNo: p.ser?.serial_no || '',
+          qty: p.qty,
+          unitSell: p.unitSell,
+          totalSell: netTotalSell,
+          rawTotalSell: p.rawTotalSell,
+          unitCost: p.unitCost,
           profit,
         };
       });
@@ -164,10 +209,12 @@ function SaleDetailsContent() {
   const totalBill = Number(sale?.total_amount || 0);
   const paidAmount = Number(sale?.paid_amount || 0);
   const dueAmount = Number(sale?.due_amount || 0);
+  const rawItemsSellSum = items.reduce((sum, it) => sum + Number(it.rawTotalSell ?? it.totalSell ?? 0), 0);
+  const appliedDiscount = getSaleDiscount(sale, rawItemsSellSum, totalBill);
   const totalProfit =
     items.length > 0
       ? items.reduce((sum, it) => sum + it.profit, 0)
-      : totalBill - Number(sale?.total_cost || 0);
+      : Math.max(0, totalBill - appliedDiscount) - Number(sale?.total_cost || 0);
 
   return (
     <div className="min-h-screen bg-[#0f172a] p-3 sm:p-6 relative text-white flex flex-col font-sans">
@@ -193,6 +240,15 @@ function SaleDetailsContent() {
                 <span className="text-amber-300 font-semibold">
                   {sale.payment_method || (dueAmount > 0 ? 'বাকি / আংশিক' : 'ক্যাশ')}
                 </span>
+                {appliedDiscount > 0 && (
+                  <>
+                    {' '}
+                    | ডিসকাউন্ট:{' '}
+                    <span className="text-rose-300 font-semibold">
+                      ৳ {appliedDiscount.toLocaleString()}
+                    </span>
+                  </>
+                )}
               </p>
             )}
           </div>
