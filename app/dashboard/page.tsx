@@ -66,6 +66,7 @@ export default function Dashboard() {
 
   const [customerName, setCustomerName] = useState('');
   const [customerPhone, setCustomerPhone] = useState('');
+  const [customerAddress, setCustomerAddress] = useState('');
   const [discount, setDiscount] = useState('0');
   const [paidAmount, setPaidAmount] = useState('');
   const [paymentMethod, setPaymentMethod] = useState('ক্যাশ');
@@ -208,9 +209,9 @@ export default function Dashboard() {
   };
 
   const subTotal = cart.reduce((sum, item) => sum + item.sell_price * item.qty, 0);
-  const discountAmount = Number(discount) || 0;
+  const discountAmount = Math.max(0, Number(discount) || 0);
   const grandTotal = subTotal - discountAmount;
-  const paid = Number(paidAmount) || 0;
+  const paid = Math.max(0, Number(paidAmount) || 0);
   const due = grandTotal - paid;
 
   useEffect(() => {
@@ -270,29 +271,35 @@ export default function Dashboard() {
 
     const { data: serials } = await supabase
       .from('product_serials')
-      .select(`id, serial_no, status, products ( id, name, sell_price, purchase_price, track_serial )`)
+      .select(`id, serial_no, status, products ( id, name, sell_price, purchase_price, stock_qty, track_serial )`)
       .ilike('serial_no', `%${trimmed}%`)
+      .neq('status', 'sold')
       .limit(10);
 
     const { data: products } = await supabase
       .from('products')
       .select(`id, name, sell_price, purchase_price, stock_qty, track_serial, product_serials ( id, serial_no, status )`)
       .ilike('name', `%${trimmed}%`)
+      .gt('stock_qty', 0)
       .limit(10);
 
     const combinedResults: any[] = [];
 
     if (serials) {
       serials.forEach((s) => {
-        if (!s.products) return;
+        const prod = s.products as any;
+        if (!prod || s.status === 'sold') return;
+        if (prod.stock_qty !== undefined && Number(prod.stock_qty) <= 0) return;
+
         combinedResults.push({
           type: 'serial',
           serial_id: s.id,
           serial_no: s.serial_no,
-          product_id: (s.products as any).id,
-          name: (s.products as any).name,
-          sell_price: (s.products as any).sell_price,
-          purchase_price: (s.products as any).purchase_price,
+          product_id: prod.id,
+          name: prod.name,
+          sell_price: prod.sell_price,
+          purchase_price: prod.purchase_price,
+          stock_qty: prod.stock_qty ?? 1,
           status: s.status,
         });
       });
@@ -300,6 +307,8 @@ export default function Dashboard() {
 
     if (products) {
       products.forEach((p) => {
+        if (Number(p.stock_qty || 0) <= 0) return;
+
         if (p.track_serial) {
           (p.product_serials || []).forEach((s: any) => {
             if (s.status === 'in_stock' && !combinedResults.find((r) => r.serial_no === s.serial_no)) {
@@ -311,6 +320,7 @@ export default function Dashboard() {
                 name: p.name,
                 sell_price: p.sell_price,
                 purchase_price: p.purchase_price,
+                stock_qty: p.stock_qty,
                 status: s.status,
               });
             }
@@ -391,12 +401,22 @@ export default function Dashboard() {
     setCart((prev) => prev.filter((_, i) => i !== index));
   };
 
-  const handleClearCart = () => {
+  const resetCheckoutAndCart = () => {
     setCart([]);
     localStorage.setItem('marium_cart', JSON.stringify([]));
+    setCustomerName('');
+    setCustomerPhone('');
+    setCustomerAddress('');
     setDiscount('0');
     setPaidAmount('');
+    setPaymentMethod('ক্যাশ');
+    setWarranty('');
     setDueDate('');
+    setSpecialNote('');
+  };
+
+  const handleClearCart = () => {
+    resetCheckoutAndCart();
   };
 
   const handleSale = async (e: React.FormEvent) => {
@@ -408,12 +428,32 @@ export default function Dashboard() {
 
     try {
       let customerId = null;
-      if (customerName.trim() !== '') {
-        const { data: cData } = await supabase
+      const trimmedName = customerName.trim();
+      const trimmedPhone = customerPhone.trim();
+      const trimmedAddress = customerAddress.trim();
+
+      if (trimmedName !== '' || trimmedPhone !== '' || trimmedAddress !== '') {
+        const customerPayload: Record<string, any> = {
+          name: trimmedName || 'Walk-in Customer',
+          phone: trimmedPhone || null,
+          address: trimmedAddress || null,
+        };
+
+        let { data: cData, error: cError } = await supabase
           .from('customers')
-          .insert([{ name: customerName, phone: customerPhone }])
+          .insert([customerPayload])
           .select()
           .single();
+
+        if (cError && String(cError.message || '').toLowerCase().includes('address')) {
+          const fallbackRes = await supabase
+            .from('customers')
+            .insert([{ name: customerPayload.name, phone: customerPayload.phone }])
+            .select()
+            .single();
+          cData = fallbackRes.data;
+        }
+
         if (cData) customerId = cData.id;
       }
 
@@ -466,9 +506,10 @@ export default function Dashboard() {
           .eq('id', item.product_id)
           .single();
         if (product) {
+          const nextStock = Math.max(0, Number(product.stock_qty || 0) - Number(item.qty || 0));
           await supabase
             .from('products')
-            .update({ stock_qty: product.stock_qty - item.qty })
+            .update({ stock_qty: nextStock })
             .eq('id', item.product_id);
         }
       }
@@ -476,8 +517,11 @@ export default function Dashboard() {
       alert('বিক্রয় সফলভাবে সম্পন্ন হয়েছে!');
       localStorage.removeItem('marium_cart');
       localStorage.setItem('warranty', warranty);
+      resetCheckoutAndCart();
+      setSearchQuery('');
+      setSearchResults([]);
 
-      fetchDashboardData();
+      await fetchDashboardData();
       router.push('/receipt');
     } catch (error: any) {
       alert(error.message);
@@ -959,7 +1003,7 @@ export default function Dashboard() {
                   </div>
 
                   <div className="p-4 sm:p-5 bg-black/30 border-t border-white/10 rounded-b-xl">
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4 mb-4">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4 mb-3">
                       <div>
                         <label className="block text-xs font-semibold text-gray-200 mb-1">
                           রনি ভাই কাস্টমারের নাম কি?
@@ -986,6 +1030,19 @@ export default function Dashboard() {
                       </div>
                     </div>
 
+                    <div className="mb-4">
+                      <label className="block text-xs font-semibold text-gray-200 mb-1">
+                        কাস্টমারের অ্যাড্রেস
+                      </label>
+                      <input
+                        type="text"
+                        value={customerAddress}
+                        onChange={(e) => setCustomerAddress(e.target.value)}
+                        className="w-full bg-black/30 border border-white/15 p-2 rounded-lg text-sm text-white focus:outline-none focus:border-blue-500"
+                        placeholder="যেমন: জয়পুরহাট সদর / ঠিকানা..."
+                      />
+                    </div>
+
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4 mb-4">
                       <div>
                         <label className="block text-xs font-semibold text-gray-200 mb-1">
@@ -993,7 +1050,9 @@ export default function Dashboard() {
                         </label>
                         <input
                           type="number"
+                          min="0"
                           value={discount}
+                          onWheel={(e) => e.currentTarget.blur()}
                           onChange={(e) => setDiscount(e.target.value)}
                           className={`w-full bg-black/30 border border-white/15 p-2 rounded-lg text-sm text-white focus:outline-none focus:border-blue-500 ${noSpinnerClass}`}
                           placeholder="৳ ০"
@@ -1046,7 +1105,9 @@ export default function Dashboard() {
                         </label>
                         <input
                           type="number"
+                          min="0"
                           value={paidAmount}
+                          onWheel={(e) => e.currentTarget.blur()}
                           onChange={(e) => setPaidAmount(e.target.value)}
                           className={`w-full bg-black/30 border border-white/15 p-2 rounded-lg text-sm text-white focus:outline-none focus:border-blue-500 ${noSpinnerClass}`}
                           placeholder="৳ ০"
