@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import Link from 'next/link';
 import { supabase } from '../supabase';
 import Footer from '../components/Footer';
@@ -30,6 +30,7 @@ export default function SalesHistory() {
 
   const [sales, setSales] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
+  const [searchQuery, setSearchQuery] = useState('');
 
   useEffect(() => {
     const savedPass = localStorage.getItem(PASS_KEY);
@@ -83,7 +84,7 @@ export default function SalesHistory() {
       if (productIds.length > 0) {
         const { data: prods } = await supabase
           .from('products')
-          .select('id, purchase_price')
+          .select('id, name, purchase_price')
           .in('id', productIds);
 
         (prods || []).forEach((p: any) => {
@@ -96,6 +97,18 @@ export default function SalesHistory() {
       const sItems = itemsBySale[sale.id] || [];
       const bill = Number(sale.total_amount || 0);
       let profit = 0;
+
+      const productNames = Array.from(
+        new Set(
+          sItems
+            .map((it: any) => {
+              const prod = productsMap[it.product_id] || null;
+              return it.product_name || prod?.name || '';
+            })
+            .map((n: string) => String(n || '').trim())
+            .filter(Boolean)
+        )
+      );
 
       if (sItems.length > 0) {
         let rawItemsSellSum = 0;
@@ -129,12 +142,34 @@ export default function SalesHistory() {
       return {
         ...sale,
         profit,
+        productNames,
       };
     });
 
     setSales(enrichedSales);
     setLoading(false);
   };
+
+  const filteredSales = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    if (!q) return sales;
+
+    return sales.filter((sale: any) => {
+      const invoiceText = `inv-${sale.id ?? ''} #inv-${sale.id ?? ''} ${sale.id ?? ''}`.toLowerCase();
+      const phoneText = String(sale.customers?.phone || '').toLowerCase();
+      const customerNameText = String(sale.customers?.name || '').toLowerCase();
+      const productsText = Array.isArray(sale.productNames)
+        ? sale.productNames.join(' ').toLowerCase()
+        : '';
+
+      return (
+        invoiceText.includes(q) ||
+        phoneText.includes(q) ||
+        customerNameText.includes(q) ||
+        productsText.includes(q)
+      );
+    });
+  }, [sales, searchQuery]);
 
   if (!authChecked) {
     return (
@@ -163,7 +198,7 @@ export default function SalesHistory() {
     );
   }
 
-  const totalSalesProfit = sales.reduce((sum, s) => sum + Number(s.profit || 0), 0);
+  const totalSalesProfit = filteredSales.reduce((sum, s) => sum + Number(s.profit || 0), 0);
 
   return (
     <div className="min-h-screen bg-[#0f172a] p-3 sm:p-4 relative text-white flex flex-col font-sans">
@@ -200,13 +235,36 @@ export default function SalesHistory() {
           </Link>
         </div>
 
+        <div className="mb-4 bg-white/5 backdrop-blur-md p-3.5 rounded-lg border border-white/10 flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
+          <div className="relative flex-1">
+            <input
+              type="text"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="প্রোডাক্টের নাম, কাস্টমারের মোবাইল নম্বর বা ইনভয়েস নম্বর দিয়ে খুঁজুন..."
+              className="w-full bg-black/30 border border-white/15 rounded-lg py-2.5 px-4 pl-10 text-sm text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500"
+            />
+            <span className="absolute left-3 top-2.5 text-gray-400">🔍</span>
+          </div>
+          {searchQuery.trim() !== '' && (
+            <button
+              type="button"
+              onClick={() => setSearchQuery('')}
+              className="px-3.5 py-2 rounded-lg bg-white/10 hover:bg-white/20 text-xs font-semibold text-gray-200 whitespace-nowrap"
+            >
+              ক্লিয়ার
+            </button>
+          )}
+        </div>
+
         <div className="bg-white/5 backdrop-blur-md rounded-lg shadow-lg border border-white/10 overflow-x-auto">
-          <table className="w-full min-w-[740px] text-left border-collapse">
+          <table className="w-full min-w-[780px] text-left border-collapse">
             <thead>
               <tr className="bg-white/10 border-b border-white/10 text-xs sm:text-sm">
                 <th className="p-3 sm:p-4 font-semibold">তারিখ</th>
                 <th className="p-3 sm:p-4 font-semibold">ইনভয়েস নং</th>
-                <th className="p-3 sm:p-4 font-semibold">কাস্টমার</th>
+                <th className="p-3 sm:p-4 font-semibold">কাস্টমার ও নম্বর</th>
+                <th className="p-3 sm:p-4 font-semibold">বিক্রিত প্রোডাক্ট</th>
                 <th className="p-3 sm:p-4 font-semibold">মোট বিল</th>
                 <th className="p-3 sm:p-4 font-semibold">বাকি</th>
                 <th className="p-3 sm:p-4 font-semibold">প্রফিট</th>
@@ -216,19 +274,26 @@ export default function SalesHistory() {
             <tbody className="text-xs sm:text-sm">
               {loading ? (
                 <tr>
-                  <td colSpan={7} className="p-4 text-center text-gray-400">
+                  <td colSpan={8} className="p-4 text-center text-gray-400">
                     লোড হচ্ছে...
                   </td>
                 </tr>
-              ) : sales.length === 0 ? (
+              ) : filteredSales.length === 0 ? (
                 <tr>
-                  <td colSpan={7} className="p-4 text-center text-gray-400">
-                    কোনো বিক্রয় পাওয়া যায়নি
+                  <td colSpan={8} className="p-4 text-center text-gray-400">
+                    {searchQuery.trim() !== ''
+                      ? 'সার্চের সাথে মিলে এমন কোনো বিক্রয় পাওয়া যায়নি'
+                      : 'কোনো বিক্রয় পাওয়া যায়নি'}
                   </td>
                 </tr>
               ) : (
-                sales.map((sale) => {
+                filteredSales.map((sale) => {
                   const pVal = Number(sale.profit || 0);
+                  const prodText =
+                    Array.isArray(sale.productNames) && sale.productNames.length > 0
+                      ? sale.productNames.join(', ')
+                      : 'N/A';
+
                   return (
                     <tr key={sale.id} className="border-b border-white/10 hover:bg-white/5">
                       <td className="p-3 sm:p-4 text-gray-300 whitespace-nowrap">
@@ -243,7 +308,12 @@ export default function SalesHistory() {
                         <p className="font-semibold text-white">
                           {sale.customers?.name || 'সাধারণ কাস্টমার'}
                         </p>
-                        <p className="text-xs text-gray-400">{sale.customers?.phone || 'N/A'}</p>
+                        <p className="text-xs text-blue-200 font-mono">
+                          {sale.customers?.phone || 'N/A'}
+                        </p>
+                      </td>
+                      <td className="p-3 sm:p-4 text-gray-200 max-w-[220px]">
+                        <p className="line-clamp-2">{prodText}</p>
                       </td>
                       <td className="p-3 sm:p-4 text-gray-300 whitespace-nowrap">
                         ৳ {Number(sale.total_amount || 0).toLocaleString()}
