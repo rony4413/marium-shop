@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
@@ -13,6 +13,8 @@ const MAX_SCALE = 1.5;
 
 export default function Receipt() {
   const [saleData, setSaleData] = useState<any>(null);
+  const [comboMap, setComboMap] = useState<Record<string, any[]>>({});
+  const [showComboLines, setShowComboLines] = useState(true);
   const [loading, setLoading] = useState(true);
   const [warranty, setWarranty] = useState('');
   const [overflowing, setOverflowing] = useState(false);
@@ -41,7 +43,6 @@ export default function Receipt() {
         const avail =
           page.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom) - 14;
 
-        // স্বাভাবিক সাইজে মাপা
         inner.style.width = '100%';
         inner.style.transform = 'none';
 
@@ -51,7 +52,6 @@ export default function Receipt() {
           return;
         }
 
-        // সবচেয়ে বড় কতটা করা যায় সেটা খুঁজে বের করা
         let lo = 1;
         let hi = MAX_SCALE;
         for (let i = 0; i < 10; i += 1) {
@@ -59,7 +59,6 @@ export default function Receipt() {
           inner.style.width = `${100 / mid}%`;
           inner.style.transform = `scale(${mid})`;
           const fitsHeight = inner.offsetHeight * mid <= avail;
-          // পাশে লেখা কেটে যাচ্ছে কিনা (যেমন ঠিকানার বক্স) সেটাও দেখা
           const fitsWidth = inner.scrollWidth <= inner.clientWidth + 1;
           if (fitsHeight && fitsWidth) lo = mid;
           else hi = mid;
@@ -67,7 +66,6 @@ export default function Receipt() {
         common = Math.min(common, lo);
       });
 
-      // সব পাতায় একই সাইজ বসানো, যাতে দেখতে এক রকম লাগে
       pageEls.forEach((page) => {
         const inner = page.querySelector<HTMLElement>('.memo-inner');
         if (!inner) return;
@@ -89,7 +87,7 @@ export default function Receipt() {
       clearTimeout(timer);
       window.removeEventListener('beforeprint', fit);
     };
-  }, [saleData]);
+  }, [saleData, showComboLines]);
 
   const fetchLatestSale = async () => {
     const { data } = await supabase
@@ -98,8 +96,8 @@ export default function Receipt() {
         id, sale_date, total_amount, paid_amount, due_amount, due_date, discount_amount,
         customers ( name, phone ),
         sale_items (
-          qty, unit_price, total_price,
-          products ( name ),
+          qty, unit_price, total_price, product_id,
+          products ( id, name, entry_type ),
           product_serials ( serial_no )
         )
       `)
@@ -109,6 +107,30 @@ export default function Receipt() {
 
     if (data) {
       setSaleData(data);
+
+      const comboProductIds = Array.from(
+        new Set(
+          (data.sale_items || [])
+            .filter((si: any) => si.products?.entry_type === 'combo' && si.product_id)
+            .map((si: any) => si.product_id)
+        )
+      );
+
+      if (comboProductIds.length > 0) {
+        const { data: comboRows } = await supabase
+          .from('combo_items')
+          .select('*')
+          .in('parent_product_id', comboProductIds)
+          .order('sort_order', { ascending: true });
+
+        const grouped: Record<string, any[]> = {};
+        (comboRows || []).forEach((row: any) => {
+          const key = String(row.parent_product_id);
+          if (!grouped[key]) grouped[key] = [];
+          grouped[key].push(row);
+        });
+        setComboMap(grouped);
+      }
     }
     setLoading(false);
   };
@@ -125,14 +147,12 @@ export default function Receipt() {
 
   const saleDate = new Date(saleData.sale_date).toLocaleDateString('en-GB');
 
-  // হিসাব: total_amount হলো ডিসকাউন্টের পরের মোট, তাই সাব-টোটাল = মোট + ডিসকাউন্ট
   const discount = Number(saleData.discount_amount) || 0;
   const grandTotal = Number(saleData.total_amount) || 0;
   const subTotal = grandTotal + discount;
   const paidAmount = Number(saleData.paid_amount) || 0;
   const dueAmount = Number(saleData.due_amount) || 0;
 
-  // আইটেমগুলো ১০টা করে পাতায় ভাগ করা
   const pages: any[][] = [];
   for (let i = 0; i < items.length; i += ITEMS_PER_PAGE) {
     pages.push(items.slice(i, i + ITEMS_PER_PAGE));
@@ -146,17 +166,27 @@ export default function Receipt() {
       translate="no"
       className="notranslate min-h-screen bg-gray-100 py-6 flex flex-col items-center print:bg-white print:py-0 receipt-wrapper"
     >
-      {/* A4 মাপ পরীক্ষার বার্তা (প্রিন্টে আসবে না) */}
-      <div
-        className={`print:hidden mb-4 px-4 py-2 rounded-lg text-sm font-semibold border ${
-          overflowing
-            ? 'bg-red-50 border-red-300 text-red-700'
-            : 'bg-green-50 border-green-300 text-green-700'
-        }`}
-      >
-        {overflowing
-          ? '⚠️ কোনো পাতার লেখা A4 এর বাইরে চলে যাচ্ছে। আমাকে জানান, ছোট করে দেব।'
-          : `✅ সব লেখা A4 পাতার ভেতরে ধরেছে। মোট পাতা: ${totalPages}, মোট আইটেম: ${items.length}, মেমোর সাইজ: ${scalePercent}%`}
+      {/* A4 মাপ পরীক্ষার বার্তা ও কম্বো ভিউ টগল (প্রিন্টে আসবে না) */}
+      <div className="print:hidden mb-4 flex flex-wrap items-center justify-center gap-3">
+        <div
+          className={`px-4 py-2 rounded-lg text-sm font-semibold border ${
+            overflowing
+              ? 'bg-red-50 border-red-300 text-red-700'
+              : 'bg-green-50 border-green-300 text-green-700'
+          }`}
+        >
+          {overflowing
+            ? '⚠️ কোনো পাতার লেখা A4 এর বাইরে চলে যাচ্ছে। আমাকে জানান, ছোট করে দেব।'
+            : `✅ সব লেখা A4 পাতার ভেতরে ধরেছে। মোট পাতা: ${totalPages}, মোট আইটেম: ${items.length}, মেমোর সাইজ: ${scalePercent}%`}
+        </div>
+
+        <button
+          type="button"
+          onClick={() => setShowComboLines((prev) => !prev)}
+          className="px-4 py-2 rounded-lg text-sm font-semibold border border-[#0b3b60] bg-white text-[#0b3b60] hover:bg-blue-50"
+        >
+          {showComboLines ? '📦 বক্স হিসেবে দেখুন' : '📋 লাইন বাই লাইন পার্টস দেখুন'}
+        </button>
       </div>
 
       <div className="max-w-full overflow-x-auto print:overflow-visible">
@@ -172,7 +202,7 @@ export default function Receipt() {
               }`}
             >
               <div className="memo-inner">
-                {/* হেডার (নিচে নীল বর্ডার লাইন, ফাঁকা জায়গা নেই) */}
+                {/* হেডার */}
                 <div className="flex justify-between items-center pb-1.5 mb-2 border-b-[3px] border-[#0b3b60]">
                   <div className="flex items-center gap-2">
                     <div className="w-10 h-10 relative shrink-0">
@@ -195,7 +225,7 @@ export default function Receipt() {
                   </div>
                 </div>
 
-                {/* ইনভয়েস ও কাস্টমার তথ্য (প্রতি পাতায় থাকবে) */}
+                {/* ইনভয়েস ও কাস্টমার তথ্য */}
                 <div className="flex justify-between mb-2">
                   <div className="bg-gray-50 px-2.5 py-1.5 rounded w-[49%] border border-gray-200 text-[11px] leading-snug">
                     <p className="text-gray-800">
@@ -232,17 +262,69 @@ export default function Receipt() {
                     </tr>
                   </thead>
                   <tbody>
-                    {pageItems.map((item: any, index: number) => (
-                      <tr key={index} className="border-b border-gray-200">
-                        <td className="py-1 px-2">{String(startIndex + index + 1).padStart(2, '0')}</td>
-                        <td className="py-1 px-2 font-semibold">{item.products?.name}</td>
-                        <td className="py-1 px-2 text-center">{item.product_serials?.serial_no || 'N/A'}</td>
-                        <td className="py-1 px-2 text-center">{warranty || 'N/A'}</td>
-                        <td className="py-1 px-2 text-center">{item.qty}</td>
-                        <td className="py-1 px-2 text-right">৳ {Number(item.unit_price).toLocaleString()}</td>
-                        <td className="py-1 px-2 text-right">৳ {Number(item.total_price).toLocaleString()}</td>
-                      </tr>
-                    ))}
+                    {pageItems.map((item: any, index: number) => {
+                      const prodId = item.product_id || item.products?.id;
+                      const isCombo = item.products?.entry_type === 'combo';
+                      const subLines = isCombo ? comboMap[String(prodId)] || [] : [];
+
+                      return (
+                        <>
+                          <tr key={`item-${index}`} className="border-b border-gray-200">
+                            <td className="py-1 px-2">
+                              {String(startIndex + index + 1).padStart(2, '0')}
+                            </td>
+                            <td className="py-1 px-2 font-semibold">
+                              {item.products?.name}
+                              {isCombo && (
+                                <span className="ml-1.5 text-[9px] px-1.5 py-0.5 rounded bg-gray-100 border border-gray-300 font-normal">
+                                  Combo / PC Box
+                                </span>
+                              )}
+                            </td>
+                            <td className="py-1 px-2 text-center">
+                              {item.product_serials?.serial_no || 'N/A'}
+                            </td>
+                            <td className="py-1 px-2 text-center">{warranty || 'N/A'}</td>
+                            <td className="py-1 px-2 text-center">{item.qty}</td>
+                            <td className="py-1 px-2 text-right">
+                              ৳ {Number(item.unit_price).toLocaleString()}
+                            </td>
+                            <td className="py-1 px-2 text-right">
+                              ৳ {Number(item.total_price).toLocaleString()}
+                            </td>
+                          </tr>
+
+                          {showComboLines &&
+                            subLines.map((sub: any, subIdx: number) => (
+                              <tr
+                                key={`sub-${index}-${subIdx}`}
+                                className="border-b border-dashed border-gray-200 bg-gray-50 text-[10px]"
+                              >
+                                <td className="py-0.5 px-2 text-gray-400">↳</td>
+                                <td className="py-0.5 pl-5 pr-2 text-gray-700">
+                                  • {sub.item_name}
+                                </td>
+                                <td className="py-0.5 px-2 text-center text-gray-600">
+                                  {sub.serial_no || '-'}
+                                </td>
+                                <td className="py-0.5 px-2 text-center text-gray-600">
+                                  {sub.warranty || '-'}
+                                </td>
+                                <td className="py-0.5 px-2 text-center text-gray-700">
+                                  {sub.qty}
+                                </td>
+                                <td className="py-0.5 px-2 text-right text-gray-600">
+                                  {Number(sub.unit_price) > 0
+                                    ? `৳ ${Number(sub.unit_price).toLocaleString()}`
+                                    : '-'}
+                                </td>
+                                <td className="py-0.5 px-2 text-right text-gray-600">-</td>
+                              </tr>
+                            ))}
+                        </>
+                      );
+                    })}
+
                     {isLastPage &&
                       [...Array(Math.max(0, 3 - pageItems.length))].map((_, i) => (
                         <tr key={`empty-${i}`} className="border-b border-gray-200">
@@ -258,7 +340,7 @@ export default function Receipt() {
                   </tbody>
                 </table>
 
-                {/* শেষ পাতায় হিসাব, শর্তাবলী (বামে) ও সাইন (ডানে) */}
+                {/* শেষ পাতায় হিসাব, শর্তাবলী ও সাইন */}
                 {isLastPage ? (
                   <>
                     <div className="flex justify-end mt-2 mb-2">
@@ -296,7 +378,6 @@ export default function Receipt() {
                     </div>
 
                     <div className="flex justify-between items-end mt-1">
-                      {/* শর্তাবলী: বাম পাশে (সংখ্যা ইংরেজিতে, বাকি লেখা বাংলায়) */}
                       <div className="w-[64%] bg-gray-50 px-2.5 py-1.5 rounded border border-gray-200 text-[10px] leading-snug">
                         <p className="font-bold mb-0.5">📜 শর্তাবলী:</p>
                         <p className="text-gray-700">
@@ -309,7 +390,6 @@ export default function Receipt() {
                         </p>
                       </div>
 
-                      {/* সিগনেচার: ডান পাশে */}
                       <div className="text-center w-40 border-t border-gray-400 pt-1 text-[11px] font-semibold text-gray-700">
                         Seller Signature
                       </div>
@@ -319,7 +399,6 @@ export default function Receipt() {
                   <p className="text-right text-[10px] text-gray-500 mt-2">পরের পাতায় চলবে...</p>
                 )}
 
-                {/* ফুটার (এখন লেখার ঠিক নিচেই থাকবে, পাতার একদম নিচে নয়) */}
                 <div className="text-center text-[9px] text-gray-500 mt-4">
                   <p className="font-bold text-gray-700 text-[11px]">ধন্যবাদ! আবার আসবেন।</p>
                   <p>
@@ -333,7 +412,7 @@ export default function Receipt() {
         })}
       </div>
 
-      {/* প্রিন্ট বাটন (প্রিন্টের সময় দেখা যাবে না) */}
+      {/* প্রিন্ট বাটন */}
       <div className="mt-2 flex gap-4 print:hidden">
         <button
           onClick={handlePrint}
@@ -349,7 +428,6 @@ export default function Receipt() {
         </Link>
       </div>
 
-      {/* মেমোর নিজস্ব স্টাইল */}
       <style jsx global>{`
         .receipt-wrapper {
           color: #171717 !important;
@@ -379,7 +457,6 @@ export default function Receipt() {
           color: #1f2937 !important;
         }
 
-        /* পেমেন্ট মেথডের মান (CASH): লেবেলের সমান সাইজ, নীল রঙের বোল্ড লেখা */
         .receipt-wrapper .pay-badge {
           color: #0b3b60 !important;
           font-size: inherit;
@@ -387,7 +464,6 @@ export default function Receipt() {
           letter-spacing: 0.3px;
         }
 
-        /* A4 পাতা: ব্যাকগ্রাউন্ড গ্রাফিক্স অপশন বন্ধ থাকলেও রং প্রিন্ট হবে */
         .memo-page,
         .memo-page * {
           -webkit-print-color-adjust: exact;
@@ -402,7 +478,6 @@ export default function Receipt() {
           overflow: hidden;
         }
 
-        /* ভেতরের লেখা: সাইজ বাড়ানো-কমানো এখানে হয় */
         .memo-inner {
           width: 100%;
           transform-origin: top left;
