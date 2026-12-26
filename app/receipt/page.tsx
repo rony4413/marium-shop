@@ -314,7 +314,7 @@ export default function Receipt() {
                               >
                                 <td className="py-0.5 px-2 text-gray-400">↳</td>
                                 <td className="py-0.5 pl-5 pr-2 text-gray-700">
-                                  • {sub.item_name}
+                                  • {toTitleCase(sub?.item_name)}
                                 </td>
                                 <td className="py-0.5 px-2 text-center text-gray-600">
                                   {sub.serial_no || '-'}
@@ -529,6 +529,7 @@ export default function Receipt() {
     </div>
   );
 }
+
 
 
 
