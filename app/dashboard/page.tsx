@@ -275,7 +275,7 @@ export default function Dashboard() {
   const fetchDashboardData = async () => {
     const { data: stockData } = await supabase.from('products').select('stock_qty');
     if (stockData) {
-      const total = stockData.reduce((sum, item) => sum + (item.stock_qty || 0), 0);
+      const total = stockData.length; // মোট পণ্য সংখ্যা (products COUNT)
       setTotalStock(total);
     }
 
