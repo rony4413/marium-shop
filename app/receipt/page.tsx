@@ -1,4 +1,4 @@
-﻿'use client';
+'use client';
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
@@ -31,9 +31,9 @@ export default function Receipt() {
 
   // মেমোর সাইজ নিজে নিজে ঠিক করা: আইটেম কম থাকলে বড়, বেশি থাকলে স্বাভাবিক
     // [auto-fit-v2] proportional A4 auto-scaling (fits 1 page, never clips horizontally)
-    // [auto-fit-v3] proportional A4 auto-scaling via binary search
-  // - fills A4 page: 1-3 items -> up to ~140%, many items -> shrink below 100%
-  // - visual width always <= availW (no right-edge clipping)
+      // [auto-fit-v4] proportional A4 auto-scaling (height-fit + header text shrink)
+  // - fills A4: 1-3 items up to ~140%, many items shrink below 100%
+  // - never clips right edge: any text sticking past page width is slightly shrunk
   useEffect(() => {
     if (!saleData) return;
 
@@ -42,12 +42,56 @@ export default function Receipt() {
       if (pageEls.length === 0) return;
 
       const HARD_MAX = Math.min(MAX_SCALE, 1.4);
+      const HARD_MIN = 0.2;
       let over = false;
       let common = HARD_MAX;
+
+      // shrink only the text elements that stick out past the scaled page width
+      const shrinkToFitWidth = (root: HTMLElement) => {
+        for (let pass = 0; pass < 14; pass += 1) {
+          const limitRight = root.getBoundingClientRect().right + 0.5;
+          const offenders: HTMLElement[] = [];
+
+          root.querySelectorAll<HTMLElement>('*').forEach((el) => {
+            let hasText = false;
+            el.childNodes.forEach((n) => {
+              if (n.nodeType === 3 && (n.textContent || '').trim().length > 0) {
+                hasText = true;
+              }
+            });
+            if (!hasText) return;
+            const r = el.getBoundingClientRect();
+            if (r.width <= 0) return;
+            if (r.right > limitRight) offenders.push(el);
+          });
+
+          if (offenders.length === 0) return;
+
+          offenders.forEach((el) => {
+            const cs = window.getComputedStyle(el);
+            const fs = parseFloat(cs.fontSize);
+            if (!Number.isFinite(fs) || fs <= 0) return;
+            const origAttr = el.getAttribute('data-fit-orig-fs');
+            const orig = origAttr ? parseFloat(origAttr) : fs;
+            if (!origAttr) el.setAttribute('data-fit-orig-fs', String(fs));
+            const next = Math.max(orig * 0.65, fs * 0.95);
+            if (next < fs - 0.01) el.style.fontSize = `${next}px`;
+          });
+        }
+      };
 
       pageEls.forEach((page) => {
         const inner = page.querySelector<HTMLElement>('.memo-inner');
         if (!inner) return;
+
+        // restore any font-size shrink from a previous run
+        inner.querySelectorAll<HTMLElement>('*').forEach((el) => {
+          const origAttr = el.getAttribute('data-fit-orig-fs');
+          if (origAttr) {
+            el.style.fontSize = `${origAttr}px`;
+            el.removeAttribute('data-fit-orig-fs');
+          }
+        });
 
         const pageCs = window.getComputedStyle(page);
         const availW =
@@ -78,7 +122,7 @@ export default function Receipt() {
           parseFloat(innerCs.borderTopWidth) +
           parseFloat(innerCs.borderBottomWidth);
 
-        // Layout width so that (layoutW + padX) * scale = availW
+        // Layout width so that the *visual* width equals availW at scale s
         const layoutWFor = (s: number) => Math.max(1, availW / s - padX);
 
         const visualHeightAt = (s: number) => {
@@ -86,14 +130,16 @@ export default function Receipt() {
           return (inner.scrollHeight + borderY) * s;
         };
 
-        // Binary search: largest scale in [0.2, HARD_MAX] with visual height <= availH
+        // Binary search: largest scale in [HARD_MIN, HARD_MAX] with visual height <= availH
         let scale: number;
         if (visualHeightAt(HARD_MAX) <= availH) {
           scale = HARD_MAX;
+        } else if (visualHeightAt(HARD_MIN) > availH) {
+          scale = HARD_MIN;
         } else {
-          let lo = 0.2;
+          let lo = HARD_MIN;
           let hi = HARD_MAX;
-          for (let i = 0; i < 10; i++) {
+          for (let i = 0; i < 10; i += 1) {
             const mid = (lo + hi) / 2;
             if (visualHeightAt(mid) <= availH) lo = mid;
             else hi = mid;
@@ -104,12 +150,16 @@ export default function Receipt() {
         inner.style.width = `${layoutWFor(scale)}px`;
         inner.style.transform = `scale(${scale})`;
 
-        // Hard safety net against subpixel overflow
+        // Fix horizontal overflow (e.g. nowrap address line) without reducing scale
+        shrinkToFitWidth(inner);
+
+        // Hard safety net against subpixel height overflow after text shrink
         const rect = inner.getBoundingClientRect();
         if (rect.height > availH + 0.5) {
           scale *= availH / rect.height;
           inner.style.width = `${layoutWFor(scale)}px`;
           inner.style.transform = `scale(${scale})`;
+          shrinkToFitWidth(inner);
           over = true;
         }
 
