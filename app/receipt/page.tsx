@@ -9,7 +9,7 @@ import { supabase } from '../supabase';
 const ITEMS_PER_PAGE = 10;
 
 // আইটেম কম থাকলে মেমো সর্বোচ্চ কতগুণ বড় হতে পারবে (1.5 = ১৫০%)
-const MAX_SCALE = 1.5;
+const MAX_SCALE = 1.9;
 
 function toTitleCase(v?: string | null) { if (!v) return ""; return v.replace(/\b\p{L}/gu, (c) => c.toUpperCase()); }
 
@@ -236,7 +236,7 @@ export default function Receipt() {
 
                 {/* ইনভয়েস ও কাস্টমার তথ্য */}
                 <div className="flex justify-between mb-2">
-                  <div className="bg-gray-50 px-2.5 py-1.5 rounded w-[49%] border border-gray-200 text-[11px] leading-snug">
+                  <div className="bg-gray-50 px-2.5 py-1.5 rounded w-[49%] border border-gray-200 text-[13px] leading-snug">
   <p className="text-gray-800">
     👤 <strong>Customer Name:</strong> {toTitleCase(customer?.name || saleData.customer_name || 'General Customer')}
   </p>
@@ -250,7 +250,7 @@ export default function Receipt() {
     💳 <strong>Payment Method:</strong> <strong className="pay-badge">{String(saleData.payment_method || saleData.paymentMethod || saleData.payment_type || saleData.method || 'CASH').toUpperCase()}</strong>
   </p>
 </div>
-<div className="bg-gray-50 px-2.5 py-1.5 rounded w-[49%] border border-gray-200 text-[11px] leading-snug">
+<div className="bg-gray-50 px-2.5 py-1.5 rounded w-[49%] border border-gray-200 text-[13px] leading-snug">
   <p className="text-gray-800">
     📄 <strong>Invoice No:</strong> #INV-{saleData.id}
   </p>
@@ -264,13 +264,13 @@ export default function Receipt() {
                 <table className="w-full text-left border-collapse text-[11px]">
                   <thead>
                     <tr className="bg-[#0b3b60] text-white">
-                      <th className="py-1 px-2 border border-[#0b3b60]">Sl.</th>
-                      <th className="py-1 px-2 border border-[#0b3b60]">Product Name</th>
-                      <th className="py-1 px-2 border border-[#0b3b60] text-center">Serial No.</th>
-                      <th className="py-1 px-2 border border-[#0b3b60] text-center">Warranty</th>
-                      <th className="py-1 px-2 border border-[#0b3b60] text-center">Qty</th>
-                      <th className="py-1 px-2 border border-[#0b3b60] text-right">Rate</th>
-                      <th className="py-1 px-2 border border-[#0b3b60] text-right">Amount</th>
+                      <th className="py-1.5 px-2.5 border border-[#0b3b60]">Sl.</th>
+                      <th className="py-1.5 px-2.5 border border-[#0b3b60]">Product Name</th>
+                      <th className="py-1.5 px-2.5 border border-[#0b3b60] text-center">Serial No.</th>
+                      <th className="py-1.5 px-2.5 border border-[#0b3b60] text-center">Warranty</th>
+                      <th className="py-1.5 px-2.5 border border-[#0b3b60] text-center">Qty</th>
+                      <th className="py-1.5 px-2.5 border border-[#0b3b60] text-right">Rate</th>
+                      <th className="py-1.5 px-2.5 border border-[#0b3b60] text-right">Amount</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -282,10 +282,10 @@ export default function Receipt() {
                       return (
                         <>
                           <tr key={`item-${index}`} className="border-b border-gray-200">
-                            <td className="py-1 px-2">
+                            <td className="py-1.5 px-2.5">
                               {String(startIndex + index + 1).padStart(2, '0')}
                             </td>
-                            <td className="py-1 px-2 font-semibold">
+                            <td className="py-1.5 px-2.5 font-semibold">
                               {toTitleCase(item.products?.name)}
                               {isCombo && (
                                 <span className="ml-1.5 text-[9px] px-1.5 py-0.5 rounded bg-gray-100 border border-gray-300 font-normal">
@@ -293,15 +293,15 @@ export default function Receipt() {
                                 </span>
                               )}
                             </td>
-                            <td className="py-1 px-2 text-center">
+                            <td className="py-1.5 px-2.5 text-center">
                               {(Array.isArray(item.product_serials) ? item.product_serials[0]?.serial_no : item.product_serials?.serial_no) || item.serial_no || item.serial || 'N/A'}
                             </td>
-                            <td className="py-1 px-2 text-center">{itemWarrantyMap[String(item.serial_id ?? '')] || itemWarrantyMap[String((Array.isArray(item.product_serials) ? item.product_serials[0]?.serial_no : item.product_serials?.serial_no) || item.serial_no || '')] || itemWarrantyMap[String(item.product_id ?? '')] || itemWarrantyMap[String(index)] || itemWarrantyMap[String(startIndex + index)] || item.warranty || item.products?.warranty || 'N/A'}</td>
-                            <td className="py-1 px-2 text-center">{item.qty}</td>
-                            <td className="py-1 px-2 text-right">
+                            <td className="py-1.5 px-2.5 text-center">{itemWarrantyMap[String(item.serial_id ?? '')] || itemWarrantyMap[String((Array.isArray(item.product_serials) ? item.product_serials[0]?.serial_no : item.product_serials?.serial_no) || item.serial_no || '')] || itemWarrantyMap[String(item.product_id ?? '')] || itemWarrantyMap[String(index)] || itemWarrantyMap[String(startIndex + index)] || item.warranty || item.products?.warranty || 'N/A'}</td>
+                            <td className="py-1.5 px-2.5 text-center">{item.qty}</td>
+                            <td className="py-1.5 px-2.5 text-right">
                               ৳ {Number(item.unit_price).toLocaleString()}
                             </td>
-                            <td className="py-1 px-2 text-right">
+                            <td className="py-1.5 px-2.5 text-right">
                               ৳ {Number(item.total_price).toLocaleString()}
                             </td>
                           </tr>
@@ -340,13 +340,13 @@ export default function Receipt() {
                     {isLastPage &&
                       [...Array(Math.max(0, 3 - pageItems.length))].map((_, i) => (
                         <tr key={`empty-${i}`} className="border-b border-gray-200">
-                          <td className="py-1 px-2">&nbsp;</td>
-                          <td className="py-1 px-2"></td>
-                          <td className="py-1 px-2"></td>
-                          <td className="py-1 px-2"></td>
-                          <td className="py-1 px-2"></td>
-                          <td className="py-1 px-2"></td>
-                          <td className="py-1 px-2"></td>
+                          <td className="py-1.5 px-2.5">&nbsp;</td>
+                          <td className="py-1.5 px-2.5"></td>
+                          <td className="py-1.5 px-2.5"></td>
+                          <td className="py-1.5 px-2.5"></td>
+                          <td className="py-1.5 px-2.5"></td>
+                          <td className="py-1.5 px-2.5"></td>
+                          <td className="py-1.5 px-2.5"></td>
                         </tr>
                       ))}
                   </tbody>
@@ -529,6 +529,7 @@ export default function Receipt() {
     </div>
   );
 }
+
 
 
 
