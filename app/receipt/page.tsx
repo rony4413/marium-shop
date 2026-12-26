@@ -9,7 +9,7 @@ import { supabase } from '../supabase';
 const ITEMS_PER_PAGE = 10;
 
 // আইটেম কম থাকলে মেমো সর্বোচ্চ কতগুণ বড় হতে পারবে (1.5 = ১৫০%)
-const MAX_SCALE = 1.45;
+const MAX_SCALE = 1.55;
 
 function toTitleCase(v?: string | null) { if (!v) return ""; return v.replace(/\b\p{L}/gu, (c) => c.toUpperCase()); }
 
@@ -62,8 +62,8 @@ export default function Receipt() {
           inner.style.transform = `scale(${mid})`;
           inner.style.transformOrigin = 'top left';
           const rect = inner.getBoundingClientRect();
-          const fitsHeight = rect.height <= avail && inner.scrollHeight * mid <= avail + 2;
-          const maxW = page.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight); const fitsWidth = rect.width <= maxW && inner.scrollWidth * mid <= maxW;
+          const fitsHeight = rect.height <= avail + 8 && inner.scrollHeight * mid <= avail + 12;
+          const maxW = page.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight); const fitsWidth = rect.width <= maxW + 1 && inner.scrollWidth * mid <= maxW + 1;
           if (fitsHeight && fitsWidth) lo = mid;
           else hi = mid;
         }
@@ -217,10 +217,10 @@ export default function Receipt() {
                   </div>
                   <div className="flex-1 min-w-0 space-y-0.5">
                     <div className="flex items-baseline justify-between gap-8">
-                      <h1 className="text-sm font-bold text-[#0b3b60] leading-tight whitespace-nowrap">
+                      <h1 className="text-base font-bold text-[#0b3b60] leading-tight whitespace-nowrap">
                         Marium Computer &amp; Technology
                       </h1>
-                      <p className="text-xs font-bold text-gray-800 leading-tight whitespace-nowrap text-right shrink-0">
+                      <p className="text-sm font-bold text-gray-800 leading-tight whitespace-nowrap text-right shrink-0">
                         Joypurhat Pouro Market, 2nd Floor, Joypurhat
                       </p>
                     </div>
@@ -530,6 +530,7 @@ export default function Receipt() {
     </div>
   );
 }
+
 
 
 
