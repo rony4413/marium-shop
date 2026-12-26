@@ -28,6 +28,14 @@ function ItemDetailsContent() {
   const [loading, setLoading] = useState(true);
   const [busyId, setBusyId] = useState<string | number | null>(null);
   const [statusMsg, setStatusMsg] = useState('');
+  const [prodEditOpen, setProdEditOpen] = useState(false);
+  const [prodEditName, setProdEditName] = useState('');
+  const [prodEditSupplier, setProdEditSupplier] = useState('');
+  const [prodEditStock, setProdEditStock] = useState('0');
+  const [prodEditPurchasePrice, setProdEditPurchasePrice] = useState('0');
+  const [prodEditSellPrice, setProdEditSellPrice] = useState('0');
+  const [savingProductEdit, setSavingProductEdit] = useState(false);
+  const [deletingProductItem, setDeletingProductItem] = useState(false);
   const [isEditingProduct, setIsEditingProduct] = useState(false);
   const [editName, setEditName] = useState('');
   const [editSupplier, setEditSupplier] = useState('');
@@ -291,6 +299,75 @@ function ItemDetailsContent() {
     router.push('/items');
   };
 
+  const openProductEditModal = () => {
+    if (!product) return;
+    setProdEditName(String(product.name ?? ''));
+    setProdEditSupplier(String(product.supplier ?? product.supplier_name ?? ''));
+    setProdEditStock(String(product.stock_qty ?? 0));
+    setProdEditPurchasePrice(String(product.purchase_price ?? 0));
+    setProdEditSellPrice(String(product.sell_price ?? 0));
+    setProdEditOpen(true);
+  };
+
+  const handleUpdateProductItem = async (e: any) => {
+    e?.preventDefault?.();
+    if (!product) return;
+    const trimmedName = prodEditName.trim();
+    if (!trimmedName) {
+      setStatusMsg('পণ্যের নাম খালি রাখা যাবে না।');
+      return;
+    }
+    setSavingProductEdit(true);
+    setStatusMsg('');
+
+    const payload: Record<string, any> = {
+      name: trimmedName,
+      stock_qty: Math.max(0, Number(prodEditStock) || 0),
+      purchase_price: Math.max(0, Number(prodEditPurchasePrice) || 0),
+      sell_price: Math.max(0, Number(prodEditSellPrice) || 0),
+    };
+    if (Object.prototype.hasOwnProperty.call(product, 'supplier_name') && !Object.prototype.hasOwnProperty.call(product, 'supplier')) {
+      payload.supplier_name = prodEditSupplier.trim() || null;
+    } else {
+      payload.supplier = prodEditSupplier.trim() || null;
+    }
+
+    const { error } = await supabase.from('products').update(payload).eq('id', product.id);
+    setSavingProductEdit(false);
+    if (error) {
+      setStatusMsg('আপডেট ব্যর্থ: ' + error.message);
+      return;
+    }
+    setProdEditOpen(false);
+    await loadData(String(product.id));
+    setStatusMsg('পণ্যের তথ্য সফলভাবে আপডেট হয়েছে।');
+  };
+
+  const handleDeleteProductItem = async () => {
+    if (!product) return;
+    if (salesHistory.length > 0) {
+      setStatusMsg('এই পণ্যের বিক্রির হিস্ট্রি আছে, তাই ডিলিট করা যাবে না। স্টক 0 করে রাখতে Edit ব্যবহার করুন।');
+      return;
+    }
+    if (!window.confirm(`"${product.name}" এবং এর সব সিরিয়াল নম্বর স্থায়ীভাবে ডিলিট করতে চান?`)) return;
+
+    setDeletingProductItem(true);
+    setStatusMsg('');
+
+    const { error: serialErr } = await supabase.from('product_serials').delete().eq('product_id', product.id);
+    if (serialErr) {
+      setDeletingProductItem(false);
+      setStatusMsg('সিরিয়াল ডিলিট ব্যর্থ: ' + serialErr.message);
+      return;
+    }
+    const { error: prodErr } = await supabase.from('products').delete().eq('id', product.id);
+    setDeletingProductItem(false);
+    if (prodErr) {
+      setStatusMsg('পণ্য ডিলিট ব্যর্থ: ' + prodErr.message);
+      return;
+    }
+    router.push('/items');
+  };
   return (
     <div className="min-h-screen md:h-screen flex flex-col md:overflow-hidden bg-[#0f172a] text-white relative font-sans">
       <div
@@ -576,7 +653,66 @@ function ItemDetailsContent() {
                 </div>
               </>
             )}
-          </main>
+                  {product && (
+          <div className={`${glass} rounded-xl p-4 mb-5 flex flex-wrap items-center justify-between gap-3`}>
+            <div className="text-sm text-gray-200">
+              পণ্য ম্যানেজমেন্ট: <span className="font-semibold text-white">{product.name}</span>
+              {salesHistory.length > 0 && (
+                <span className="ml-2 text-xs text-amber-300">(বিক্রির হিস্ট্রি আছে — ডিলিট লকড)</span>
+              )}
+            </div>
+            <div className="flex items-center gap-2">
+              <button type="button" onClick={openProductEditModal} className="px-4 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium">
+                Edit Item
+              </button>
+              <button
+                type="button"
+                onClick={handleDeleteProductItem}
+                disabled={deletingProductItem || salesHistory.length > 0}
+                className="px-4 py-2 rounded-lg bg-red-600 hover:bg-red-700 disabled:opacity-40 disabled:cursor-not-allowed text-white text-sm font-medium"
+              >
+                {deletingProductItem ? 'Deleting...' : 'Delete Item'}
+              </button>
+            </div>
+          </div>
+        )}
+
+        {prodEditOpen && product && (
+          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4">
+            <form onSubmit={handleUpdateProductItem} className="w-full max-w-md rounded-2xl bg-slate-900 border border-white/20 p-5 text-white space-y-3">
+              <h3 className="text-lg font-semibold">পণ্য এডিট করুন</h3>
+              <div>
+                <label className="block text-xs text-gray-300 mb-1">পণ্যের নাম</label>
+                <input type="text" value={prodEditName} onChange={(e) => setProdEditName(e.target.value)} className="w-full rounded-lg bg-black/40 border border-white/20 px-3 py-2 text-sm" required />
+              </div>
+              <div>
+                <label className="block text-xs text-gray-300 mb-1">সাপ্লায়ার</label>
+                <input type="text" value={prodEditSupplier} onChange={(e) => setProdEditSupplier(e.target.value)} className="w-full rounded-lg bg-black/40 border border-white/20 px-3 py-2 text-sm" />
+              </div>
+              <div className="grid grid-cols-3 gap-2">
+                <div>
+                  <label className="block text-xs text-gray-300 mb-1">স্টক</label>
+                  <input type="number" min="0" value={prodEditStock} onChange={(e) => setProdEditStock(e.target.value)} className="w-full rounded-lg bg-black/40 border border-white/20 px-3 py-2 text-sm" />
+                </div>
+                <div>
+                  <label className="block text-xs text-gray-300 mb-1">ক্রয় মূল্য</label>
+                  <input type="number" min="0" value={prodEditPurchasePrice} onChange={(e) => setProdEditPurchasePrice(e.target.value)} className="w-full rounded-lg bg-black/40 border border-white/20 px-3 py-2 text-sm" />
+                </div>
+                <div>
+                  <label className="block text-xs text-gray-300 mb-1">বিক্রয় মূল্য</label>
+                  <input type="number" min="0" value={prodEditSellPrice} onChange={(e) => setProdEditSellPrice(e.target.value)} className="w-full rounded-lg bg-black/40 border border-white/20 px-3 py-2 text-sm" />
+                </div>
+              </div>
+              <div className="flex justify-end gap-2 pt-2">
+                <button type="button" onClick={() => setProdEditOpen(false)} className="px-4 py-2 rounded-lg bg-white/10 hover:bg-white/20 text-sm">বাতিল</button>
+                <button type="submit" disabled={savingProductEdit} className="px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-sm font-medium">
+                  {savingProductEdit ? 'সেভ হচ্ছে...' : 'Save Changes'}
+                </button>
+              </div>
+            </form>
+          </div>
+        )}
+      </main>
         </div>
       </div>
 
@@ -690,3 +826,4 @@ export default function ItemDetailsPage() {
     </Suspense>
   );
 }
+
