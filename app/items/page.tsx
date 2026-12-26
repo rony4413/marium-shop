@@ -294,9 +294,7 @@ export default function Items() {
                             {out ? <span className="font-bold text-red-300">স্টক আউট</span> : `${p.stock_qty} টি`}
                           </td>
                           <td className="p-3">
-                            {p.track_serial
-                              ? serials.map((s: any) => s.serial_no).join(', ') || 'নেই'
-                              : 'প্রযোজ্য নয়'}
+                            {!p.track_serial || serials.length === 0 ? 'প্রযোজ্য নয়' : serials.map((s: any) => s.serial_no).join(', ')}
                             {mismatch && (
                               <p className="text-xs sm:text-sm font-bold text-yellow-300">
                                 ⚠️ হিসাব মিলছে না (সিরিয়াল {serials.length} টি)
