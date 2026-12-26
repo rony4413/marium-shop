@@ -992,7 +992,7 @@ export default function Dashboard() {
                           <div>
                             <p className="font-bold text-white text-sm sm:text-base">{res.name}</p>
                             <p className="text-xs text-gray-300">সিরিয়াল: {res.serial_no || 'N/A'}</p>
-                            <p className="text-xs text-gray-300">স্টক: {res.stock_qty || 1} টি</p>
+                            <p className="text-xs text-gray-300">স্টক: {Number(res.stock_qty ?? 0)} টি</p>
                           </div>
                         </div>
                         <div className="flex items-center justify-between sm:justify-end gap-4">
@@ -1284,5 +1284,6 @@ export default function Dashboard() {
     </div>
   );
 }
+
 
 
