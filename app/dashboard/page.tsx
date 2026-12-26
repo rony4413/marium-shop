@@ -1161,13 +1161,6 @@ export default function Dashboard() {
     <button type="button" onClick={handleAddItemWarranty} disabled={availableWarrantyItems.length === 0 || !warrantyInput.trim()} className="rounded bg-blue-600 px-3 py-2 text-sm font-medium text-white disabled:opacity-50">যোগ</button>
   </div>
 </div>
-                        <input
-                          type="text"
-                          value={warranty}
-                          onChange={(e) => setWarranty(e.target.value)}
-                          className="w-full bg-black/30 border border-white/15 p-2 rounded-lg text-sm text-white focus:outline-none focus:border-blue-500"
-                          placeholder="1 Year..."
-                        />
                       </div>
                       <div>
                         <label className="block text-xs font-semibold text-gray-200 mb-1">
