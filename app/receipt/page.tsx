@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
@@ -340,7 +340,7 @@ export default function Receipt() {
                             <td className="py-1.5 px-2.5 text-center">
                               {(Array.isArray(item.product_serials) ? item.product_serials[0]?.serial_no : item.product_serials?.serial_no) || item.serial_no || item.serial || 'N/A'}
                             </td>
-                            <td className="py-1.5 px-2.5 text-center">{itemWarrantyMap[String(item.serial_id ?? '')] || itemWarrantyMap[String((Array.isArray(item.product_serials) ? item.product_serials[0]?.serial_no : item.product_serials?.serial_no) || item.serial_no || '')] || itemWarrantyMap[String(item.product_id ?? '')] || itemWarrantyMap[String(index)] || itemWarrantyMap[String(startIndex + index)] || item.warranty || item.products?.warranty || 'N/A'}</td>
+                            <td className="py-1.5 px-2.5 text-center">{(() => { const sNo = (Array.isArray(item.product_serials) ? item.product_serials[0]?.serial_no : item.product_serials?.serial_no) || item.serial_no || ''; return (item.serial_id ? itemWarrantyMap[String(item.serial_id)] : '') || (sNo ? itemWarrantyMap[String(sNo)] : '') || (item.product_id ? itemWarrantyMap[String(item.product_id)] : '') || item.warranty || item.products?.warranty || 'N/A'; })()}</td>
                             <td className="py-1.5 px-2.5 text-center">{item.qty}</td>
                             <td className="py-1.5 px-2.5 text-right">
                               ৳ {Number(item.unit_price).toLocaleString()}
@@ -573,6 +573,7 @@ export default function Receipt() {
     </div>
   );
 }
+
 
 
 
