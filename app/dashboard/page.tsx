@@ -541,7 +541,9 @@ export default function Dashboard() {
         unit_cost: item.purchase_price,
       }));
 
-      await supabase.from('sale_items').insert(saleItems);
+      const { error: saleItemsErr } = await supabase.from('sale_items').insert(saleItems);
+      if (saleItemsErr) throw saleItemsErr;
+
       try {
         const wMap: Record<string, string> = {};
         cart.forEach((it: any, idx: number) => {
@@ -552,28 +554,47 @@ export default function Dashboard() {
         localStorage.setItem('item_warranties_' + String(saleData.id), JSON.stringify(wMap));
       } catch {}
 
+      const updatedProductIds = new Set<string>();
+
       for (const item of cart) {
-        if (item.type === 'serial') {
-          await supabase
+        if (item.type === 'serial' && item.serial_id) {
+          const { error: serialErr } = await supabase
             .from('product_serials')
             .update({ status: 'sold', sale_id: saleData.id })
             .eq('id', item.serial_id);
-        }
-
-        const { data: product } = await supabase
-          .from('products')
-          .select('stock_qty')
-          .eq('id', item.product_id)
-          .single();
-        if (product) {
-          const nextStock = Math.max(0, Number(product.stock_qty || 0) - Number(item.qty || 0));
-          await supabase
+          if (serialErr) throw serialErr;
+          updatedProductIds.add(String(item.product_id));
+        } else {
+          const { data: product, error: prodErr } = await supabase
             .from('products')
-            .update({ stock_qty: nextStock })
-            .eq('id', item.product_id);
+            .select('stock_qty')
+            .eq('id', item.product_id)
+            .single();
+          if (prodErr) throw prodErr;
+          if (product) {
+            const nextStock = Math.max(0, Number(product.stock_qty || 0) - Number(item.qty || 0));
+            const { error: stockErr } = await supabase
+              .from('products')
+              .update({ stock_qty: nextStock })
+              .eq('id', item.product_id);
+            if (stockErr) throw stockErr;
+          }
         }
       }
 
+      for (const pid of updatedProductIds) {
+        const { count, error: countErr } = await supabase
+          .from('product_serials')
+          .select('id', { count: 'exact', head: true })
+          .eq('product_id', pid)
+          .eq('status', 'in_stock');
+        if (!countErr && count !== null) {
+          await supabase
+            .from('products')
+            .update({ stock_qty: count })
+            .eq('id', pid);
+        }
+      }
       alert('বিক্রয় সফলভাবে সম্পন্ন হয়েছে!');
       localStorage.removeItem('marium_cart');
       localStorage.setItem('warranty', warranty);
@@ -1284,6 +1305,7 @@ export default function Dashboard() {
     </div>
   );
 }
+
 
 
 

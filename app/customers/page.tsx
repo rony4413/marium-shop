@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 
 import { useState, useEffect, useMemo } from 'react';
 import Link from 'next/link';
@@ -28,6 +28,8 @@ const getSupplierName = (product: any) => {
 export default function CustomersPage() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [customers, setCustomers] = useState<any[]>([]);
+  const [dueByCustomer, setDueByCustomer] = useState<Record<string, number>>({});
+  const [dueFilter, setDueFilter] = useState<'all' | 'due'>('all');
   const [selectedCustomerId, setSelectedCustomerId] = useState<string>('');
   const [searchTerm, setSearchTerm] = useState('');
   const [customerSales, setCustomerSales] = useState<any[]>([]);
@@ -36,19 +38,47 @@ export default function CustomersPage() {
   const [collectSaleId, setCollectSaleId] = useState<string | null>(null);
   const [collectAmount, setCollectAmount] = useState('');
   const [savingPayment, setSavingPayment] = useState(false);
+  const [deletingCustomer, setDeletingCustomer] = useState(false);
 
-  const fetchCustomers = async () => {
+  const fetchDueMap = async () => {
+    const { data, error } = await supabase
+      .from('sales')
+      .select('customer_id, due_amount');
+
+    if (!error && data) {
+      const map: Record<string, number> = {};
+      for (const row of data) {
+        const cid = String(row?.customer_id ?? '');
+        if (!cid) continue;
+        const due = Number(row?.due_amount || 0);
+        if (due > 0) {
+          map[cid] = (map[cid] || 0) + due;
+        }
+      }
+      setDueByCustomer(map);
+    }
+  };
+
+  const fetchCustomers = async (preferredId?: string) => {
     setLoadingCustomers(true);
     try {
-      const { data, error } = await supabase
-        .from('customers')
-        .select('*')
-        .order('id', { ascending: false });
+      const [{ data, error }] = await Promise.all([
+        supabase.from('customers').select('*').order('id', { ascending: false }),
+        fetchDueMap(),
+      ]);
 
       if (!error && data) {
         setCustomers(data);
-        if (data.length > 0 && !selectedCustomerId) {
-          setSelectedCustomerId(String(data[0].id));
+        if (preferredId && data.some((c: any) => String(c.id) === String(preferredId))) {
+          setSelectedCustomerId(String(preferredId));
+        } else if (data.length > 0) {
+          setSelectedCustomerId((prev) =>
+            prev && data.some((c: any) => String(c.id) === String(prev))
+              ? prev
+              : String(data[0].id)
+          );
+        } else {
+          setSelectedCustomerId('');
         }
       }
     } finally {
@@ -101,15 +131,37 @@ export default function CustomersPage() {
     }
   }, [selectedCustomerId]);
 
+  const dueCustomersCount = useMemo(
+    () => customers.filter((c) => (dueByCustomer[String(c.id)] || 0) > 0).length,
+    [customers, dueByCustomer]
+  );
+
+  const totalAllDue = useMemo(
+    () => Object.values(dueByCustomer).reduce((sum, val) => sum + Number(val || 0), 0),
+    [dueByCustomer]
+  );
+
   const filteredCustomers = useMemo(() => {
     const q = searchTerm.trim().toLowerCase();
-    if (!q) return customers;
     return customers.filter((c) => {
+      const dueAmt = dueByCustomer[String(c.id)] || 0;
+      if (dueFilter === 'due' && dueAmt <= 0) return false;
+      if (!q) return true;
       const name = String(c?.name || '').toLowerCase();
       const phone = String(c?.phone || '').toLowerCase();
       return name.includes(q) || phone.includes(q);
     });
-  }, [customers, searchTerm]);
+  }, [customers, searchTerm, dueFilter, dueByCustomer]);
+
+  useEffect(() => {
+    if (filteredCustomers.length === 0) return;
+    const stillVisible = filteredCustomers.some(
+      (c) => String(c.id) === String(selectedCustomerId)
+    );
+    if (!stillVisible) {
+      setSelectedCustomerId(String(filteredCustomers[0].id));
+    }
+  }, [filteredCustomers, selectedCustomerId]);
 
   const selectedCustomer = useMemo(
     () => customers.find((c) => String(c.id) === String(selectedCustomerId)) || null,
@@ -238,7 +290,7 @@ export default function CustomersPage() {
       return alert('সঠিক জমার পরিমাণ লিখুন।');
     }
     if (amount > currentDue) {
-      return alert('বাকি টাকার চেয়ে বেশি জমা নেওয়া যাবে না।');
+      return alert('বাকি টাকার চেয়ে বেশি জমা নেওয়া যাবে না।');
     }
 
     setSavingPayment(true);
@@ -259,12 +311,128 @@ export default function CustomersPage() {
 
       setCollectSaleId(null);
       setCollectAmount('');
-      await fetchCustomerSales(selectedCustomerId);
-      alert('বাকি টাকা সফলভাবে জমা হয়েছে।');
+      await Promise.all([fetchCustomerSales(selectedCustomerId), fetchDueMap()]);
+      alert('বাকি টাকা সফলভাবে জমা হয়েছে।');
     } catch (err: any) {
-      alert(err?.message || 'বাকি আপডেট করা যায়নি।');
+      alert(err?.message || 'বাকি আপডেট করা যায়নি।');
     } finally {
       setSavingPayment(false);
+    }
+  };
+
+  const handleDeleteCustomerEverywhere = async (customer: any) => {
+    if (!customer?.id) return;
+
+    const ok = window.confirm(
+      `"${customer.name || 'এই কাস্টমার'}"-কে ডিলিট করলে Sales History, ইনভয়েস, বাকি/পেমেন্ট এবং সব ডাটা চিরতরে মুছে যাবে। আপনি কি নিশ্চিত?`
+    );
+    if (!ok) return;
+
+    setDeletingCustomer(true);
+    try {
+      const { data: salesRows, error: salesFetchErr } = await supabase
+        .from('sales')
+        .select('id')
+        .eq('customer_id', customer.id);
+      if (salesFetchErr) throw salesFetchErr;
+
+      const saleIds = (salesRows || []).map((s: any) => s.id);
+
+      if (saleIds.length > 0) {
+        const { data: soldItems, error: soldFetchErr } = await supabase
+          .from('sale_items')
+          .select('product_id, serial_id, qty')
+          .in('sale_id', saleIds);
+        if (soldFetchErr) throw soldFetchErr;
+
+        const serialIds = (soldItems || [])
+          .map((x: any) => x.serial_id)
+          .filter(Boolean);
+
+        if (serialIds.length > 0) {
+          const { error: serialRestoreErr } = await supabase
+            .from('product_serials')
+            .update({ status: 'in_stock', sale_id: null })
+            .in('id', serialIds);
+          if (serialRestoreErr) throw serialRestoreErr;
+        }
+
+        const serialProductIds = new Set<string>();
+        const qtyRestoreByProduct = new Map<string, number>();
+
+        (soldItems || []).forEach((it: any) => {
+          if (!it.product_id) return;
+          const pid = String(it.product_id);
+          if (it.serial_id) {
+            serialProductIds.add(pid);
+          } else {
+            qtyRestoreByProduct.set(pid, (qtyRestoreByProduct.get(pid) || 0) + Number(it.qty || 1));
+          }
+        });
+
+        for (const pid of serialProductIds) {
+          const { count, error: countErr } = await supabase
+            .from('product_serials')
+            .select('id', { count: 'exact', head: true })
+            .eq('product_id', pid)
+            .eq('status', 'in_stock');
+          if (!countErr && count !== null) {
+            await supabase
+              .from('products')
+              .update({ stock_qty: count })
+              .eq('id', pid);
+          }
+        }
+
+        for (const [pid, addQty] of qtyRestoreByProduct.entries()) {
+          const { data: prod } = await supabase
+            .from('products')
+            .select('stock_qty')
+            .eq('id', pid)
+            .single();
+          if (prod) {
+            await supabase
+              .from('products')
+              .update({ stock_qty: Number(prod.stock_qty || 0) + addQty })
+              .eq('id', pid);
+          }
+        }
+        const { error: itemsDelErr } = await supabase
+          .from('sale_items')
+          .delete()
+          .in('sale_id', saleIds);
+        if (itemsDelErr) throw itemsDelErr;
+
+        const { error: salesDelErr } = await supabase
+          .from('sales')
+          .delete()
+          .in('id', saleIds);
+        if (salesDelErr) throw salesDelErr;
+      }
+
+      const { error: custDelErr } = await supabase
+        .from('customers')
+        .delete()
+        .eq('id', customer.id);
+      if (custDelErr) throw custDelErr;
+
+      const remaining = customers.filter((c) => String(c.id) !== String(customer.id));
+      setCustomers(remaining);
+      setDueByCustomer((prev) => {
+        const copy = { ...prev };
+        delete copy[String(customer.id)];
+        return copy;
+      });
+      setCustomerSales([]);
+      setCollectSaleId(null);
+      setCollectAmount('');
+      setSelectedCustomerId(remaining.length > 0 ? String(remaining[0].id) : '');
+
+      alert('কাস্টমার ও তার সব ডাটা মুছে ফেলা হয়েছে।');
+    } catch (err: any) {
+      alert(err?.message || 'ডিলিট করতে সমস্যা হয়েছে।');
+    } finally {
+      setDeletingCustomer(false);
     }
   };
 
@@ -298,7 +466,7 @@ export default function CustomersPage() {
                 </div>
                 <div>
                   <h1 className="font-bold text-white text-sm">Marium Computer</h1>
-                  <p className="text-xs text-gray-300">Customer Ledger</p>
+                  <p className="text-xs text-gray-300">All Customers</p>
                 </div>
               </div>
               <button
@@ -328,7 +496,7 @@ export default function CustomersPage() {
                   onClick={() => setMobileMenuOpen(false)}
                   className="flex items-center gap-3 px-4 py-3 bg-blue-600/30 text-blue-300 font-medium rounded-lg border border-blue-500/40"
                 >
-                  <span className="text-lg">👥</span> Customer Ledger
+                  <span className="text-lg">👥</span> All Customers
                 </Link>
                 <Link href="/profit" onClick={() => setMobileMenuOpen(false)} className={menuItem}>
                   <span className="text-lg">📊</span> Profit
@@ -369,7 +537,7 @@ export default function CustomersPage() {
                 href="/customers"
                 className="flex items-center gap-3 px-4 py-3 bg-blue-600/30 text-blue-300 font-medium rounded-lg border border-blue-500/40"
               >
-                <span className="text-lg">👥</span> Customer Ledger
+                <span className="text-lg">👥</span> All Customers
               </Link>
               <Link href="/profit" className={menuItem}>
                 <span className="text-lg">📊</span> Profit
@@ -388,7 +556,7 @@ export default function CustomersPage() {
               >
                 ☰
               </button>
-              <h2 className="font-bold text-base sm:text-xl text-white">Customer Ledger</h2>
+              <h2 className="font-bold text-base sm:text-xl text-white">All Customers</h2>
             </div>
             <Link
               href="/dashboard"
@@ -409,8 +577,11 @@ export default function CustomersPage() {
                 <p className="text-xl font-bold text-green-300 mt-1">৳ {summary.totalPaid}</p>
               </div>
               <div className={`${glass} rounded-xl p-4`}>
-                <p className="text-xs text-gray-300">মোট বাকি</p>
-                <p className="text-xl font-bold text-orange-400 mt-1">৳ {summary.totalDue}</p>
+                <p className="text-xs text-gray-300">মোট বাকি (এই কাস্টমার / সব)</p>
+                <p className="text-xl font-bold text-orange-400 mt-1">
+                  ৳ {summary.totalDue}{' '}
+                  <span className="text-xs font-normal text-gray-300">(মোট ৳ {totalAllDue})</span>
+                </p>
               </div>
               <div className={`${glass} rounded-xl p-4`}>
                 <p className="text-xs text-gray-300">মোট প্রফিট (ডিসকাউন্ট বাদে)</p>
@@ -421,12 +592,39 @@ export default function CustomersPage() {
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
               <div className="lg:col-span-4">
                 <div className={`${glass} rounded-xl p-4 space-y-3`}>
-                  <h3 className="font-bold text-base text-white">কাস্টমার তালিকা</h3>
+                  <div className="flex items-center justify-between gap-2">
+                    <h3 className="font-bold text-base text-white">কাস্টমার তালিকা</h3>
+                    <div className="flex items-center gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => setDueFilter('all')}
+                        className={`px-2.5 py-1 rounded-lg text-xs font-semibold border transition ${
+                          dueFilter === 'all'
+                            ? 'bg-blue-600/40 border-blue-400/60 text-white'
+                            : 'bg-black/25 border-white/10 text-gray-300 hover:bg-black/40'
+                        }`}
+                      >
+                        সবাই ({customers.length})
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setDueFilter('due')}
+                        className={`px-2.5 py-1 rounded-lg text-xs font-semibold border transition ${
+                          dueFilter === 'due'
+                            ? 'bg-orange-600/50 border-orange-400/70 text-orange-100'
+                            : 'bg-black/25 border-white/10 text-orange-300 hover:bg-orange-600/20'
+                        }`}
+                      >
+                        বাকি ({dueCustomersCount})
+                      </button>
+                    </div>
+                  </div>
+
                   <input
                     type="text"
                     value={searchTerm}
                     onChange={(e) => setSearchTerm(e.target.value)}
-                    placeholder="নাম বা মোবাইল দিয়ে খুঁজুন..."
+                    placeholder="নাম বা মোবাইল দিয়ে খুঁজুন..."
                     className="w-full bg-black/30 border border-white/15 rounded-lg px-3 py-2 text-sm text-white placeholder-gray-300 focus:outline-none focus:border-blue-500"
                   />
 
@@ -434,23 +632,37 @@ export default function CustomersPage() {
                     {loadingCustomers ? (
                       <p className="text-sm text-gray-300 py-4 text-center">লোড হচ্ছে...</p>
                     ) : filteredCustomers.length === 0 ? (
-                      <p className="text-sm text-gray-300 py-4 text-center">কোনো কাস্টমার পাওয়া যায়নি।</p>
+                      <p className="text-sm text-gray-300 py-4 text-center">
+                        {dueFilter === 'due'
+                          ? 'কারও বাকি টাকা নেই।'
+                          : 'কোনো কাস্টমার পাওয়া যায়নি।'}
+                      </p>
                     ) : (
                       filteredCustomers.map((customer) => {
                         const active = String(customer.id) === String(selectedCustomerId);
+                        const dueAmt = dueByCustomer[String(customer.id)] || 0;
                         return (
                           <button
                             key={customer.id}
                             type="button"
                             onClick={() => setSelectedCustomerId(String(customer.id))}
-                            className={`w-full text-left p-3 rounded-lg border transition ${
+                            className={`w-full text-left p-3 rounded-lg border transition flex items-center justify-between gap-2 ${
                               active
                                 ? 'bg-blue-600/30 border-blue-400/50 text-white'
                                 : 'bg-black/25 border-white/10 text-gray-200 hover:bg-black/40'
                             }`}
                           >
-                            <p className="font-bold text-sm">{customer.name || 'Unnamed Customer'}</p>
-                            <p className="text-xs text-gray-300">{customer.phone || 'N/A'}</p>
+                            <div className="min-w-0">
+                              <p className="font-bold text-sm truncate">
+                                {customer.name || 'Unnamed Customer'}
+                              </p>
+                              <p className="text-xs text-gray-300">{customer.phone || 'N/A'}</p>
+                            </div>
+                            {dueAmt > 0 && (
+                              <span className="shrink-0 px-2 py-0.5 rounded bg-orange-500/25 border border-orange-400/40 text-orange-300 text-xs font-bold">
+                                বাকি ৳{dueAmt}
+                              </span>
+                            )}
                           </button>
                         );
                       })
@@ -470,10 +682,21 @@ export default function CustomersPage() {
                         মোবাইল: {selectedCustomer?.phone || 'N/A'} | পেমেন্ট মেথড: {summary.paymentMethodsText}
                       </p>
                     </div>
+
+                    {selectedCustomer && (
+                      <button
+                        type="button"
+                        disabled={deletingCustomer}
+                        onClick={() => handleDeleteCustomerEverywhere(selectedCustomer)}
+                        className="px-3 py-1.5 rounded-lg bg-red-600/80 hover:bg-red-600 disabled:opacity-50 border border-red-400/40 text-white text-xs font-semibold transition"
+                      >
+                        {deletingCustomer ? 'মুছছে...' : '🗑️ ডিলিট (সব ডাটা)'}
+                      </button>
+                    )}
                   </div>
 
                   {loadingSales ? (
-                    <p className="text-sm text-gray-300 py-6 text-center">বিক্রয়ের তথ্য লোড হচ্ছে...</p>
+                    <p className="text-sm text-gray-300 py-6 text-center">বিক্রয়ের তথ্য লোড হচ্ছে...</p>
                   ) : customerSales.length === 0 ? (
                     <p className="text-sm text-gray-300 py-6 text-center">এই কাস্টমারের কোনো সেলস রেকর্ড নেই।</p>
                   ) : (
@@ -487,7 +710,7 @@ export default function CustomersPage() {
                           >
                             <div>
                               <p className="font-bold text-sm text-white">
-                                ইনভয়েস #{sale.id} — {sale.sale_date || 'N/A'}
+                                ইনভয়েস #{sale.id} — {sale.sale_date || 'N/A'}
                               </p>
                               <p className="text-xs text-gray-300">
                                 মোট: ৳ {Number(sale.total_amount || 0)} | জমা: ৳ {Number(sale.paid_amount || 0)} | বাকি: ৳ {dueVal}
@@ -558,9 +781,9 @@ export default function CustomersPage() {
                         <thead>
                           <tr className="border-b border-white/15 text-gray-300">
                             <th className="py-2 pr-3">পণ্য</th>
-                            <th className="py-2 px-3">সাপ্লায়ার</th>
+                            <th className="py-2 px-3">সাপ্লায়ার</th>
                             <th className="py-2 px-3">পরিমাণ</th>
-                            <th className="py-2 px-3">নেট বিক্রয়</th>
+                            <th className="py-2 px-3">নেট বিক্রয়</th>
                             <th className="py-2 pl-3 text-right">প্রফিট</th>
                           </tr>
                         </thead>
