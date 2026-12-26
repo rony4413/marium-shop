@@ -316,12 +316,27 @@ export default function Dashboard() {
       .limit(10);
 
     const combinedResults: any[] = [];
+    const inStockSerialCountByProduct = new Map<string, number>();
+
+    if (products) {
+      products.forEach((p: any) => {
+        const inStockCount = (p.product_serials || []).filter((s: any) => s.status === 'in_stock').length;
+        inStockSerialCountByProduct.set(String(p.id), inStockCount);
+      });
+    }
 
     if (serials) {
-      serials.forEach((s) => {
+      serials.forEach((s: any) => {
         const prod = s.products as any;
         if (!prod || s.status === 'sold') return;
         if (prod.stock_qty !== undefined && Number(prod.stock_qty) <= 0) return;
+
+        const mappedCount = inStockSerialCountByProduct.get(String(prod.id));
+        const effectiveStock = prod.track_serial
+          ? (mappedCount !== undefined ? mappedCount : Number(prod.stock_qty ?? 0))
+          : Number(prod.stock_qty ?? 0);
+
+        if (effectiveStock <= 0) return;
 
         combinedResults.push({
           type: 'serial',
@@ -331,15 +346,17 @@ export default function Dashboard() {
           name: prod.name,
           sell_price: prod.sell_price,
           purchase_price: prod.purchase_price,
-          stock_qty: prod.stock_qty ?? 1,
+          stock_qty: effectiveStock,
           status: s.status,
         });
       });
     }
 
     if (products) {
-      products.forEach((p) => {
-        if (Number(p.stock_qty || 0) <= 0) return;
+      products.forEach((p: any) => {
+        const inStockCount = (p.product_serials || []).filter((s: any) => s.status === 'in_stock').length;
+        const effectiveStock = p.track_serial ? inStockCount : Number(p.stock_qty ?? 0);
+        if (effectiveStock <= 0) return;
 
         if (p.track_serial) {
           (p.product_serials || []).forEach((s: any) => {
@@ -352,7 +369,7 @@ export default function Dashboard() {
                 name: p.name,
                 sell_price: p.sell_price,
                 purchase_price: p.purchase_price,
-                stock_qty: p.stock_qty,
+                stock_qty: effectiveStock,
                 status: s.status,
               });
             }
@@ -365,7 +382,7 @@ export default function Dashboard() {
               name: p.name,
               sell_price: p.sell_price,
               purchase_price: p.purchase_price,
-              stock_qty: p.stock_qty,
+              stock_qty: effectiveStock,
             });
           }
         }
@@ -1267,4 +1284,5 @@ export default function Dashboard() {
     </div>
   );
 }
+
 
