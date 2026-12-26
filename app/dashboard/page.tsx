@@ -71,6 +71,38 @@ export default function Dashboard() {
   const [paidAmount, setPaidAmount] = useState('');
   const [paymentMethod, setPaymentMethod] = useState('ক্যাশ');
   const [warranty, setWarranty] = useState('');
+  const [itemWarranties, setItemWarranties] = useState<Record<string, string>>({});
+  const [selectedWarrantyKey, setSelectedWarrantyKey] = useState<string>('');
+  const [warrantyInput, setWarrantyInput] = useState<string>('');
+
+  const getWarrantyItemKey = (item: any, idx: number) =>
+    String(item?.serial_no ?? item?.serial_id ?? item?.product_id ?? item?.id ?? idx);
+
+  const availableWarrantyItems = (cart || []).filter((item: any, idx: number) => {
+    const key = getWarrantyItemKey(item, idx);
+    return !Object.prototype.hasOwnProperty.call(itemWarranties, key);
+  });
+
+  const handleAddItemWarranty = () => {
+    const trimmed = warrantyInput.trim();
+    if (!selectedWarrantyKey || !trimmed) return;
+    setItemWarranties(prev => ({ ...prev, [selectedWarrantyKey]: trimmed }));
+    setWarrantyInput('');
+    const nextItem = (cart || []).find((item: any, idx: number) => {
+      const k = getWarrantyItemKey(item, idx);
+      return k !== selectedWarrantyKey && !Object.prototype.hasOwnProperty.call(itemWarranties, k);
+    });
+    setSelectedWarrantyKey(nextItem ? getWarrantyItemKey(nextItem, 0) : '');
+  };
+
+  const handleRemoveItemWarranty = (key: string) => {
+    setItemWarranties(prev => {
+      const copy = { ...prev };
+      delete copy[key];
+      return copy;
+    });
+    setSelectedWarrantyKey(key);
+  };
   const [dueDate, setDueDate] = useState('');
   const [specialNote, setSpecialNote] = useState('');
 
@@ -411,6 +443,8 @@ export default function Dashboard() {
     setPaidAmount('');
     setPaymentMethod('ক্যাশ');
     setWarranty('');
+    setItemWarranties({});
+    setWarrantyInput('');
     setDueDate('');
     setSpecialNote('');
   };
@@ -493,9 +527,10 @@ export default function Dashboard() {
       await supabase.from('sale_items').insert(saleItems);
       try {
         const wMap: Record<string, string> = {};
+        const wMap: Record<string, string> = {};
         cart.forEach((it: any, idx: number) => {
-          const key = String(it.serial_id || it.product_id || idx);
-          const val = (it.warranty || warranty || '').trim();
+          const key = getWarrantyItemKey(it, idx);
+          const val = (itemWarranties[key] || '').trim();
           if (val) wMap[key] = val;
         });
         localStorage.setItem('item_warranties_' + String(saleData.id), JSON.stringify(wMap));
@@ -1100,6 +1135,33 @@ export default function Dashboard() {
                         <label className="block text-xs font-semibold text-gray-200 mb-1">
                           ওয়ারেন্টি / গ্যারান্টি
                         </label>
+<div data-warranty-chip-ui className="space-y-2 mb-2">
+  {Object.keys(itemWarranties).length > 0 && (
+    <div className="flex flex-wrap gap-1.5">
+      {Object.entries(itemWarranties).map(([k, v]) => {
+        const found = (cart || []).find((it: any, i: number) => getWarrantyItemKey(it, i) === k);
+        const label = found?.name || found?.title || k;
+        return (
+          <span key={k} className="inline-flex items-center gap-1.5 rounded-full bg-slate-700 px-2.5 py-1 text-xs text-white">
+            <span>{label}: <strong>{v}</strong></span>
+            <button type="button" onClick={() => handleRemoveItemWarranty(k)} className="text-red-300 hover:text-white">×</button>
+          </span>
+        );
+      })}
+    </div>
+  )}
+  <div className="flex gap-2">
+    <select value={selectedWarrantyKey} onChange={(e) => setSelectedWarrantyKey(e.target.value)} disabled={availableWarrantyItems.length === 0} className="w-1/2 rounded border border-slate-600 bg-slate-800 px-2.5 py-2 text-sm text-white disabled:opacity-50">
+      <option value="">{availableWarrantyItems.length === 0 ? 'সব আইটেমের ওয়ারেন্টি দেওয়া হয়েছে' : 'আইটেম সিলেক্ট করুন'}</option>
+      {availableWarrantyItems.map((it: any, i: number) => {
+        const k = getWarrantyItemKey(it, i);
+        return <option key={k} value={k}>{it?.name || it?.title || ('Item ' + (i + 1))}</option>;
+      })}
+    </select>
+    <input type="text" value={warrantyInput} onChange={(e) => setWarrantyInput(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && (e.preventDefault(), handleAddItemWarranty())} placeholder="যেমন: 1 Month" disabled={availableWarrantyItems.length === 0} className="flex-1 rounded border border-slate-600 bg-slate-800 px-2.5 py-2 text-sm text-white disabled:opacity-50" />
+    <button type="button" onClick={handleAddItemWarranty} disabled={availableWarrantyItems.length === 0 || !warrantyInput.trim()} className="rounded bg-blue-600 px-3 py-2 text-sm font-medium text-white disabled:opacity-50">যোগ</button>
+  </div>
+</div>
                         <input
                           type="text"
                           value={warranty}
