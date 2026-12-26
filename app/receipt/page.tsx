@@ -54,17 +54,33 @@ export default function Receipt() {
           over = true;
         }
 
-        let lo = 0.65;
-        let hi = MAX_SCALE;
-        for (let i = 0; i < 14; i += 1) {
+        const availW = page.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+        const baseH = inner.scrollHeight;
+        const baseW = inner.scrollWidth;
+
+        // Target ~88% of A4 height for low-item memos, while auto-shrinking for many items
+        const targetRatio = baseH < avail * 0.65 ? 0.92 : 0.98;
+        const heightCap = (avail * targetRatio) / Math.max(baseH, 1);
+        const widthCap = availW / Math.max(baseW, 1);
+
+        let targetScale = Math.min(MAX_SCALE, heightCap, widthCap);
+        if (targetScale < 1 && baseH <= avail) {
+          targetScale = Math.min(widthCap, 1);
+        }
+        targetScale = Math.max(0.6, Number(targetScale.toFixed(3)));
+
+        // Verify with actual scaled bounding box so nothing clips right or bottom
+        let lo = 0.6;
+        let hi = targetScale;
+        for (let i = 0; i < 12; i += 1) {
           const mid = (lo + hi) / 2;
           inner.style.width = `${100 / mid}%`;
           inner.style.transform = `scale(${mid})`;
           inner.style.transformOrigin = 'top left';
           const rect = inner.getBoundingClientRect();
-          const fitsHeight = rect.height <= avail + 8 && inner.scrollHeight * mid <= avail + 12;
-          const maxW = page.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight); const fitsWidth = rect.width <= maxW + 1 && inner.scrollWidth * mid <= maxW + 1;
-          if (fitsHeight && fitsWidth) lo = mid;
+          const okH = rect.height <= avail + 2;
+          const okW = rect.width <= availW + 2;
+          if (okH && okW) lo = mid;
           else hi = mid;
         }
         common = Math.min(common, lo);
@@ -217,10 +233,10 @@ export default function Receipt() {
                   </div>
                   <div className="flex-1 min-w-0 space-y-0.5">
                     <div className="flex items-baseline justify-between gap-8">
-                      <h1 className="text-base font-bold text-[#0b3b60] leading-tight whitespace-nowrap">
+                      <h1 className="text-sm font-bold text-[#0b3b60] leading-tight whitespace-nowrap">
                         Marium Computer &amp; Technology
                       </h1>
-                      <p className="text-sm font-bold text-gray-800 leading-tight whitespace-nowrap text-right shrink-0">
+                      <p className="text-xs font-bold text-gray-800 leading-tight whitespace-nowrap text-right shrink-0">
                         Joypurhat Pouro Market, 2nd Floor, Joypurhat
                       </p>
                     </div>
@@ -228,7 +244,7 @@ export default function Receipt() {
                       <p className="text-xs font-semibold text-blue-600 leading-tight whitespace-nowrap">
                         Computer sell and service
                       </p>
-                      <p className="text-xs font-bold text-gray-800 leading-tight whitespace-nowrap text-right">
+                      <p className="text-xs font-bold text-gray-800 leading-tight whitespace-nowrap text-right shrink-0">
                         📞 Mobile: 01873885519
                       </p>
                     </div>
@@ -530,6 +546,7 @@ export default function Receipt() {
     </div>
   );
 }
+
 
 
 
