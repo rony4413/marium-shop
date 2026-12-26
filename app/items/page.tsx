@@ -55,8 +55,9 @@ export default function Items() {
     return () => clearInterval(timer);
   }, []);
 
-  const total = products.length;
-  const shown = products.filter((p) => {
+  const activeProducts = products.filter((p) => (p.stock_qty || 0) > 0);
+  const total = activeProducts.length;
+  const shown = activeProducts.filter((p) => {
     const q = search.toLowerCase();
     const nameMatch = (p.name || '').toLowerCase().includes(q);
     const supplierMatch = getSupplierName(p).toLowerCase().includes(q);
@@ -269,7 +270,7 @@ export default function Items() {
                   <tbody>
                     {shown.map((p) => {
                       const serials = (p.product_serials || []).filter((s: any) => s.status === 'in_stock');
-                      const mismatch = p.track_serial && serials.length !== (p.stock_qty || 0);
+                      const mismatch = p.track_serial && serials.length > 0 && serials.length !== (p.stock_qty || 0);
                       const out = (p.stock_qty || 0) <= 0;
                       const supplierName = getSupplierName(p);
 
