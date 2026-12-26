@@ -44,25 +44,26 @@ export default function Receipt() {
 
         const cs = window.getComputedStyle(page);
         const avail =
-          page.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom) - 14;
+          page.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom) - 4;
 
         inner.style.width = '100%';
         inner.style.transform = 'none';
 
-        if (inner.offsetHeight > avail) {
+        const baseHeight = inner.scrollHeight;
+        if (baseHeight > avail) {
           over = true;
-          common = 1;
-          return;
         }
 
-        let lo = 1;
+        let lo = 0.65;
         let hi = MAX_SCALE;
-        for (let i = 0; i < 10; i += 1) {
+        for (let i = 0; i < 14; i += 1) {
           const mid = (lo + hi) / 2;
           inner.style.width = `${100 / mid}%`;
           inner.style.transform = `scale(${mid})`;
-          const fitsHeight = inner.offsetHeight * mid <= avail;
-          const fitsWidth = inner.scrollWidth <= inner.clientWidth + 1;
+          inner.style.transformOrigin = 'top left';
+          const rect = inner.getBoundingClientRect();
+          const fitsHeight = rect.height <= avail && inner.scrollHeight * mid <= avail + 2;
+          const fitsWidth = rect.width <= page.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight) + 2;
           if (fitsHeight && fitsWidth) lo = mid;
           else hi = mid;
         }
@@ -529,6 +530,7 @@ export default function Receipt() {
     </div>
   );
 }
+
 
 
 
