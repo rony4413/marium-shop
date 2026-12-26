@@ -11,6 +11,8 @@ const ITEMS_PER_PAGE = 10;
 // আইটেম কম থাকলে মেমো সর্বোচ্চ কতগুণ বড় হতে পারবে (1.5 = ১৫০%)
 const MAX_SCALE = 1.5;
 
+function toTitleCase(v?: string | null) { if (!v) return ""; return v.replace(/\b\p{L}/gu, (c) => c.toUpperCase()); }
+
 export default function Receipt() {
   const [saleData, setSaleData] = useState<any>(null);
   const [comboMap, setComboMap] = useState<Record<string, any[]>>({});
@@ -224,7 +226,7 @@ export default function Receipt() {
                   </div>
                   <div className="text-right shrink-0 space-y-1">
                     <p className="font-bold text-gray-800 whitespace-nowrap">
-                      📍 Joypurhat Pouro Market, 2nd Floor, Joypurhat
+                      Joypurhat Pouro Market, 2nd Floor, Joypurhat
                     </p>
                     <p className="mt-1 font-bold text-gray-800 whitespace-nowrap">📞 Mobile: 01873885519</p>
                   </div>
@@ -240,7 +242,7 @@ export default function Receipt() {
     📱 <strong>Mobile:</strong> {customer?.phone || saleData.customer_phone || 'N/A'}
   </p>
   <p className="text-gray-800">
-    📍 <strong>Address:</strong> {saleData.customer_address || saleData.address || customer?.address || 'N/A'}
+    <strong>Address:</strong> {saleData.customer_address || saleData.address || customer?.address || 'N/A'}
   </p>
   <p className="text-gray-800">
     💳 <strong>Payment Method:</strong> <strong className="pay-badge">{String(saleData.payment_method || saleData.paymentMethod || saleData.payment_type || saleData.method || 'CASH').toUpperCase()}</strong>
@@ -525,6 +527,7 @@ export default function Receipt() {
     </div>
   );
 }
+
 
 
 
