@@ -290,9 +290,9 @@ export default function Receipt() {
                               )}
                             </td>
                             <td className="py-1 px-2 text-center">
-                              {item.product_serials?.serial_no || item.serial_no || item.serial || 'N/A'}
+                              {(Array.isArray(item.product_serials) ? item.product_serials[0]?.serial_no : item.product_serials?.serial_no) || item.serial_no || item.serial || 'N/A'}
                             </td>
-                            <td className="py-1 px-2 text-center">{itemWarrantyMap[String(item.product_serials?.serial_no || item.serial_no || item.serial_id || item.product_id || index)] || itemWarrantyMap[String(item.serial_id || item.product_id || index)] || item.warranty || item.products?.warranty || 'N/A'}</td>
+                            <td className="py-1 px-2 text-center">{itemWarrantyMap[String(item.serial_id ?? '')] || itemWarrantyMap[String((Array.isArray(item.product_serials) ? item.product_serials[0]?.serial_no : item.product_serials?.serial_no) || item.serial_no || '')] || itemWarrantyMap[String(item.product_id ?? '')] || itemWarrantyMap[String(index)] || itemWarrantyMap[String(startIndex + index)] || item.warranty || item.products?.warranty || 'N/A'}</td>
                             <td className="py-1 px-2 text-center">{item.qty}</td>
                             <td className="py-1 px-2 text-right">
                               ৳ {Number(item.unit_price).toLocaleString()}
