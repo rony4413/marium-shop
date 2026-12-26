@@ -31,6 +31,9 @@ export default function Receipt() {
 
   // মেমোর সাইজ নিজে নিজে ঠিক করা: আইটেম কম থাকলে বড়, বেশি থাকলে স্বাভাবিক
     // [auto-fit-v2] proportional A4 auto-scaling (fits 1 page, never clips horizontally)
+    // [auto-fit-v3] proportional A4 auto-scaling via binary search
+  // - fills A4 page: 1-3 items -> up to ~140%, many items -> shrink below 100%
+  // - visual width always <= availW (no right-edge clipping)
   useEffect(() => {
     if (!saleData) return;
 
@@ -50,87 +53,64 @@ export default function Receipt() {
         const availW =
           page.clientWidth -
           parseFloat(pageCs.paddingLeft) -
-          parseFloat(pageCs.paddingRight) -
-          2;
+          parseFloat(pageCs.paddingRight);
         const availH =
           page.clientHeight -
           parseFloat(pageCs.paddingTop) -
-          parseFloat(pageCs.paddingBottom) -
-          2;
+          parseFloat(pageCs.paddingBottom);
         if (availW <= 0 || availH <= 0) return;
 
-        const innerCs = window.getComputedStyle(inner);
-        const padBorderX =
-          innerCs.boxSizing === 'border-box'
-            ? 0
-            : parseFloat(innerCs.paddingLeft) +
-              parseFloat(innerCs.paddingRight) +
-              parseFloat(innerCs.borderLeftWidth) +
-              parseFloat(innerCs.borderRightWidth);
-        const widthFor = (layoutWidth: number) =>
-          `${Math.max(1, Math.round(layoutWidth - padBorderX))}px`;
-
-        // 1) natural measurement (unscaled, full width)
         inner.style.transform = 'none';
         inner.style.transformOrigin = 'top left';
         inner.style.marginLeft = '0';
         inner.style.marginRight = '0';
         inner.style.width = '100%';
 
-        const baseW = inner.getBoundingClientRect().width;
-        const baseH = inner.scrollHeight;
-        if (baseW <= 0 || baseH <= 0) return;
+        const innerCs = window.getComputedStyle(inner);
+        const isBorderBox = innerCs.boxSizing === 'border-box';
+        const padX = isBorderBox
+          ? 0
+          : parseFloat(innerCs.paddingLeft) +
+            parseFloat(innerCs.paddingRight) +
+            parseFloat(innerCs.borderLeftWidth) +
+            parseFloat(innerCs.borderRightWidth);
+        const borderY =
+          parseFloat(innerCs.borderTopWidth) +
+          parseFloat(innerCs.borderBottomWidth);
 
-        // 2) iterate: narrow the layout width as the scale grows so the
-        //    *visual* width never exceeds availW, then re-measure height.
-        let scale = 1;
-        for (let i = 0; i < 6; i += 1) {
-          inner.style.width = widthFor(baseW / scale);
-          const layoutW = inner.getBoundingClientRect().width;
-          const layoutH = inner.scrollHeight;
-          if (layoutW <= 0 || layoutH <= 0) break;
+        // Layout width so that (layoutW + padX) * scale = availW
+        const layoutWFor = (s: number) => Math.max(1, availW / s - padX);
 
-          const next = Math.min(availH / layoutH, availW / layoutW, HARD_MAX);
-          if (!Number.isFinite(next) || next <= 0) break;
-          if (Math.abs(next - scale) < 0.004) {
-            scale = next;
-            break;
+        const visualHeightAt = (s: number) => {
+          inner.style.width = `${layoutWFor(s)}px`;
+          return (inner.scrollHeight + borderY) * s;
+        };
+
+        // Binary search: largest scale in [0.2, HARD_MAX] with visual height <= availH
+        let scale: number;
+        if (visualHeightAt(HARD_MAX) <= availH) {
+          scale = HARD_MAX;
+        } else {
+          let lo = 0.2;
+          let hi = HARD_MAX;
+          for (let i = 0; i < 10; i++) {
+            const mid = (lo + hi) / 2;
+            if (visualHeightAt(mid) <= availH) lo = mid;
+            else hi = mid;
           }
-          scale = next;
+          scale = lo;
         }
 
-        scale = Math.max(0.2, Math.min(scale, HARD_MAX));
-
-        // 3) apply
-        inner.style.transformOrigin = 'top left';
-        inner.style.width = widthFor(baseW / scale);
+        inner.style.width = `${layoutWFor(scale)}px`;
         inner.style.transform = `scale(${scale})`;
 
-        // 4) hard safety net - shrink if the rendered box still overflows
-        let rect = inner.getBoundingClientRect();
-        if (rect.width > availW + 0.5) {
-          scale *= availW / rect.width;
-          inner.style.width = widthFor(baseW / scale);
-          inner.style.transform = `scale(${scale})`;
-          rect = inner.getBoundingClientRect();
-        }
+        // Hard safety net against subpixel overflow
+        const rect = inner.getBoundingClientRect();
         if (rect.height > availH + 0.5) {
           scale *= availH / rect.height;
-          inner.style.width = widthFor(baseW / scale);
+          inner.style.width = `${layoutWFor(scale)}px`;
           inner.style.transform = `scale(${scale})`;
-          rect = inner.getBoundingClientRect();
           over = true;
-        }
-
-        // 5) horizontal position guard (in case the parent centers the block)
-        const pageRect = page.getBoundingClientRect();
-        const contentLeft = pageRect.left + parseFloat(pageCs.paddingLeft);
-        const contentRight = pageRect.right - parseFloat(pageCs.paddingRight);
-        let dx = 0;
-        if (rect.left < contentLeft - 0.5) dx = contentLeft - rect.left;
-        else if (rect.right > contentRight + 0.5) dx = contentRight - rect.right;
-        if (Math.abs(dx) > 0.5) {
-          inner.style.transform = `translateX(${dx}px) scale(${scale})`;
         }
 
         common = Math.min(common, scale);
