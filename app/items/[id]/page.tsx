@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 
 import { Suspense, useState, useEffect } from 'react';
 import { useParams, useRouter } from 'next/navigation';
@@ -28,6 +28,14 @@ function ItemDetailsContent() {
   const [loading, setLoading] = useState(true);
   const [busyId, setBusyId] = useState<string | number | null>(null);
   const [statusMsg, setStatusMsg] = useState('');
+  const [isEditingProduct, setIsEditingProduct] = useState(false);
+  const [editName, setEditName] = useState('');
+  const [editSupplier, setEditSupplier] = useState('');
+  const [editStock, setEditStock] = useState('');
+  const [editPurchasePrice, setEditPurchasePrice] = useState('');
+  const [editSellPrice, setEditSellPrice] = useState('');
+  const [savingProduct, setSavingProduct] = useState(false);
+  const [deletingProduct, setDeletingProduct] = useState(false);
 
   useEffect(() => {
     if (productId) {
@@ -203,6 +211,85 @@ function ItemDetailsContent() {
   const sellPrice = Number(product?.sell_price || 0);
   const unitProfit = sellPrice - purchasePrice;
   const supplierName = getSupplierName(product);
+
+  const openEditProduct = () => {
+    if (!product) return;
+    setEditName(product.name || '');
+    setEditSupplier(product.supplier || product.supplier_name || '');
+    setEditStock(String(product.stock_qty ?? 0));
+    setEditPurchasePrice(String(product.purchase_price ?? 0));
+    setEditSellPrice(String(product.sell_price ?? 0));
+    setIsEditingProduct(true);
+  };
+
+  const handleSaveProduct = async () => {
+    if (!product) return;
+    if (!editName.trim()) {
+      alert('পণ্যের নাম খালি রাখা যাবে না।');
+      return;
+    }
+    setSavingProduct(true);
+    setStatusMsg('');
+
+    const payload: any = {
+      name: editName.trim(),
+      stock_qty: Math.max(0, Number(editStock || 0)),
+      purchase_price: Math.max(0, Number(editPurchasePrice || 0)),
+      sell_price: Math.max(0, Number(editSellPrice || 0)),
+    };
+    if ('supplier' in product || !('supplier_name' in product)) {
+      payload.supplier = editSupplier.trim() || null;
+    } else {
+      payload.supplier_name = editSupplier.trim() || null;
+    }
+
+    const { error } = await supabase
+      .from('products')
+      .update(payload)
+      .eq('id', product.id);
+
+    setSavingProduct(false);
+    if (error) {
+      alert('আপডেট করতে সমস্যা হয়েছে: ' + error.message);
+      return;
+    }
+    setIsEditingProduct(false);
+    await loadData(String(product.id));
+    setStatusMsg('পণ্যটি সফলভাবে আপডেট করা হয়েছে।');
+  };
+
+  const handleDeleteProduct = async () => {
+    if (!product) return;
+    if (salesHistory.length > 0) {
+      alert('এই পণ্যটির বিক্রির হিস্ট্রি আছে, তাই সরাসরি ডিলিট করা যাবে না। চাইলে Edit করে স্টক 0 করে রাখতে পারেন।');
+      return;
+    }
+    const ok = window.confirm(`"${product.name}" এবং এর সব সিরিয়াল নম্বর স্থায়ীভাবে ডিলিট করতে চান?`);
+    if (!ok) return;
+
+    setDeletingProduct(true);
+    const { error: serErr } = await supabase
+      .from('product_serials')
+      .delete()
+      .eq('product_id', product.id);
+    if (serErr) {
+      setDeletingProduct(false);
+      alert('সিরিয়াল ডিলিট করতে সমস্যা হয়েছে: ' + serErr.message);
+      return;
+    }
+
+    const { error: prodErr } = await supabase
+      .from('products')
+      .delete()
+      .eq('id', product.id);
+    setDeletingProduct(false);
+    if (prodErr) {
+      alert('পণ্যটি ডিলিট করতে সমস্যা হয়েছে: ' + prodErr.message);
+      return;
+    }
+
+    router.push('/items');
+  };
 
   return (
     <div className="min-h-screen md:h-screen flex flex-col md:overflow-hidden bg-[#0f172a] text-white relative font-sans">
@@ -493,7 +580,99 @@ function ItemDetailsContent() {
         </div>
       </div>
 
-      <Footer />
+              {product && (
+          <div className="flex flex-wrap items-center gap-3 my-4">
+            <button
+              type="button"
+              onClick={openEditProduct}
+              className="px-4 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium transition-colors"
+            >
+              Edit Item
+            </button>
+            <button
+              type="button"
+              onClick={handleDeleteProduct}
+              disabled={deletingProduct}
+              className="px-4 py-2 rounded-lg bg-red-600 hover:bg-red-700 disabled:opacity-50 text-white text-sm font-medium transition-colors"
+            >
+              {deletingProduct ? 'Deleting...' : 'Delete Item'}
+            </button>
+          </div>
+        )}
+
+        {isEditingProduct && (
+          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4">
+            <div className="w-full max-w-md rounded-xl bg-gray-900 border border-white/20 p-5 text-white space-y-3">
+              <h3 className="text-lg font-semibold">পণ্য এডিট করুন</h3>
+              <div>
+                <label className="block text-xs text-gray-300 mb-1">পণ্যের নাম</label>
+                <input
+                  value={editName}
+                  onChange={(e) => setEditName(e.target.value)}
+                  className="w-full rounded-lg bg-black/40 border border-white/20 px-3 py-2 text-sm"
+                />
+              </div>
+              <div>
+                <label className="block text-xs text-gray-300 mb-1">সাপ্লায়ার</label>
+                <input
+                  value={editSupplier}
+                  onChange={(e) => setEditSupplier(e.target.value)}
+                  className="w-full rounded-lg bg-black/40 border border-white/20 px-3 py-2 text-sm"
+                />
+              </div>
+              <div className="grid grid-cols-3 gap-2">
+                <div>
+                  <label className="block text-xs text-gray-300 mb-1">স্টক</label>
+                  <input
+                    type="number"
+                    min="0"
+                    value={editStock}
+                    onChange={(e) => setEditStock(e.target.value)}
+                    className="w-full rounded-lg bg-black/40 border border-white/20 px-3 py-2 text-sm"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs text-gray-300 mb-1">ক্রয়মূল্য</label>
+                  <input
+                    type="number"
+                    min="0"
+                    value={editPurchasePrice}
+                    onChange={(e) => setEditPurchasePrice(e.target.value)}
+                    className="w-full rounded-lg bg-black/40 border border-white/20 px-3 py-2 text-sm"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs text-gray-300 mb-1">বিক্রয়মূল্য</label>
+                  <input
+                    type="number"
+                    min="0"
+                    value={editSellPrice}
+                    onChange={(e) => setEditSellPrice(e.target.value)}
+                    className="w-full rounded-lg bg-black/40 border border-white/20 px-3 py-2 text-sm"
+                  />
+                </div>
+              </div>
+              <div className="flex justify-end gap-2 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setIsEditingProduct(false)}
+                  className="px-4 py-2 rounded-lg bg-white/10 hover:bg-white/20 text-sm"
+                >
+                  বাতিল
+                </button>
+                <button
+                  type="button"
+                  onClick={handleSaveProduct}
+                  disabled={savingProduct}
+                  className="px-4 py-2 rounded-lg bg-green-600 hover:bg-green-700 disabled:opacity-50 text-sm font-medium"
+                >
+                  {savingProduct ? 'সেভ হচ্ছে...' : 'Save Changes'}
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+<Footer />
     </div>
   );
 }
