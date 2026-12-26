@@ -210,25 +210,27 @@ export default function Receipt() {
             >
               <div className="memo-inner">
                 {/* হেডার */}
-                <div className="flex justify-between items-center pb-1.5 mb-2 border-b-[3px] border-[#0b3b60]">
-                  <div className="flex items-center gap-2">
-                    <div className="w-10 h-10 relative shrink-0">
-                      <Image src="/logo.png" alt="Logo" fill className="object-contain" />
-                    </div>
-                    <div>
+                <div className="flex items-center gap-3 pb-1.5 mb-2 border-b-[3px] border-[#0b3b60]">
+                  <div className="w-10 h-10 relative shrink-0">
+                    <Image src="/logo.png" alt="Logo" fill className="object-contain" />
+                  </div>
+                  <div className="flex-1 min-w-0 space-y-0.5">
+                    <div className="flex items-baseline justify-between gap-8">
                       <h1 className="text-base font-bold text-[#0b3b60] leading-tight whitespace-nowrap">
-                        Marium Computer & Technology
+                        Marium Computer &amp; Technology
                       </h1>
-                      <p className="text-[10px] text-blue-600 font-semibold leading-tight whitespace-nowrap">
-                        Computer sell and service
+                      <p className="text-sm font-bold text-gray-800 leading-tight whitespace-nowrap text-right">
+                        Joypurhat Pouro Market, 2nd Floor, Joypurhat
                       </p>
                     </div>
-                  </div>
-                  <div className="text-right shrink-0 space-y-1">
-                    <p className="font-bold text-gray-800 whitespace-nowrap">
-                      Joypurhat Pouro Market, 2nd Floor, Joypurhat
-                    </p>
-                    <p className="mt-1 font-bold text-gray-800 whitespace-nowrap">📞 Mobile: 01873885519</p>
+                    <div className="flex items-baseline justify-between gap-8">
+                      <p className="text-xs font-semibold text-blue-600 leading-tight whitespace-nowrap">
+                        Computer sell and service
+                      </p>
+                      <p className="text-xs font-bold text-gray-800 leading-tight whitespace-nowrap text-right">
+                        📞 Mobile: 01873885519
+                      </p>
+                    </div>
                   </div>
                 </div>
 
@@ -236,13 +238,13 @@ export default function Receipt() {
                 <div className="flex justify-between mb-2">
                   <div className="bg-gray-50 px-2.5 py-1.5 rounded w-[49%] border border-gray-200 text-[11px] leading-snug">
   <p className="text-gray-800">
-    👤 <strong>Customer Name:</strong> {customer?.name || saleData.customer_name || 'General Customer'}
+    👤 <strong>Customer Name:</strong> {toTitleCase(customer?.name || saleData.customer_name || 'General Customer')}
   </p>
   <p className="text-gray-800">
     📱 <strong>Mobile:</strong> {customer?.phone || saleData.customer_phone || 'N/A'}
   </p>
   <p className="text-gray-800">
-    <strong>Address:</strong> {saleData.customer_address || saleData.address || customer?.address || 'N/A'}
+    <strong>Address:</strong> {toTitleCase(saleData.customer_address || saleData.address || customer?.address || 'N/A')}
   </p>
   <p className="text-gray-800">
     💳 <strong>Payment Method:</strong> <strong className="pay-badge">{String(saleData.payment_method || saleData.paymentMethod || saleData.payment_type || saleData.method || 'CASH').toUpperCase()}</strong>
@@ -527,6 +529,7 @@ export default function Receipt() {
     </div>
   );
 }
+
 
 
 
