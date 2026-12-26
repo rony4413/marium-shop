@@ -34,6 +34,9 @@ export default function Receipt() {
       // [auto-fit-v4] proportional A4 auto-scaling (height-fit + header text shrink)
   // - fills A4: 1-3 items up to ~140%, many items shrink below 100%
   // - never clips right edge: any text sticking past page width is slightly shrunk
+    // [auto-fit-v4] proportional A4 auto-scaling (height-fit + header text shrink)
+  // - fills A4: 1-3 items up to ~140%, many items shrink below 100%
+  // - never clips right edge: any text sticking past page width is slightly shrunk
   useEffect(() => {
     if (!saleData) return;
 
@@ -46,7 +49,6 @@ export default function Receipt() {
       let over = false;
       let common = HARD_MAX;
 
-      // shrink only the text elements that stick out past the scaled page width
       const shrinkToFitWidth = (root: HTMLElement) => {
         for (let pass = 0; pass < 14; pass += 1) {
           const limitRight = root.getBoundingClientRect().right + 0.5;
@@ -84,7 +86,6 @@ export default function Receipt() {
         const inner = page.querySelector<HTMLElement>('.memo-inner');
         if (!inner) return;
 
-        // restore any font-size shrink from a previous run
         inner.querySelectorAll<HTMLElement>('*').forEach((el) => {
           const origAttr = el.getAttribute('data-fit-orig-fs');
           if (origAttr) {
@@ -122,7 +123,6 @@ export default function Receipt() {
           parseFloat(innerCs.borderTopWidth) +
           parseFloat(innerCs.borderBottomWidth);
 
-        // Layout width so that the *visual* width equals availW at scale s
         const layoutWFor = (s: number) => Math.max(1, availW / s - padX);
 
         const visualHeightAt = (s: number) => {
@@ -130,7 +130,6 @@ export default function Receipt() {
           return (inner.scrollHeight + borderY) * s;
         };
 
-        // Binary search: largest scale in [HARD_MIN, HARD_MAX] with visual height <= availH
         let scale: number;
         if (visualHeightAt(HARD_MAX) <= availH) {
           scale = HARD_MAX;
@@ -150,10 +149,8 @@ export default function Receipt() {
         inner.style.width = `${layoutWFor(scale)}px`;
         inner.style.transform = `scale(${scale})`;
 
-        // Fix horizontal overflow (e.g. nowrap address line) without reducing scale
         shrinkToFitWidth(inner);
 
-        // Hard safety net against subpixel height overflow after text shrink
         const rect = inner.getBoundingClientRect();
         if (rect.height > availH + 0.5) {
           scale *= availH / rect.height;
