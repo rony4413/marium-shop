@@ -286,7 +286,7 @@ export default function Receipt() {
                               {String(startIndex + index + 1).padStart(2, '0')}
                             </td>
                             <td className="py-1 px-2 font-semibold">
-                              {item.products?.name}
+                              {toTitleCase(item.products?.name)}
                               {isCombo && (
                                 <span className="ml-1.5 text-[9px] px-1.5 py-0.5 rounded bg-gray-100 border border-gray-300 font-normal">
                                   Combo / PC Box
