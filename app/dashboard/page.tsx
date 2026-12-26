@@ -527,7 +527,6 @@ export default function Dashboard() {
       await supabase.from('sale_items').insert(saleItems);
       try {
         const wMap: Record<string, string> = {};
-        const wMap: Record<string, string> = {};
         cart.forEach((it: any, idx: number) => {
           const key = getWarrantyItemKey(it, idx);
           const val = (itemWarranties[key] || '').trim();
@@ -1275,3 +1274,4 @@ export default function Dashboard() {
     </div>
   );
 }
+
