@@ -233,27 +233,27 @@ export default function Receipt() {
                 {/* ইনভয়েস ও কাস্টমার তথ্য */}
                 <div className="flex justify-between mb-2">
                   <div className="bg-gray-50 px-2.5 py-1.5 rounded w-[49%] border border-gray-200 text-[11px] leading-snug">
-                    <p className="text-gray-800">
-                      📄 <strong>Invoice No:</strong> #INV-{saleData.id}
-                    </p>
-                    <p className="text-gray-800">
-                      📅 <strong>Date:</strong> {saleDate}
-                    </p>
-                  </div>
-                  <div className="bg-gray-50 px-2.5 py-1.5 rounded w-[49%] border border-gray-200 text-[11px] leading-snug">
-                    <p className="text-gray-800">
-                      👤 <strong>Customer Name:</strong> {customer?.name || 'General Customer'}
-                    </p>
-                    <p className="text-gray-800">
-                      📱 <strong>Mobile:</strong> {customer?.phone || 'N/A'}
-                    </p>
-                    <p className="text-gray-800">
-                      📍 <strong>Address:</strong> {customer?.address || saleData.customer_address || 'N/A'}
-                    </p>
-                    <p className="text-gray-800">
-                      💳 <strong>Payment Method:</strong> <strong className="pay-badge">{(saleData.payment_method || saleData.paymentMethod || 'CASH').toUpperCase()}</strong>
-                    </p>
-                  </div>
+  <p className="text-gray-800">
+    👤 <strong>Customer Name:</strong> {customer?.name || saleData.customer_name || 'General Customer'}
+  </p>
+  <p className="text-gray-800">
+    📱 <strong>Mobile:</strong> {customer?.phone || saleData.customer_phone || 'N/A'}
+  </p>
+  <p className="text-gray-800">
+    📍 <strong>Address:</strong> {saleData.customer_address || saleData.address || customer?.address || 'N/A'}
+  </p>
+  <p className="text-gray-800">
+    💳 <strong>Payment Method:</strong> <strong className="pay-badge">{String(saleData.payment_method || saleData.paymentMethod || saleData.payment_type || saleData.method || 'CASH').toUpperCase()}</strong>
+  </p>
+</div>
+<div className="bg-gray-50 px-2.5 py-1.5 rounded w-[49%] border border-gray-200 text-[11px] leading-snug">
+  <p className="text-gray-800">
+    📄 <strong>Invoice No:</strong> #INV-{saleData.id}
+  </p>
+  <p className="text-gray-800">
+    📅 <strong>Date:</strong> {saleDate}
+  </p>
+</div>
                 </div>
 
                 {/* প্রোডাক্ট টেবিল */}
@@ -290,9 +290,9 @@ export default function Receipt() {
                               )}
                             </td>
                             <td className="py-1 px-2 text-center">
-                              {item.product_serials?.serial_no || 'N/A'}
+                              {item.product_serials?.serial_no || item.serial_no || item.serial || 'N/A'}
                             </td>
-                            <td className="py-1 px-2 text-center">{itemWarrantyMap[String(item.serial_id || item.product_id || index)] || item.warranty || item.products?.warranty || warranty || 'N/A'}</td>
+                            <td className="py-1 px-2 text-center">{itemWarrantyMap[String(item.product_serials?.serial_no || item.serial_no || item.serial_id || item.product_id || index)] || itemWarrantyMap[String(item.serial_id || item.product_id || index)] || item.warranty || item.products?.warranty || 'N/A'}</td>
                             <td className="py-1 px-2 text-center">{item.qty}</td>
                             <td className="py-1 px-2 text-right">
                               ৳ {Number(item.unit_price).toLocaleString()}
