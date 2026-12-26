@@ -17,6 +17,7 @@ export default function Receipt() {
   const [showComboLines, setShowComboLines] = useState(true);
   const [loading, setLoading] = useState(true);
   const [warranty, setWarranty] = useState('');
+  const [itemWarrantyMap, setItemWarrantyMap] = useState<Record<string, string>>({});
   const [overflowing, setOverflowing] = useState(false);
   const [scalePercent, setScalePercent] = useState(100);
 
@@ -107,6 +108,10 @@ export default function Receipt() {
 
     if (data) {
       setSaleData(data);
+    try {
+      const raw = localStorage.getItem('item_warranties_' + String(data.id));
+      if (raw) setItemWarrantyMap(JSON.parse(raw));
+    } catch {}
 
       const comboProductIds = Array.from(
         new Set(
@@ -243,7 +248,10 @@ export default function Receipt() {
                       📱 <strong>Mobile:</strong> {customer?.phone || 'N/A'}
                     </p>
                     <p className="text-gray-800">
-                      💳 <strong>Payment Method:</strong> <strong className="pay-badge">CASH</strong>
+                      📍 <strong>Address:</strong> {customer?.address || saleData.customer_address || 'N/A'}
+                    </p>
+                    <p className="text-gray-800">
+                      💳 <strong>Payment Method:</strong> <strong className="pay-badge">{(saleData.payment_method || saleData.paymentMethod || 'CASH').toUpperCase()}</strong>
                     </p>
                   </div>
                 </div>
@@ -284,7 +292,7 @@ export default function Receipt() {
                             <td className="py-1 px-2 text-center">
                               {item.product_serials?.serial_no || 'N/A'}
                             </td>
-                            <td className="py-1 px-2 text-center">{warranty || 'N/A'}</td>
+                            <td className="py-1 px-2 text-center">{itemWarrantyMap[String(item.serial_id || item.product_id || index)] || item.warranty || item.products?.warranty || warranty || 'N/A'}</td>
                             <td className="py-1 px-2 text-center">{item.qty}</td>
                             <td className="py-1 px-2 text-right">
                               ৳ {Number(item.unit_price).toLocaleString()}

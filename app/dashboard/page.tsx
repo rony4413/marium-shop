@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
@@ -491,6 +491,15 @@ export default function Dashboard() {
       }));
 
       await supabase.from('sale_items').insert(saleItems);
+      try {
+        const wMap: Record<string, string> = {};
+        cart.forEach((it: any, idx: number) => {
+          const key = String(it.serial_id || it.product_id || idx);
+          const val = (it.warranty || warranty || '').trim();
+          if (val) wMap[key] = val;
+        });
+        localStorage.setItem('item_warranties_' + String(saleData.id), JSON.stringify(wMap));
+      } catch {}
 
       for (const item of cart) {
         if (item.type === 'serial') {
@@ -762,7 +771,7 @@ export default function Dashboard() {
                   <span className="text-lg">📦</span> Stock & Inventory
                 </Link>
                 <Link href="/customers" onClick={() => setMobileMenuOpen(false)} className={menuItem}>
-                  <span className="text-lg">👥</span> Customer Ledger
+                  <span className="text-lg">👥</span> All Customers
                 </Link>
                 <Link href="/profit" onClick={() => setMobileMenuOpen(false)} className={menuItem}>
                   <span className="text-lg">📊</span> Profit
@@ -804,7 +813,7 @@ export default function Dashboard() {
                 <span className="text-lg">📦</span> Stock & Inventory
               </Link>
               <Link href="/customers" className={menuItem}>
-                <span className="text-lg">👥</span> Customer Ledger
+                <span className="text-lg">👥</span> All Customers
               </Link>
               <Link href="/profit" className={menuItem}>
                 <span className="text-lg">📊</span> Profit
