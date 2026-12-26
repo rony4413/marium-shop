@@ -1,4 +1,4 @@
-﻿'use client';
+'use client';
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
@@ -30,82 +30,129 @@ export default function Receipt() {
   }, []);
 
   // মেমোর সাইজ নিজে নিজে ঠিক করা: আইটেম কম থাকলে বড়, বেশি থাকলে স্বাভাবিক
+    // [auto-fit-v2] proportional A4 auto-scaling (fits 1 page, never clips horizontally)
   useEffect(() => {
     if (!saleData) return;
 
     const fit = () => {
       const pageEls = Array.from(document.querySelectorAll<HTMLElement>('.memo-page'));
+      if (pageEls.length === 0) return;
+
+      const HARD_MAX = Math.min(MAX_SCALE, 1.4);
       let over = false;
-      let common = MAX_SCALE;
+      let common = HARD_MAX;
 
       pageEls.forEach((page) => {
         const inner = page.querySelector<HTMLElement>('.memo-inner');
         if (!inner) return;
 
-        const cs = window.getComputedStyle(page);
-        const avail =
-          page.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom) - 4;
+        const pageCs = window.getComputedStyle(page);
+        const availW =
+          page.clientWidth -
+          parseFloat(pageCs.paddingLeft) -
+          parseFloat(pageCs.paddingRight) -
+          2;
+        const availH =
+          page.clientHeight -
+          parseFloat(pageCs.paddingTop) -
+          parseFloat(pageCs.paddingBottom) -
+          2;
+        if (availW <= 0 || availH <= 0) return;
 
-        inner.style.width = '100%';
+        const innerCs = window.getComputedStyle(inner);
+        const padBorderX =
+          innerCs.boxSizing === 'border-box'
+            ? 0
+            : parseFloat(innerCs.paddingLeft) +
+              parseFloat(innerCs.paddingRight) +
+              parseFloat(innerCs.borderLeftWidth) +
+              parseFloat(innerCs.borderRightWidth);
+        const widthFor = (layoutWidth: number) =>
+          `${Math.max(1, Math.round(layoutWidth - padBorderX))}px`;
+
+        // 1) natural measurement (unscaled, full width)
         inner.style.transform = 'none';
+        inner.style.transformOrigin = 'top left';
+        inner.style.marginLeft = '0';
+        inner.style.marginRight = '0';
+        inner.style.width = '100%';
 
-        const baseHeight = inner.scrollHeight;
-        if (baseHeight > avail) {
+        const baseW = inner.getBoundingClientRect().width;
+        const baseH = inner.scrollHeight;
+        if (baseW <= 0 || baseH <= 0) return;
+
+        // 2) iterate: narrow the layout width as the scale grows so the
+        //    *visual* width never exceeds availW, then re-measure height.
+        let scale = 1;
+        for (let i = 0; i < 6; i += 1) {
+          inner.style.width = widthFor(baseW / scale);
+          const layoutW = inner.getBoundingClientRect().width;
+          const layoutH = inner.scrollHeight;
+          if (layoutW <= 0 || layoutH <= 0) break;
+
+          const next = Math.min(availH / layoutH, availW / layoutW, HARD_MAX);
+          if (!Number.isFinite(next) || next <= 0) break;
+          if (Math.abs(next - scale) < 0.004) {
+            scale = next;
+            break;
+          }
+          scale = next;
+        }
+
+        scale = Math.max(0.2, Math.min(scale, HARD_MAX));
+
+        // 3) apply
+        inner.style.transformOrigin = 'top left';
+        inner.style.width = widthFor(baseW / scale);
+        inner.style.transform = `scale(${scale})`;
+
+        // 4) hard safety net - shrink if the rendered box still overflows
+        let rect = inner.getBoundingClientRect();
+        if (rect.width > availW + 0.5) {
+          scale *= availW / rect.width;
+          inner.style.width = widthFor(baseW / scale);
+          inner.style.transform = `scale(${scale})`;
+          rect = inner.getBoundingClientRect();
+        }
+        if (rect.height > availH + 0.5) {
+          scale *= availH / rect.height;
+          inner.style.width = widthFor(baseW / scale);
+          inner.style.transform = `scale(${scale})`;
+          rect = inner.getBoundingClientRect();
           over = true;
         }
 
-        const availW = page.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
-        const baseH = inner.scrollHeight;
-        const baseW = inner.scrollWidth;
-
-        // Target ~88% of A4 height for low-item memos, while auto-shrinking for many items
-        const targetRatio = baseH < avail * 0.65 ? 0.92 : 0.98;
-        const heightCap = (avail * targetRatio) / Math.max(baseH, 1);
-        const widthCap = availW / Math.max(baseW, 1);
-
-        let targetScale = Math.min(MAX_SCALE, heightCap, widthCap);
-        if (targetScale < 1 && baseH <= avail) {
-          targetScale = Math.min(widthCap, 1);
+        // 5) horizontal position guard (in case the parent centers the block)
+        const pageRect = page.getBoundingClientRect();
+        const contentLeft = pageRect.left + parseFloat(pageCs.paddingLeft);
+        const contentRight = pageRect.right - parseFloat(pageCs.paddingRight);
+        let dx = 0;
+        if (rect.left < contentLeft - 0.5) dx = contentLeft - rect.left;
+        else if (rect.right > contentRight + 0.5) dx = contentRight - rect.right;
+        if (Math.abs(dx) > 0.5) {
+          inner.style.transform = `translateX(${dx}px) scale(${scale})`;
         }
-        targetScale = Math.max(0.6, Number(targetScale.toFixed(3)));
 
-        // Verify with actual scaled bounding box so nothing clips right or bottom
-        let lo = 0.6;
-        let hi = targetScale;
-        for (let i = 0; i < 12; i += 1) {
-          const mid = (lo + hi) / 2;
-          inner.style.width = `${100 / mid}%`;
-          inner.style.transform = `scale(${mid})`;
-          inner.style.transformOrigin = 'top left';
-          const rect = inner.getBoundingClientRect();
-          const okH = rect.height <= avail + 2;
-          const okW = rect.width <= availW + 2;
-          if (okH && okW) lo = mid;
-          else hi = mid;
-        }
-        common = Math.min(common, lo);
-      });
-
-      pageEls.forEach((page) => {
-        const inner = page.querySelector<HTMLElement>('.memo-inner');
-        if (!inner) return;
-        inner.style.width = `${100 / common}%`;
-        inner.style.transform = common === 1 ? 'none' : `scale(${common})`;
+        common = Math.min(common, scale);
       });
 
       setOverflowing(over);
       setScalePercent(Math.round(common * 100));
     };
 
-    const timer = setTimeout(fit, 150);
-    if (document.fonts && document.fonts.ready) {
-      document.fonts.ready.then(() => fit());
-    }
-    window.addEventListener('beforeprint', fit);
+    fit();
+    let raf2 = 0;
+    const raf1 = requestAnimationFrame(() => {
+      raf2 = requestAnimationFrame(fit);
+    });
+    const timer = window.setTimeout(fit, 150);
+    window.addEventListener('resize', fit);
 
     return () => {
-      clearTimeout(timer);
-      window.removeEventListener('beforeprint', fit);
+      cancelAnimationFrame(raf1);
+      cancelAnimationFrame(raf2);
+      window.clearTimeout(timer);
+      window.removeEventListener('resize', fit);
     };
   }, [saleData, showComboLines]);
 
