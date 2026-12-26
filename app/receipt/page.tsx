@@ -97,14 +97,14 @@ export default function Receipt() {
         id, sale_date, total_amount, paid_amount, due_amount, due_date, discount_amount, payment_method,
         customers ( name, phone, address ),
         sale_items (
-          qty, unit_price, total_price, product_id, serial_id, serial_no,
+          qty, unit_price, total_price, product_id, serial_id,
           products ( id, name, entry_type ),
           product_serials ( serial_no )
         )
       `)
       .order('created_at', { ascending: false })
       .limit(1)
-      .single();
+      .maybeSingle();
 
     if (data) {
       setSaleData(data);
@@ -525,4 +525,5 @@ export default function Receipt() {
     </div>
   );
 }
+
 
