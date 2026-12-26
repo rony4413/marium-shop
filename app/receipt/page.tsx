@@ -224,9 +224,9 @@ export default function Receipt() {
                   </div>
                   <div className="text-right text-[10px] bg-gray-50 px-2 py-1 rounded border border-gray-300 leading-tight shrink-0">
                     <p className="font-bold text-gray-800 whitespace-nowrap">
-                      📍 Joypurhat Pour Market, 2nd Floor, Joypurhat
+                      📍 Joypurhat Pouro Market, 2nd Floor, Joypurhat
                     </p>
-                    <p className="font-bold text-gray-800 whitespace-nowrap">📞 Mobile: 01873885519</p>
+                    <p className="mt-1 font-bold text-gray-800 whitespace-nowrap">📞 Mobile: 01873885519</p>
                   </div>
                 </div>
 
@@ -525,5 +525,7 @@ export default function Receipt() {
     </div>
   );
 }
+
+
 
 
