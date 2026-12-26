@@ -94,10 +94,10 @@ export default function Receipt() {
     const { data } = await supabase
       .from('sales')
       .select(`
-        id, sale_date, total_amount, paid_amount, due_amount, due_date, discount_amount,
-        customers ( name, phone ),
+        id, sale_date, total_amount, paid_amount, due_amount, due_date, discount_amount, payment_method,
+        customers ( name, phone, address ),
         sale_items (
-          qty, unit_price, total_price, product_id,
+          qty, unit_price, total_price, product_id, serial_id, serial_no,
           products ( id, name, entry_type ),
           product_serials ( serial_no )
         )
@@ -525,3 +525,4 @@ export default function Receipt() {
     </div>
   );
 }
+
