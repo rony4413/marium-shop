@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
@@ -55,7 +55,7 @@ export default function Items() {
     return () => clearInterval(timer);
   }, []);
 
-  const total = products.reduce((sum, p) => sum + (p.stock_qty || 0), 0);
+  const total = products.length;
   const shown = products.filter((p) => {
     const q = search.toLowerCase();
     const nameMatch = (p.name || '').toLowerCase().includes(q);
@@ -165,7 +165,7 @@ export default function Items() {
                   <span className="text-lg">📦</span> Stock & Inventory
                 </Link>
                 <Link href="/customers" onClick={() => setMobileMenuOpen(false)} className={menuItem}>
-                  <span className="text-lg">👥</span> Customer Ledger
+                  <span className="text-lg">👥</span> All Customers
                 </Link>
                 <Link href="/profit" onClick={() => setMobileMenuOpen(false)} className={menuItem}>
                   <span className="text-lg">📊</span> Profit
@@ -207,7 +207,7 @@ export default function Items() {
                 <span className="text-lg">📦</span> Stock & Inventory
               </Link>
               <Link href="/customers" className={menuItem}>
-                <span className="text-lg">👥</span> Customer Ledger
+                <span className="text-lg">👥</span> All Customers
               </Link>
               <Link href="/profit" className={menuItem}>
                 <span className="text-lg">📊</span> Profit
