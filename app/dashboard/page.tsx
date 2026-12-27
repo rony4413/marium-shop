@@ -1192,7 +1192,7 @@ export default function Dashboard() {
                         </label>
 <div data-warranty-chip-ui className="space-y-2 mb-2">
   {Object.keys(itemWarranties).length > 0 && (
-    <div className="flex flex-wrap gap-1.5">
+    <div className="grid grid-cols-1 sm:grid-cols-[150px_minmax(0,1fr)_auto] items-center gap-2 min-w-0">
       {Object.entries(itemWarranties).map(([k, v]) => {
         const found = (cart || []).find((it: any, i: number) => getWarrantyItemKey(it, i) === k);
         const label = found?.name || found?.title || k;
@@ -1323,6 +1323,7 @@ export default function Dashboard() {
     </div>
   );
 }
+
 
 
 
