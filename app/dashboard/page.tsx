@@ -478,7 +478,7 @@ export default function Dashboard() {
 
   const handleSale = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (cart.length === 0) return alert('কার্টে কোনো পণ্য নেই!');
+    if (cart.length === 0 && !(Math.max(0, Number(extraChargeAmount) || 0) > 0)) return alert('কার্টে কোনো পণ্য নেই!');
     if (due > 0 && !dueDate) return alert('বাকি টাকা থাকলে পরিশোধের তারিখ দেওয়া বাধ্যতামূলক!');
 
     setLoading(true);
@@ -1287,7 +1287,7 @@ export default function Dashboard() {
 
                     <button
                       type="submit"
-                      disabled={loading || cart.length === 0}
+                      disabled={loading || (cart.length === 0 && !(Math.max(0, Number(extraChargeAmount) || 0) > 0))}
                       onClick={handleSale}
                       className={`w-full mt-4 font-bold py-3 rounded-xl transition ${
                         loading || cart.length === 0
