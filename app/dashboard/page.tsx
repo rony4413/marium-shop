@@ -90,11 +90,11 @@ export default function Dashboard() {
     if (!selectedWarrantyKey || !trimmed) return;
     setItemWarranties(prev => ({ ...prev, [selectedWarrantyKey]: trimmed }));
     setWarrantyInput('');
-    const nextItem = (cart || []).find((item: any, idx: number) => {
+    const nextEntry = (cart || []).map((item: any, idx: number) => ({ item, idx })).find(({ item, idx }) => {
       const k = getWarrantyItemKey(item, idx);
       return k !== selectedWarrantyKey && !Object.prototype.hasOwnProperty.call(itemWarranties, k);
     });
-    setSelectedWarrantyKey(nextItem ? getWarrantyItemKey(nextItem, 0) : '');
+    setSelectedWarrantyKey(nextEntry ? getWarrantyItemKey(nextEntry.item, nextEntry.idx) : '');
   };
 
   const handleRemoveItemWarranty = (key: string) => {
@@ -1206,7 +1206,7 @@ export default function Dashboard() {
     </div>
   )}
   <div className="flex gap-2">
-    <select value={selectedWarrantyKey} onChange={(e) => setSelectedWarrantyKey(e.target.value)} disabled={availableWarrantyItems.length === 0} className="w-1/2 rounded border border-slate-600 bg-slate-800 px-2.5 py-2 text-sm text-white disabled:opacity-50">
+    <select value={selectedWarrantyKey} onChange={(e) => setSelectedWarrantyKey(e.target.value)} disabled={availableWarrantyItems.length === 0} className="w-full sm:w-44 shrink-0 rounded border border-slate-600 bg-slate-800 px-2.5 py-2 text-sm text-white disabled:opacity-50">
       <option value="">{availableWarrantyItems.length === 0 ? 'সব আইটেমের ওয়ারেন্টি দেওয়া হয়েছে' : 'আইটেম সিলেক্ট করুন'}</option>
       {availableWarrantyItems.map((it: any, i: number) => {
         const k = getWarrantyItemKey(it, i);
@@ -1323,6 +1323,7 @@ export default function Dashboard() {
     </div>
   );
 }
+
 
 
 
