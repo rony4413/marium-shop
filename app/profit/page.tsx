@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 
 import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
@@ -54,6 +54,7 @@ export default function ProfitPage() {
           id,
           sale_date,
           discount_amount,
+          extra_charge_amount,
           customers ( name, phone )
         )
       `)
@@ -112,6 +113,8 @@ export default function ProfitPage() {
         productCost,
         productSell,
         discountShare,
+        saleId: item.sales?.id ?? item.sale_id ?? null,
+        extraCharge: Number(item.sales?.extra_charge_amount) || 0,
         itemProfit,
       };
     });
@@ -140,8 +143,11 @@ export default function ProfitPage() {
     const totalCost = visibleItems.reduce((sum, r) => sum + r.productCost, 0);
     const totalSell = visibleItems.reduce((sum, r) => sum + r.productSell, 0);
     const totalDiscount = visibleItems.reduce((sum, r) => sum + r.discountShare, 0);
-    const totalProfit = totalSell - totalDiscount - totalCost;
-    return { totalCost, totalSell, totalDiscount, totalProfit };
+    const extraMap = new Map<string, number>();
+    visibleItems.forEach((r: any) => { const k = String(r.saleId ?? ''); if (k) extraMap.set(k, Number(r.extraCharge) || 0); });
+    const totalExtraCharge = Array.from(extraMap.values()).reduce((s, v) => s + v, 0);
+    const totalProfit = totalSell - totalDiscount + totalExtraCharge - totalCost;
+    return { totalCost, totalSell, totalDiscount, totalExtraCharge, totalProfit };
   }, [visibleItems]);
 
   if (!authChecked) {
@@ -226,7 +232,7 @@ export default function ProfitPage() {
                 <span>📦</span> Stock & Inventory
               </Link>
               <Link href="/customers" className={menuItem} onClick={() => setMobileMenuOpen(false)}>
-                <span>👥</span> Customer Ledger
+                <span>👥</span> All Customers
               </Link>
               <Link
                 href="/profit"
@@ -267,7 +273,7 @@ export default function ProfitPage() {
                 <span className="text-lg">📦</span> Stock & Inventory
               </Link>
               <Link href="/customers" className={menuItem}>
-                <span className="text-lg">👥</span> Customer Ledger
+                <span className="text-lg">👥</span> All Customers
               </Link>
               <Link
                 href="/profit"
@@ -477,3 +483,8 @@ export default function ProfitPage() {
     </div>
   );
 }
+
+
+
+
+

@@ -68,6 +68,8 @@ export default function Dashboard() {
   const [customerPhone, setCustomerPhone] = useState('');
   const [customerAddress, setCustomerAddress] = useState('');
   const [discount, setDiscount] = useState('0');
+  const [extraChargeLabel, setExtraChargeLabel] = useState('');
+  const [extraChargeAmount, setExtraChargeAmount] = useState('0');
   const [paidAmount, setPaidAmount] = useState('');
   const [paymentMethod, setPaymentMethod] = useState('ক্যাশ');
   const [warranty, setWarranty] = useState('');
@@ -457,6 +459,8 @@ export default function Dashboard() {
     setCustomerPhone('');
     setCustomerAddress('');
     setDiscount('0');
+      setExtraChargeLabel('');
+      setExtraChargeAmount('0');
     setPaidAmount('');
     setPaymentMethod('ক্যাশ');
     setWarranty('');
@@ -519,6 +523,8 @@ export default function Dashboard() {
             total_amount: grandTotal,
             total_cost: cart.reduce((sum, item) => sum + item.purchase_price * item.qty, 0),
             discount_amount: discountAmount,
+          extra_charge_label: (Math.max(0, Number(extraChargeAmount) || 0) > 0) ? (extraChargeLabel.trim() || 'Service Charge') : null,
+          extra_charge_amount: Math.max(0, Number(extraChargeAmount) || 0),
             paid_amount: paid,
             due_amount: due,
             due_date: due > 0 ? dueDate : null,
@@ -1139,6 +1145,18 @@ export default function Dashboard() {
                           placeholder="৳ ০"
                         />
                       </div>
+          {/* EXTRA_CHARGE_BOX_START */}
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-3 mt-3">
+            <div className="md:col-span-2">
+              <label className="block text-sm font-medium text-gray-200 mb-1">Extra Charge Label (Service / Setup)</label>
+              <input type="text" value={extraChargeLabel} onChange={(e) => setExtraChargeLabel(e.target.value)} placeholder="Service Charge (Windows Setup & Cleaning)" className="w-full rounded-lg border border-blue-500/60 bg-slate-900 px-3 py-2 text-white" />
+            </div>
+            <div>
+              <label className="block text-sm font-medium text-gray-200 mb-1">Extra Charge Amount</label>
+              <input type="number" min={0} value={extraChargeAmount} onChange={(e) => setExtraChargeAmount(e.target.value)} placeholder="0" className="w-full rounded-lg border border-blue-500/60 bg-slate-900 px-3 py-2 text-white" />
+            </div>
+          </div>
+          {/* EXTRA_CHARGE_BOX_END */}
                       <div>
                         <label className="block text-xs font-semibold text-gray-200 mb-1">
                           ভাই পেমেন্টটা কিসে নিচ্ছেন?
@@ -1305,6 +1323,9 @@ export default function Dashboard() {
     </div>
   );
 }
+
+
+
 
 
 

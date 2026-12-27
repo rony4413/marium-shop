@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
@@ -248,6 +248,8 @@ export default function Receipt() {
   const discount = Number(saleData.discount_amount) || 0;
   const grandTotal = Number(saleData.total_amount) || 0;
   const subTotal = grandTotal + discount;
+  const extraChargeAmount = Number(saleData?.extra_charge_amount ?? saleData?.extraChargeAmount ?? 0) || 0;
+  const extraChargeLabel = (saleData?.extra_charge_label ?? saleData?.extraChargeLabel ?? 'Service Charge').toString().trim() || 'Service Charge';
   const paidAmount = Number(saleData.paid_amount) || 0;
   const dueAmount = Number(saleData.due_amount) || 0;
 
@@ -620,6 +622,7 @@ export default function Receipt() {
     </div>
   );
 }
+
 
 
 
