@@ -71,6 +71,7 @@ export default function Dashboard() {
   const [extraChargeLabel, setExtraChargeLabel] = useState('');
   const [extraChargeAmount, setExtraChargeAmount] = useState('0');
   const [extraLines, setExtraLines] = useState<Array<{ label: string; amount: string }>>([]);
+  const [saleStatus, setSaleStatus] = useState<'idle' | 'loading' | 'success' | 'error'>('idle');
   const [paidAmount, setPaidAmount] = useState('');
   const [paymentMethod, setPaymentMethod] = useState('ক্যাশ');
   const [warranty, setWarranty] = useState('');
@@ -490,10 +491,12 @@ export default function Dashboard() {
 
   const handleSale = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (cart.length === 0 && !(extraChargeNum > 0)) return alert('কার্টে কোনো পণ্য নেই!');
-    if (due > 0 && !dueDate) return alert('বাকি টাকা থাকলে পরিশোধের তারিখ দেওয়া বাধ্যতামূলক!');
+    if (cart.length === 0 && !(extraChargeNum > 0)) { setSaleStatus('error'); return alert('কার্টে কোনো পণ্য নেই!'); }
+    if (due > 0 && !dueDate) { setSaleStatus('error'); return alert('বাকি টাকা থাকলে পরিশোধের তারিখ দেওয়া বাধ্যতামূলক!'); }
 
     setLoading(true);
+    setSaleStatus('loading');
+      
 
     try {
       let customerId = null;
@@ -619,6 +622,7 @@ export default function Dashboard() {
       alert('বিক্রয় সফলভাবে সম্পন্ন হয়েছে!');
       localStorage.removeItem('marium_cart');
       localStorage.setItem('warranty', warranty);
+      setSaleStatus('success');
       resetCheckoutAndCart();
       setSearchQuery('');
       setSearchResults([]);
@@ -626,9 +630,11 @@ export default function Dashboard() {
       await fetchDashboardData();
       router.push('/receipt');
     } catch (error: any) {
+      setSaleStatus('error');
       alert(error.message);
     } finally {
       setLoading(false);
+        
     }
   };
 
@@ -1353,15 +1359,27 @@ export default function Dashboard() {
 
                     <button
                       type="submit"
-                      disabled={loading || (cart.length === 0 && !(extraChargeNum > 0))}
+                      disabled={loading || saleStatus === 'loading' || (cart.length === 0 && !(extraChargeNum > 0))}
                       onClick={handleSale}
                       className={`w-full mt-4 font-bold py-3 rounded-xl transition ${
-                        loading || cart.length === 0
+                        saleStatus === 'loading' || loading
+                          ? 'bg-gray-600 text-gray-300 cursor-not-allowed'
+                          : saleStatus === 'success'
+                          ? 'bg-emerald-600 text-white shadow-lg shadow-emerald-500/30'
+                          : saleStatus === 'error'
+                          ? 'bg-red-600 text-white shadow-lg shadow-red-500/30'
+                          : cart.length === 0 && !(extraChargeNum > 0)
                           ? 'bg-gray-600 text-gray-400'
                           : 'bg-blue-600 hover:bg-blue-700 text-white shadow-lg shadow-blue-500/30'
                       }`}
                     >
-                      {loading ? 'প্রসেস হচ্ছে...' : '✔️ বিক্রয় সম্পন্ন করুন'}
+                      {saleStatus === 'loading' || loading
+                        ? '⏳ প্রসেস হচ্ছে...'
+                        : saleStatus === 'success'
+                        ? '✅ বিক্রয় সম্পন্ন হয়েছে!'
+                        : saleStatus === 'error'
+                        ? '❌ সমস্যা হয়েছে — আবার চেষ্টা করুন'
+                        : '✔️ বিক্রয় সম্পন্ন করুন'}
                     </button>
                   </div>
                 </div>

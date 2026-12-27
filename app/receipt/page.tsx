@@ -515,14 +515,7 @@ export default function Receipt() {
                           <span>Paid Amount:</span>
                           <span className="font-semibold">৳ {paidAmount.toLocaleString()}</span>
                         </div>
-                        <div
-                          className={`flex justify-between py-0.5 px-2.5 font-bold ${
-                            dueAmount > 0 ? 'bg-red-50 text-red-700' : 'bg-green-50 text-green-700'
-                          }`}
-                        >
-                          <span>{dueAmount > 0 ? '⚠️' : '✅'} Due Amount:</span>
-                          <span>৳ {dueAmount.toLocaleString()}</span>
-                        </div>
+                        {dueAmount > 0 && (                           <div className="flex justify-between py-0.5 px-2.5 font-bold bg-red-50 text-red-700">                             <span>⚠️ Due Amount:</span>                             <span>৳ {dueAmount.toLocaleString()}</span>                           </div>                         )}
                       </div>
                     </div>
 
