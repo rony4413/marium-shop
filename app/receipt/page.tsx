@@ -442,7 +442,18 @@ export default function Receipt() {
                           <td className="py-1.5 px-2.5"></td>
                         </tr>
                       ))}
-                  </tbody>
+                                {extraChargeAmount > 0 && (
+                <tr className="border-t border-slate-200">
+                  <td className="px-3 py-2 text-center">{(items?.length || 0) + 1}</td>
+                  <td className="px-3 py-2 font-medium">{extraChargeLabel}</td>
+                  <td className="px-3 py-2 text-center">-</td>
+                  <td className="px-3 py-2 text-center">-</td>
+                  <td className="px-3 py-2 text-center">1</td>
+                  <td className="px-3 py-2 text-right">৳ {extraChargeAmount}</td>
+                  <td className="px-3 py-2 text-right font-semibold">৳ {extraChargeAmount}</td>
+                </tr>
+              )}
+            </tbody>
                 </table>
 
                 {/* শেষ পাতায় হিসাব, শর্তাবলী ও সাইন */}
