@@ -1089,15 +1089,16 @@ export default function Dashboard() {
                         ))}
                       </div>
                     )}
-                  {extraChargeNum > 0 && (
-                    <div className="flex items-center justify-between border-t border-slate-600/60 bg-blue-500/10 px-4 py-3 mt-2 rounded-lg">
-                      <div>
-                        <p className="text-sm font-semibold text-white">{extraChargeLabel.trim() || "Service Charge"}</p>
-                        <p className="text-xs text-blue-300">Extra Charge / Service</p>
-                      </div>
-                      <p className="text-sm font-bold text-blue-300">৳ {extraChargeNum}</p>
-                    </div>
-                  )}
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-3 mt-3">
+            <div className="md:col-span-2">
+              <label className="block text-sm font-medium text-gray-200 mb-1">Extra Charge Label (Service / Setup)</label>
+              <input type="text" value={extraChargeLabel} onChange={(e) => setExtraChargeLabel(e.target.value)} placeholder="Service Charge (Windows Setup & Cleaning)" className="w-full rounded-lg border border-blue-500/60 bg-slate-900 px-3 py-2 text-white" />
+            </div>
+            <div>
+              <label className="block text-sm font-medium text-gray-200 mb-1">Extra Charge Amount</label>
+              <input type="number" min={0} value={extraChargeAmount} onChange={(e) => setExtraChargeAmount(e.target.value)} onWheel={(e) => e.currentTarget.blur()} placeholder="0" className="w-full rounded-lg border border-blue-500/60 bg-slate-900 px-3 py-2 text-white" />
+            </div>
+          </div>
                   </div>
 
                   <div className="p-4 sm:p-5 bg-black/30 border-t border-white/10 rounded-b-xl">
@@ -1157,16 +1158,6 @@ export default function Dashboard() {
                         />
                       </div>
           {/* EXTRA_CHARGE_BOX_START */}
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-3 mt-3">
-            <div className="md:col-span-2">
-              <label className="block text-sm font-medium text-gray-200 mb-1">Extra Charge Label (Service / Setup)</label>
-              <input type="text" value={extraChargeLabel} onChange={(e) => setExtraChargeLabel(e.target.value)} placeholder="Service Charge (Windows Setup & Cleaning)" className="w-full rounded-lg border border-blue-500/60 bg-slate-900 px-3 py-2 text-white" />
-            </div>
-            <div>
-              <label className="block text-sm font-medium text-gray-200 mb-1">Extra Charge Amount</label>
-              <input type="number" min={0} value={extraChargeAmount} onChange={(e) => setExtraChargeAmount(e.target.value)} onWheel={(e) => e.currentTarget.blur()} placeholder="0" className="w-full rounded-lg border border-blue-500/60 bg-slate-900 px-3 py-2 text-white" />
-            </div>
-          </div>
           {/* EXTRA_CHARGE_BOX_END */}
                       <div>
                         <label className="block text-xs font-semibold text-gray-200 mb-1">
