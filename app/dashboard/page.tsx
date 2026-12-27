@@ -1205,7 +1205,7 @@ export default function Dashboard() {
       })}
     </div>
   )}
-  <div className="flex flex-wrap sm:flex-nowrap items-center gap-2 min-w-0">
+  <div className="grid grid-cols-1 sm:grid-cols-[150px_minmax(0,1fr)_auto] items-center gap-2 min-w-0">
     <select value={selectedWarrantyKey} onChange={(e) => setSelectedWarrantyKey(e.target.value)} disabled={availableWarrantyItems.length === 0} className="w-full sm:w-36 shrink-0 min-w-0 rounded border border-slate-600 bg-slate-800 px-2.5 py-2 text-sm text-white disabled:opacity-50">
       <option value="">{availableWarrantyItems.length === 0 ? 'সব আইটেমের ওয়ারেন্টি দেওয়া হয়েছে' : 'আইটেম সিলেক্ট করুন'}</option>
       {availableWarrantyItems.map((it: any, i: number) => {
