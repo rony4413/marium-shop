@@ -1155,7 +1155,7 @@ export default function Dashboard() {
             </div>
             <div>
               <label className="block text-sm font-medium text-gray-200 mb-1">Extra Charge Amount</label>
-              <input type="number" min={0} value={extraChargeAmount} onChange={(e) = onWheel={(e) => e.currentTarget.blur()}> setExtraChargeAmount(e.target.value)} placeholder="0" className="w-full rounded-lg border border-blue-500/60 bg-slate-900 px-3 py-2 text-white" />
+              <input type="number" min={0} value={extraChargeAmount} onChange={(e) => setExtraChargeAmount(e.target.value)} onWheel={(e) => e.currentTarget.blur()} placeholder="0" className="w-full rounded-lg border border-blue-500/60 bg-slate-900 px-3 py-2 text-white" />
             </div>
           </div>
           {/* EXTRA_CHARGE_BOX_END */}
