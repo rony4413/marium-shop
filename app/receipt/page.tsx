@@ -277,7 +277,7 @@ export default function Receipt() {
         >
           {overflowing
             ? '⚠️ কোনো পাতার লেখা A4 এর বাইরে চলে যাচ্ছে। আমাকে জানান, ছোট করে দেব।'
-            : `✅ সব লেখা A4 পাতার ভেতরে ধরেছে। মোট পাতা: ${totalPages}, মোট আইটেম: ${items.length}, মেমোর সাইজ: ${scalePercent}%`}
+            : `✅ সব লেখা A4 পাতার ভেতরে ধরেছে। মোট পাতা: ${totalPages}, মোট আইটেম: ${(items.length + (extraChargeAmount > 0 ? 1 : 0))}, মেমোর সাইজ: ${scalePercent}%`}
         </div>
 
         <button
@@ -444,7 +444,7 @@ export default function Receipt() {
                       ))}
                                 {extraChargeAmount > 0 && (
                 <tr className="border-t border-slate-200">
-                  <td className="px-3 py-2 text-center">{(items?.length || 0) + 1}</td>
+                  <td className="px-3 py-2 text-center">{items.length > 0 ? items.length + 1 : 1}</td>
                   <td className="px-3 py-2 font-medium">{extraChargeLabel}</td>
                   <td className="px-3 py-2 text-center">-</td>
                   <td className="px-3 py-2 text-center">-</td>
