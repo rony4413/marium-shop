@@ -244,7 +244,9 @@ export default function Dashboard() {
 
   const subTotal = cart.reduce((sum, item) => sum + item.sell_price * item.qty, 0);
   const discountAmount = Math.max(0, Number(discount) || 0);
-  const grandTotal = subTotal - discountAmount;
+  const extraChargeNum = Math.max(0, Number(extraChargeAmount) || 0);
+
+  const grandTotal = subTotal - discountAmount + extraChargeNum;
   const paid = Math.max(0, Number(paidAmount) || 0);
   const due = grandTotal - paid;
 
@@ -1153,7 +1155,7 @@ export default function Dashboard() {
             </div>
             <div>
               <label className="block text-sm font-medium text-gray-200 mb-1">Extra Charge Amount</label>
-              <input type="number" min={0} value={extraChargeAmount} onChange={(e) => setExtraChargeAmount(e.target.value)} placeholder="0" className="w-full rounded-lg border border-blue-500/60 bg-slate-900 px-3 py-2 text-white" />
+              <input type="number" min={0} value={extraChargeAmount} onChange={(e) = onWheel={(e) => e.currentTarget.blur()}> setExtraChargeAmount(e.target.value)} placeholder="0" className="w-full rounded-lg border border-blue-500/60 bg-slate-900 px-3 py-2 text-white" />
             </div>
           </div>
           {/* EXTRA_CHARGE_BOX_END */}

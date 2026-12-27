@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 
 import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
@@ -215,7 +215,7 @@ export default function ProfitReportPage() {
                 <span>📦</span> Stock & Inventory
               </Link>
               <Link href="/customers" className={menuItem} onClick={() => setMobileMenuOpen(false)}>
-                <span>👥</span> Customer Ledger
+                <span>👥</span> All Customers
               </Link>
               <Link
                 href="/reports"
@@ -257,7 +257,7 @@ export default function ProfitReportPage() {
                 <span className="text-lg">📦</span> Stock & Inventory
               </Link>
               <Link href="/customers" className={menuItem}>
-                <span className="text-lg">👥</span> Customer Ledger
+                <span className="text-lg">👥</span> All Customers
               </Link>
               <Link
                 href="/reports"

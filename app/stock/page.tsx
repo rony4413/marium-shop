@@ -270,22 +270,51 @@ export default function StockIn() {
               </div>
             )}
 
-            <div className="md:col-span-2">
-              <label className="block text-sm font-medium text-gray-300 mb-1">
-                {entryType === 'combo' ? 'কম্বো / ফুল পিসির নাম' : 'প্রোডাক্টের নাম'}
-              </label>
-              <input
-                type="text"
-                value={productName}
-                onChange={(e) => setProductName(e.target.value)}
-                className="w-full bg-black/20 border border-white/10 p-2.5 rounded-lg focus:outline-none focus:border-blue-500 text-white text-sm sm:text-base"
-                placeholder={
-                  entryType === 'combo'
-                    ? 'যেমন: Core i5 6th Gen Full PC Package'
-                    : 'যেমন: Intel Core i5 6th Gen'
-                }
-                required
-              />
+            {/* নাম ও ১ম লাইনেই রেট (ক্রয় ও বিক্রয় মূল্য) */}
+            <div className={entryType === 'combo' ? 'md:col-span-2 grid grid-cols-1 sm:grid-cols-12 gap-3' : 'md:col-span-2'}>
+              <div className={entryType === 'combo' ? 'sm:col-span-6' : ''}>
+                <label className="block text-sm font-medium text-gray-300 mb-1">
+                  {entryType === 'combo' ? 'কম্বো / ফুল পিসির নাম' : 'প্রোডাক্টের নাম'}
+                </label>
+                <input
+                  type="text"
+                  value={productName}
+                  onChange={(e) => setProductName(e.target.value)}
+                  className="w-full bg-black/20 border border-white/10 p-2.5 rounded-lg focus:outline-none focus:border-blue-500 text-white text-sm sm:text-base"
+                  placeholder={
+                    entryType === 'combo'
+                      ? 'যেমন: Core i5 6th Gen Full PC'
+                      : 'যেমন: Intel Core i5 6th Gen'
+                  }
+                  required
+                />
+              </div>
+
+              {entryType === 'combo' && (
+                <>
+                  <div className="sm:col-span-3">
+                    <label className="block text-sm font-medium text-emerald-300 mb-1">ক্রয় মূল্য (৳)</label>
+                    <input
+                      type="number"
+                      value={purchasePrice}
+                      onChange={(e) => setPurchasePrice(e.target.value)}
+                      className="w-full bg-black/20 border border-emerald-500/40 p-2.5 rounded-lg focus:outline-none focus:border-emerald-400 text-white text-sm sm:text-base"
+                      placeholder="মোট ক্রয়"
+                      required
+                    />
+                  </div>
+                  <div className="sm:col-span-3">
+                    <label className="block text-sm font-medium text-emerald-300 mb-1">বিক্রয় মূল্য (৳)</label>
+                    <input
+                      type="number"
+                      value={sellPrice}
+                      onChange={(e) => setSellPrice(e.target.value)}
+                      className="w-full bg-black/20 border border-emerald-500/40 p-2.5 rounded-lg focus:outline-none focus:border-emerald-400 text-white text-sm sm:text-base"
+                      placeholder="মোট বিক্রয়"
+                    />
+                  </div>
+                </>
+              )}
             </div>
 
             {entryType === 'combo' && (
@@ -350,7 +379,7 @@ export default function StockIn() {
                           type="number"
                           value={row.unit_price}
                           onChange={(e) => updateComboRow(idx, 'unit_price', e.target.value)}
-                          placeholder="দাম (৳)"
+                          placeholder="দাম (ঐচ্ছিক)"
                           className="w-full bg-black/30 border border-white/10 p-2 rounded text-xs sm:text-sm text-white focus:outline-none focus:border-emerald-500"
                         />
                       </div>
@@ -450,26 +479,30 @@ export default function StockIn() {
               />
             </div>
 
-            <div>
-              <label className="block text-sm font-medium text-gray-300 mb-1">ক্রয় মূল্য (৳)</label>
-              <input
-                type="number"
-                value={purchasePrice}
-                onChange={(e) => setPurchasePrice(e.target.value)}
-                className="w-full bg-black/20 border border-white/10 p-2.5 rounded-lg focus:outline-none focus:border-blue-500 text-white text-sm sm:text-base"
-                required
-              />
-            </div>
+            {entryType !== 'combo' && (
+              <>
+                <div>
+                  <label className="block text-sm font-medium text-gray-300 mb-1">ক্রয় মূল্য (৳)</label>
+                  <input
+                    type="number"
+                    value={purchasePrice}
+                    onChange={(e) => setPurchasePrice(e.target.value)}
+                    className="w-full bg-black/20 border border-white/10 p-2.5 rounded-lg focus:outline-none focus:border-blue-500 text-white text-sm sm:text-base"
+                    required
+                  />
+                </div>
 
-            <div>
-              <label className="block text-sm font-medium text-gray-300 mb-1">বিক্রয় মূল্য (৳)</label>
-              <input
-                type="number"
-                value={sellPrice}
-                onChange={(e) => setSellPrice(e.target.value)}
-                className="w-full bg-black/20 border border-white/10 p-2.5 rounded-lg focus:outline-none focus:border-blue-500 text-white text-sm sm:text-base"
-              />
-            </div>
+                <div>
+                  <label className="block text-sm font-medium text-gray-300 mb-1">বিক্রয় মূল্য (৳)</label>
+                  <input
+                    type="number"
+                    value={sellPrice}
+                    onChange={(e) => setSellPrice(e.target.value)}
+                    className="w-full bg-black/20 border border-white/10 p-2.5 rounded-lg focus:outline-none focus:border-blue-500 text-white text-sm sm:text-base"
+                  />
+                </div>
+              </>
+            )}
 
             <div className="md:col-span-2">
               <label className="block text-sm font-medium text-gray-300 mb-1">প্রোডাক্টের ছবি (ঐচ্ছিক)</label>
