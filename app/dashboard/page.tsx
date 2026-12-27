@@ -72,6 +72,18 @@ export default function Dashboard() {
   const [extraChargeAmount, setExtraChargeAmount] = useState('0');
   const [extraLines, setExtraLines] = useState<Array<{ label: string; amount: string }>>([]);
   const [saleStatus, setSaleStatus] = useState<'idle' | 'loading' | 'success' | 'error'>('idle');
+  // Disable mouse-wheel value change on all number inputs
+  useEffect(() => {
+    const onWheel = (e: WheelEvent) => {
+      const el = e.target as HTMLElement | null;
+      if (el && el.tagName === 'INPUT' && (el as HTMLInputElement).type === 'number') {
+        e.preventDefault();
+        (el as HTMLInputElement).blur();
+      }
+    };
+    document.addEventListener('wheel', onWheel, { passive: false });
+    return () => document.removeEventListener('wheel', onWheel);
+  }, []);
   const [paidAmount, setPaidAmount] = useState('');
   const [paymentMethod, setPaymentMethod] = useState('ক্যাশ');
   const [warranty, setWarranty] = useState('');
@@ -1115,7 +1127,7 @@ export default function Dashboard() {
             </div>
             <div>
               <label className="block text-sm font-medium text-gray-200 mb-1">Extra Charge Amount</label>
-              <input type="number" min={0} value={extraChargeAmount} onChange={(e) => setExtraChargeAmount(e.target.value)} onWheel={(e) => e.currentTarget.blur()} placeholder="0" className="w-full rounded-lg border border-blue-500/60 bg-slate-900 px-3 py-2 text-white" />
+              <input type="number" min={0} value={extraChargeAmount} onChange={(e) => setExtraChargeAmount(e.target.value)} onWheel={(e) => { e.preventDefault(); e.currentTarget.blur(); }} placeholder="0" className="w-full rounded-lg border border-blue-500/60 bg-slate-900 px-3 py-2 text-white" />
             </div>
           </div>
                   <div className="mt-3 space-y-2">
@@ -1147,7 +1159,7 @@ export default function Dashboard() {
                           const v = e.target.value;
                           setExtraLines((prev) => prev.map((l, i) => (i === idx ? { ...l, amount: v } : l)));
                         }}
-                        onWheel={(e) => e.currentTarget.blur()}
+                        onWheel={(e) => { e.preventDefault(); e.currentTarget.blur(); }}
                         placeholder="0"
                         className="w-full rounded-lg border border-blue-500/60 bg-slate-900 px-3 py-2 text-white"
                       />
@@ -1223,7 +1235,7 @@ export default function Dashboard() {
                           type="number"
                           min="0"
                           value={discount}
-                          onWheel={(e) => e.currentTarget.blur()}
+                          onWheel={(e) => { e.preventDefault(); e.currentTarget.blur(); }}
                           onChange={(e) => setDiscount(e.target.value)}
                           className={`w-full bg-black/30 border border-white/15 p-2 rounded-lg text-sm text-white focus:outline-none focus:border-blue-500 ${noSpinnerClass}`}
                           placeholder="৳ ০"
@@ -1300,7 +1312,7 @@ export default function Dashboard() {
                           type="number"
                           min="0"
                           value={paidAmount}
-                          onWheel={(e) => e.currentTarget.blur()}
+                          onWheel={(e) => { e.preventDefault(); e.currentTarget.blur(); }}
                           onChange={(e) => setPaidAmount(e.target.value)}
                           className={`w-full bg-black/30 border border-white/15 p-2 rounded-lg text-sm text-white focus:outline-none focus:border-blue-500 ${noSpinnerClass}`}
                           placeholder="৳ ০"
