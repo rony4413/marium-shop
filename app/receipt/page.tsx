@@ -22,6 +22,7 @@ export default function Receipt() {
   const [itemWarrantyMap, setItemWarrantyMap] = useState<Record<string, string>>({});
   const [overflowing, setOverflowing] = useState(false);
   const [scalePercent, setScalePercent] = useState(100);
+  const [extraChargesRaw, setExtraChargesRaw] = useState<any[] | null>(null);
 
   useEffect(() => {
     const savedWarranty = localStorage.getItem('warranty');
@@ -181,7 +182,7 @@ export default function Receipt() {
       window.clearTimeout(timer);
       window.removeEventListener('resize', fit);
     };
-  }, [saleData, showComboLines]);
+  }, [saleData, showComboLines, extraChargesRaw]);
 
   const fetchLatestSale = async () => {
     const { data } = await supabase
@@ -201,6 +202,21 @@ export default function Receipt() {
 
     if (data) {
       setSaleData(data);
+      // fetch extra service charge lines (graceful if extra_charges column is missing)
+      try {
+        const { data: ecRow, error: ecErr } = await supabase
+          .from('sales')
+          .select('extra_charges')
+          .eq('id', data.id)
+          .maybeSingle();
+        if (!ecErr && ecRow && Array.isArray((ecRow as any).extra_charges)) {
+          setExtraChargesRaw((ecRow as any).extra_charges);
+        } else {
+          setExtraChargesRaw(null);
+        }
+      } catch {
+        setExtraChargesRaw(null);
+      }
     try {
       const raw = localStorage.getItem('item_warranties_' + String(data.id));
       if (raw) setItemWarrantyMap(JSON.parse(raw));
@@ -250,6 +266,20 @@ export default function Receipt() {
   const subTotal = grandTotal + discount;
   const extraChargeAmount = Number(saleData?.extra_charge_amount ?? saleData?.extraChargeAmount ?? 0) || 0;
   const extraChargeLabel = (saleData?.extra_charge_label ?? saleData?.extraChargeLabel ?? 'Service Charge').toString().trim() || 'Service Charge';
+  const extraLines: Array<{ label: string; amount: number }> = (() => {
+    const raw = extraChargesRaw ?? (saleData as any)?.extra_charges ?? (saleData as any)?.extraCharges;
+    if (Array.isArray(raw)) {
+      const cleaned = raw
+        .map((l: any) => ({
+          label: String(l?.label ?? '').trim() || 'Service Charge',
+          amount: Number(l?.amount ?? 0) || 0,
+        }))
+        .filter((l: any) => l.amount > 0);
+      if (cleaned.length > 0) return cleaned;
+    }
+    if (extraChargeAmount > 0) return [{ label: extraChargeLabel, amount: extraChargeAmount }];
+    return [];
+  })();
   const paidAmount = Number(saleData.paid_amount) || 0;
   const dueAmount = Number(saleData.due_amount) || 0;
 
@@ -277,7 +307,7 @@ export default function Receipt() {
         >
           {overflowing
             ? '⚠️ কোনো পাতার লেখা A4 এর বাইরে চলে যাচ্ছে। আমাকে জানান, ছোট করে দেব।'
-            : `✅ সব লেখা A4 পাতার ভেতরে ধরেছে। মোট পাতা: ${totalPages}, মোট আইটেম: ${(items.length + (extraChargeAmount > 0 ? 1 : 0))}, মেমোর সাইজ: ${scalePercent}%`}
+            : `✅ সব লেখা A4 পাতার ভেতরে ধরেছে। মোট পাতা: ${totalPages}, মোট আইটেম: ${(items.length + extraLines.length)}, মেমোর সাইজ: ${scalePercent}%`}
         </div>
 
         <button
@@ -430,8 +460,22 @@ export default function Receipt() {
                       );
                     })}
 
-                    {isLastPage &&
-                      [...Array(Math.max(0, 3 - pageItems.length))].map((_, i) => (
+                    {isLastPage && extraLines.map((ln, li) => (
+                      <tr key={`svc-${li}`} className="border-b border-gray-200">
+                        <td className="py-1.5 px-2.5 text-center">
+                          {String(startIndex + pageItems.length + li + 1).padStart(2, '0')}
+                        </td>
+                        <td className="py-1.5 px-2.5 font-semibold">{ln.label}</td>
+                        <td className="py-1.5 px-2.5 text-center">-</td>
+                        <td className="py-1.5 px-2.5 text-center">-</td>
+                        <td className="py-1.5 px-2.5 text-center">1</td>
+                        <td className="py-1.5 px-2.5 text-right">৳ {ln.amount.toLocaleString()}</td>
+                        <td className="py-1.5 px-2.5 text-right font-semibold">৳ {ln.amount.toLocaleString()}</td>
+                      </tr>
+                    ))}
+
+                    {isLastPage && items.length > 0 &&
+                      [...Array(Math.max(0, 3 - pageItems.length - extraLines.length))].map((_, i) => (
                         <tr key={`empty-${i}`} className="border-b border-gray-200">
                           <td className="py-1.5 px-2.5">&nbsp;</td>
                           <td className="py-1.5 px-2.5"></td>
@@ -442,17 +486,6 @@ export default function Receipt() {
                           <td className="py-1.5 px-2.5"></td>
                         </tr>
                       ))}
-                                {extraChargeAmount > 0 && (
-                <tr className="border-t border-slate-200">
-                  <td className="px-3 py-2 text-center">{items.length > 0 ? items.length + 1 : 1}</td>
-                  <td className="px-3 py-2 font-medium">{extraChargeLabel}</td>
-                  <td className="px-3 py-2 text-center">-</td>
-                  <td className="px-3 py-2 text-center">-</td>
-                  <td className="px-3 py-2 text-center">1</td>
-                  <td className="px-3 py-2 text-right">৳ {extraChargeAmount}</td>
-                  <td className="px-3 py-2 text-right font-semibold">৳ {extraChargeAmount}</td>
-                </tr>
-              )}
             </tbody>
                 </table>
 

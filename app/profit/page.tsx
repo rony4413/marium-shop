@@ -78,23 +78,57 @@ export default function ProfitPage() {
       (s: any) => !s.sale_items || s.sale_items.length === 0
     );
 
-    const serviceRows = serviceOnly.map((s: any) => ({
-      id: 'service-' + s.id,
-      qty: 1,
-      unit_price: Number(s.extra_charge_amount) || 0,
-      total_price: Number(s.extra_charge_amount) || 0,
-      unit_cost: 0,
-      products: { name: s.extra_charge_label || 'Service Charge', purchase_price: 0, supplier_name: '-' },
-      product_serials: null,
-      sales: {
-        id: s.id,
-        sale_date: s.sale_date,
-        discount_amount: s.discount_amount,
-        extra_charge_amount: 0,
-        customers: s.customers,
-      },
-      __isServiceOnly: true,
-    }));
+    const extraChargesMap: Record<string, any[]> = {};
+    if (serviceOnly.length > 0) {
+      try {
+        const { data: ecRows, error: ecErr } = await supabase
+          .from('sales')
+          .select('id, extra_charges')
+          .in('id', serviceOnly.map((s: any) => s.id));
+        if (!ecErr && ecRows) {
+          ecRows.forEach((r: any) => {
+            if (Array.isArray(r.extra_charges) && r.extra_charges.length > 0) {
+              extraChargesMap[String(r.id)] = r.extra_charges;
+            }
+          });
+        }
+      } catch {}
+    }
+
+    const serviceRows: any[] = [];
+    serviceOnly.forEach((s: any) => {
+      const rawLines = extraChargesMap[String(s.id)] || [];
+      const parsed = rawLines
+        .map((l: any) => ({
+          label: String(l?.label ?? '').trim() || s.extra_charge_label || 'Service Charge',
+          amount: Number(l?.amount ?? 0) || 0,
+        }))
+        .filter((l: any) => l.amount > 0);
+
+      const lines = parsed.length > 0
+        ? parsed
+        : [{ label: s.extra_charge_label || 'Service Charge', amount: Number(s.extra_charge_amount) || 0 }];
+
+      lines.forEach((ln: any, i: number) => {
+        serviceRows.push({
+          id: 'service-' + s.id + '-' + i,
+          qty: 1,
+          unit_price: ln.amount,
+          total_price: ln.amount,
+          unit_cost: 0,
+          products: { name: ln.label, purchase_price: 0, supplier_name: '-' },
+          product_serials: null,
+          sales: {
+            id: s.id,
+            sale_date: s.sale_date,
+            discount_amount: s.discount_amount,
+            extra_charge_amount: 0,
+            customers: s.customers,
+          },
+          __isServiceOnly: true,
+        });
+      });
+    });
 
     setRows([...(data || []), ...serviceRows]);
     setLoading(false);

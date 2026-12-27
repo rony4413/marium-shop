@@ -1,4 +1,4 @@
-﻿'use client';
+'use client';
 
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
@@ -70,6 +70,7 @@ export default function Dashboard() {
   const [discount, setDiscount] = useState('0');
   const [extraChargeLabel, setExtraChargeLabel] = useState('');
   const [extraChargeAmount, setExtraChargeAmount] = useState('0');
+  const [extraLines, setExtraLines] = useState<Array<{ label: string; amount: string }>>([]);
   const [paidAmount, setPaidAmount] = useState('');
   const [paymentMethod, setPaymentMethod] = useState('ক্যাশ');
   const [warranty, setWarranty] = useState('');
@@ -244,7 +245,17 @@ export default function Dashboard() {
 
   const subTotal = cart.reduce((sum, item) => sum + item.sell_price * item.qty, 0);
   const discountAmount = Math.max(0, Number(discount) || 0);
-  const extraChargeNum = Math.max(0, Number(extraChargeAmount) || 0);
+  const extraChargeNum = Math.max(0, Number(extraChargeAmount) || 0) + extraLines.reduce((s, l) => s + Math.max(0, Number(l.amount) || 0), 0);
+
+    const allExtraLines = [
+      { label: extraChargeLabel.trim() || 'Service Charge', amount: Math.max(0, Number(extraChargeAmount) || 0) },
+      ...extraLines.map((l) => ({
+        label: (l.label || '').trim() || 'Service Charge',
+        amount: Math.max(0, Number(l.amount) || 0),
+      })),
+    ].filter((l) => l.amount > 0);
+
+    const firstExtraLabel = allExtraLines[0]?.label || 'Service Charge';
 
   const grandTotal = subTotal - discountAmount + extraChargeNum;
   const paid = Math.max(0, Number(paidAmount) || 0);
@@ -463,6 +474,7 @@ export default function Dashboard() {
     setDiscount('0');
       setExtraChargeLabel('');
       setExtraChargeAmount('0');
+      setExtraLines([]);
     setPaidAmount('');
     setPaymentMethod('ক্যাশ');
     setWarranty('');
@@ -478,7 +490,7 @@ export default function Dashboard() {
 
   const handleSale = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (cart.length === 0 && !(Math.max(0, Number(extraChargeAmount) || 0) > 0)) return alert('কার্টে কোনো পণ্য নেই!');
+    if (cart.length === 0 && !(extraChargeNum > 0)) return alert('কার্টে কোনো পণ্য নেই!');
     if (due > 0 && !dueDate) return alert('বাকি টাকা থাকলে পরিশোধের তারিখ দেওয়া বাধ্যতামূলক!');
 
     setLoading(true);
@@ -525,8 +537,9 @@ export default function Dashboard() {
             total_amount: grandTotal,
             total_cost: cart.reduce((sum, item) => sum + item.purchase_price * item.qty, 0),
             discount_amount: discountAmount,
-          extra_charge_label: (Math.max(0, Number(extraChargeAmount) || 0) > 0) ? (extraChargeLabel.trim() || 'Service Charge') : null,
-          extra_charge_amount: Math.max(0, Number(extraChargeAmount) || 0),
+          extra_charge_label: extraChargeNum > 0 ? firstExtraLabel : null,
+          extra_charge_amount: extraChargeNum,
+          ...(extraLines.some((l) => Math.max(0, Number(l.amount) || 0) > 0) ? { extra_charges: allExtraLines } : {}),
             paid_amount: paid,
             due_amount: due,
             due_date: due > 0 ? dueDate : null,
@@ -1099,7 +1112,60 @@ export default function Dashboard() {
               <input type="number" min={0} value={extraChargeAmount} onChange={(e) => setExtraChargeAmount(e.target.value)} onWheel={(e) => e.currentTarget.blur()} placeholder="0" className="w-full rounded-lg border border-blue-500/60 bg-slate-900 px-3 py-2 text-white" />
             </div>
           </div>
+                  <div className="mt-3 space-y-2">
+              {extraLines.map((line, idx) => (
+                <div key={idx} className="grid grid-cols-1 md:grid-cols-3 gap-3 items-end">
+                  <div className="md:col-span-2">
+                    <label className="block text-sm font-medium text-gray-200 mb-1">
+                      Extra Charge Label #{idx + 2} (Service / Setup)
+                    </label>
+                    <input
+                      type="text"
+                      value={line.label}
+                      onChange={(e) => {
+                        const v = e.target.value;
+                        setExtraLines((prev) => prev.map((l, i) => (i === idx ? { ...l, label: v } : l)));
+                      }}
+                      placeholder="Service Charge"
+                      className="w-full rounded-lg border border-blue-500/60 bg-slate-900 px-3 py-2 text-white"
+                    />
                   </div>
+                  <div className="flex gap-2 items-end">
+                    <div className="flex-1">
+                      <label className="block text-sm font-medium text-gray-200 mb-1">Extra Charge Amount</label>
+                      <input
+                        type="number"
+                        min={0}
+                        value={line.amount}
+                        onChange={(e) => {
+                          const v = e.target.value;
+                          setExtraLines((prev) => prev.map((l, i) => (i === idx ? { ...l, amount: v } : l)));
+                        }}
+                        onWheel={(e) => e.currentTarget.blur()}
+                        placeholder="0"
+                        className="w-full rounded-lg border border-blue-500/60 bg-slate-900 px-3 py-2 text-white"
+                      />
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setExtraLines((prev) => prev.filter((_, i) => i !== idx))}
+                      className="px-3 py-2 rounded-lg bg-red-600/70 hover:bg-red-600 text-white text-sm font-bold"
+                      title="Remove this line"
+                    >
+                      ✕
+                    </button>
+                  </div>
+                </div>
+              ))}
+              <button
+                type="button"
+                onClick={() => setExtraLines((prev) => [...prev, { label: '', amount: '0' }])}
+                className="w-full md:w-auto px-4 py-2 rounded-lg border border-blue-400/60 bg-blue-600/30 hover:bg-blue-600/50 text-blue-100 text-sm font-bold"
+              >
+                ➕ আরেকটি Extra Charge লাইন যোগ করুন
+              </button>
+            </div>
+</div>
 
                   <div className="p-4 sm:p-5 bg-black/30 border-t border-white/10 rounded-b-xl">
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4 mb-3">
@@ -1287,7 +1353,7 @@ export default function Dashboard() {
 
                     <button
                       type="submit"
-                      disabled={loading || (cart.length === 0 && !(Math.max(0, Number(extraChargeAmount) || 0) > 0))}
+                      disabled={loading || (cart.length === 0 && !(extraChargeNum > 0))}
                       onClick={handleSale}
                       className={`w-full mt-4 font-bold py-3 rounded-xl transition ${
                         loading || cart.length === 0
