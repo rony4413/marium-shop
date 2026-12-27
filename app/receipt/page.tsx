@@ -1,4 +1,4 @@
-﻿'use client';
+'use client';
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
@@ -187,7 +187,7 @@ export default function Receipt() {
     const { data } = await supabase
       .from('sales')
       .select(`
-        id, sale_date, total_amount, paid_amount, due_amount, due_date, discount_amount, payment_method,
+        id, sale_date, total_amount, paid_amount, due_amount, due_date, discount_amount, payment_method, extra_charge_label, extra_charge_amount,
         customers ( name, phone, address ),
         sale_items (
           qty, unit_price, total_price, product_id, serial_id,

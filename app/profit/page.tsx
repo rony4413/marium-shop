@@ -1,4 +1,4 @@
-﻿'use client';
+'use client';
 
 import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
@@ -66,7 +66,37 @@ export default function ProfitPage() {
       return;
     }
 
-    setRows(data || []);
+    // service-only sales (extra charge, no sale_items)
+    const { data: serviceSales, error: serviceErr } = await supabase
+      .from('sales')
+      .select('id, sale_date, discount_amount, extra_charge_amount, extra_charge_label, customers ( name, phone ), sale_items ( id )')
+      .gt('extra_charge_amount', 0);
+
+    if (serviceErr) console.warn('service sales fetch failed:', serviceErr);
+
+    const serviceOnly = (serviceSales || []).filter(
+      (s: any) => !s.sale_items || s.sale_items.length === 0
+    );
+
+    const serviceRows = serviceOnly.map((s: any) => ({
+      id: 'service-' + s.id,
+      qty: 1,
+      unit_price: Number(s.extra_charge_amount) || 0,
+      total_price: Number(s.extra_charge_amount) || 0,
+      unit_cost: 0,
+      products: { name: s.extra_charge_label || 'Service Charge', purchase_price: 0, supplier_name: '-' },
+      product_serials: null,
+      sales: {
+        id: s.id,
+        sale_date: s.sale_date,
+        discount_amount: s.discount_amount,
+        extra_charge_amount: 0,
+        customers: s.customers,
+      },
+      __isServiceOnly: true,
+    }));
+
+    setRows([...(data || []), ...serviceRows]);
     setLoading(false);
   };
 
