@@ -1080,15 +1080,6 @@ export default function Dashboard() {
                               <button
                                 type="button"
                                 onClick={() => removeFromCart(index)}
-                  {extraChargeNum > 0 && (
-                    <div className="flex items-center justify-between border-t border-slate-600/60 bg-blue-500/10 px-4 py-3 mt-2 rounded-lg">
-                      <div>
-                        <p className="text-sm font-semibold text-white">{extraChargeLabel.trim() || "Service Charge"}</p>
-                        <p className="text-xs text-blue-300">Extra Charge / Service</p>
-                      </div>
-                      <p className="text-sm font-bold text-blue-300">৳ {extraChargeNum}</p>
-                    </div>
-                  )}
                                 className="text-xs text-red-400 hover:text-red-300"
                               >
                                 মুছুন
@@ -1098,6 +1089,15 @@ export default function Dashboard() {
                         ))}
                       </div>
                     )}
+                  {extraChargeNum > 0 && (
+                    <div className="flex items-center justify-between border-t border-slate-600/60 bg-blue-500/10 px-4 py-3 mt-2 rounded-lg">
+                      <div>
+                        <p className="text-sm font-semibold text-white">{extraChargeLabel.trim() || "Service Charge"}</p>
+                        <p className="text-xs text-blue-300">Extra Charge / Service</p>
+                      </div>
+                      <p className="text-sm font-bold text-blue-300">৳ {extraChargeNum}</p>
+                    </div>
+                  )}
                   </div>
 
                   <div className="p-4 sm:p-5 bg-black/30 border-t border-white/10 rounded-b-xl">
