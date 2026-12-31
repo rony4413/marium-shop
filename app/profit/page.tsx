@@ -1,3 +1,4 @@
+﻿import { fetchReturnAdjustmentsBySaleIds } from '../../lib/returnAdjustments';
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
@@ -22,6 +23,7 @@ export default function ProfitPage() {
   const [searchCustomer, setSearchCustomer] = useState<string>('');
   const [loading, setLoading] = useState(true);
   const [errorMsg, setErrorMsg] = useState('');
+  const [returnAdjMap, setReturnAdjMap] = useState<Record<string, any>>({});
 
   useEffect(() => {
     const savedPass = localStorage.getItem(PASS_KEY);
@@ -61,7 +63,7 @@ export default function ProfitPage() {
       .order('id', { ascending: false });
 
     if (error) {
-      setErrorMsg(`প্রফিট ডেটা লোড করতে সমস্যা হয়েছে: ${error.message}`);
+      setErrorMsg(`à¦ªà§à¦°à¦«à¦¿à¦Ÿ à¦¡à§‡à¦Ÿà¦¾ à¦²à§‹à¦¡ à¦•à¦°à¦¤à§‡ à¦¸à¦®à¦¸à§à¦¯à¦¾ à¦¹à§Ÿà§‡à¦›à§‡: ${error.message}`);
       setLoading(false);
       return;
     }
@@ -131,11 +133,13 @@ export default function ProfitPage() {
     });
 
     setRows([...(data || []), ...serviceRows]);
+    const saleIds = Array.from(new Set((typeof rows !== "undefined" ? rows : []).map((x: any) => String(x?.sale_id ?? x?.id ?? "")).filter(Boolean)));
+    if (saleIds.length) { const m = await fetchReturnAdjustmentsBySaleIds(saleIds as Array<string | number>); setReturnAdjMap(m); }
     setLoading(false);
   };
 
   const itemsList = useMemo(() => {
-    // প্রতিটা বিক্রির আইটেমগুলোর মোট বিক্রয় মূল্য (ডিসকাউন্ট ভাগ করার জন্য)
+    // à¦ªà§à¦°à¦¤à¦¿à¦Ÿà¦¾ à¦¬à¦¿à¦•à§à¦°à¦¿à¦° à¦†à¦‡à¦Ÿà§‡à¦®à¦—à§à¦²à§‹à¦° à¦®à§‹à¦Ÿ à¦¬à¦¿à¦•à§à¦°à¦¯à¦¼ à¦®à§‚à¦²à§à¦¯ (à¦¡à¦¿à¦¸à¦•à¦¾à¦‰à¦¨à§à¦Ÿ à¦­à¦¾à¦— à¦•à¦°à¦¾à¦° à¦œà¦¨à§à¦¯)
     const saleSubtotals = new Map<string, number>();
     for (const item of rows) {
       const key = String(item.sales?.id ?? `item-${item.id}`);
@@ -147,9 +151,9 @@ export default function ProfitPage() {
     }
 
     return rows.map((item) => {
-      const customerName = item.sales?.customers?.name || 'সাধারণ কাস্টমার';
+      const customerName = item.sales?.customers?.name || 'à¦¸à¦¾à¦§à¦¾à¦°à¦£ à¦•à¦¾à¦¸à§à¦Ÿà¦®à¦¾à¦°';
       const productName = item.products?.name || 'Unnamed Product';
-      const supplierName = item.products?.supplier_name || 'উল্লেখ নেই';
+      const supplierName = item.products?.supplier_name || 'à¦‰à¦²à§à¦²à§‡à¦– à¦¨à§‡à¦‡';
       const qty = Number(item.qty || 1);
       const unitCost = Number(item.unit_cost ?? item.products?.purchase_price ?? 0);
       const unitSell = Number(item.unit_price ?? 0);
@@ -159,7 +163,7 @@ export default function ProfitPage() {
           ? Number(item.total_price)
           : unitSell * qty;
 
-      // বিক্রির মোট ডিসকাউন্ট এই আইটেমের দামের অনুপাতে ভাগ করে লাভ থেকে বাদ দেওয়া হচ্ছে
+      // à¦¬à¦¿à¦•à§à¦°à¦¿à¦° à¦®à§‹à¦Ÿ à¦¡à¦¿à¦¸à¦•à¦¾à¦‰à¦¨à§à¦Ÿ à¦à¦‡ à¦†à¦‡à¦Ÿà§‡à¦®à§‡à¦° à¦¦à¦¾à¦®à§‡à¦° à¦…à¦¨à§à¦ªà¦¾à¦¤à§‡ à¦­à¦¾à¦— à¦•à¦°à§‡ à¦²à¦¾à¦­ à¦¥à§‡à¦•à§‡ à¦¬à¦¾à¦¦ à¦¦à§‡à¦“à¦¯à¦¼à¦¾ à¦¹à¦šà§à¦›à§‡
       const saleKey = String(item.sales?.id ?? `item-${item.id}`);
       const saleSubtotal = saleSubtotals.get(saleKey) || 0;
       const saleDiscount = Number(item.sales?.discount_amount) || 0;
@@ -210,14 +214,14 @@ export default function ProfitPage() {
     const extraMap = new Map<string, number>();
     visibleItems.forEach((r: any) => { const k = String(r.saleId ?? ''); if (k) extraMap.set(k, Number(r.extraCharge) || 0); });
     const totalExtraCharge = Array.from(extraMap.values()).reduce((s, v) => s + v, 0);
-    const totalProfit = totalSell - totalDiscount + totalExtraCharge - totalCost;
+    let retProfitDelta = 0; const seenIds = new Set<string>(); for (const it of visibleItems) { const sid = String((it as any).sale_id ?? ''); if (!sid || seenIds.has(sid)) continue; seenIds.add(sid); const adj = returnAdjMap[sid]; if (!adj) continue; retProfitDelta += -(adj.returnedSellTotal - adj.returnedCostTotal) + adj.extraAmountTotal; } const totalProfit = totalSell - totalDiscount + totalExtraCharge - totalCost + retProfitDelta;
     return { totalCost, totalSell, totalDiscount, totalExtraCharge, totalProfit };
-  }, [visibleItems]);
+  }, [visibleItems, returnAdjMap]);
 
   if (!authChecked) {
     return (
       <div className="min-h-screen bg-[#0f172a] text-white flex items-center justify-center">
-        লোড হচ্ছে...
+        à¦²à§‹à¦¡ à¦¹à¦šà§à¦›à§‡...
       </div>
     );
   }
@@ -226,15 +230,15 @@ export default function ProfitPage() {
     return (
       <div className="min-h-screen bg-[#0f172a] text-white flex items-center justify-center p-4">
         <div className="max-w-sm w-full bg-black/50 border border-white/15 rounded-2xl p-6 text-center space-y-4">
-          <h2 className="text-lg font-bold text-white">আগে লগইন করুন</h2>
+          <h2 className="text-lg font-bold text-white">à¦†à¦—à§‡ à¦²à¦—à¦‡à¦¨ à¦•à¦°à§à¦¨</h2>
           <p className="text-xs text-gray-300">
-            Profit দেখতে ড্যাশবোর্ড থেকে একবার পাসওয়ার্ড দিয়ে লগইন করুন।
+            Profit à¦¦à§‡à¦–à¦¤à§‡ à¦¡à§à¦¯à¦¾à¦¶à¦¬à§‹à¦°à§à¦¡ à¦¥à§‡à¦•à§‡ à¦à¦•à¦¬à¦¾à¦° à¦ªà¦¾à¦¸à¦“à§Ÿà¦¾à¦°à§à¦¡ à¦¦à¦¿à§Ÿà§‡ à¦²à¦—à¦‡à¦¨ à¦•à¦°à§à¦¨à¥¤
           </p>
           <Link
             href="/dashboard"
             className="inline-block w-full bg-blue-600 hover:bg-blue-700 py-2.5 rounded-lg font-bold text-sm"
           >
-            Login পেজে যান
+            Login à¦ªà§‡à¦œà§‡ à¦¯à¦¾à¦¨
           </Link>
         </div>
       </div>
@@ -279,31 +283,31 @@ export default function ProfitPage() {
                 onClick={() => setMobileMenuOpen(false)}
                 className="text-gray-300 hover:text-white px-2 py-1 rounded bg-white/10 text-xs"
               >
-                ✕
+                âœ•
               </button>
             </div>
             <nav className="mt-4 space-y-1">
               <Link href="/dashboard" className={menuItem} onClick={() => setMobileMenuOpen(false)}>
-                <span>🏠</span> Dashboard
+                <span>ðŸ </span> Dashboard
               </Link>
               <Link href="/sales" className={menuItem} onClick={() => setMobileMenuOpen(false)}>
-                <span>🧾</span> Sales History
+                <span>ðŸ§¾</span> Sales History
               </Link>
               <Link href="/items" className={menuItem} onClick={() => setMobileMenuOpen(false)}>
-                <span>📋</span> Total Items
+                <span>ðŸ“‹</span> Total Items
               </Link>
               <Link href="/stock" className={menuItem} onClick={() => setMobileMenuOpen(false)}>
-                <span>📦</span> Stock & Inventory
+                <span>ðŸ“¦</span> Stock & Inventory
               </Link>
               <Link href="/customers" className={menuItem} onClick={() => setMobileMenuOpen(false)}>
-                <span>👥</span> All Customers
+                <span>ðŸ‘¥</span> All Customers
               </Link>
               <Link
                 href="/profit"
                 className="flex items-center gap-3 px-4 py-3 bg-blue-600/30 text-blue-300 font-medium rounded-lg border border-blue-500/40"
                 onClick={() => setMobileMenuOpen(false)}
               >
-                <span>📊</span> Profit
+                <span>ðŸ“Š</span> Profit
               </Link>
             </nav>
           </aside>
@@ -325,25 +329,25 @@ export default function ProfitPage() {
           <div className="flex-1 overflow-y-auto py-4 px-2">
             <nav className="space-y-1">
               <Link href="/dashboard" className={menuItem}>
-                <span className="text-lg">🏠</span> Dashboard
+                <span className="text-lg">ðŸ </span> Dashboard
               </Link>
               <Link href="/sales" className={menuItem}>
-                <span className="text-lg">🧾</span> Sales History
+                <span className="text-lg">ðŸ§¾</span> Sales History
               </Link>
               <Link href="/items" className={menuItem}>
-                <span className="text-lg">📋</span> Total Items
+                <span className="text-lg">ðŸ“‹</span> Total Items
               </Link>
               <Link href="/stock" className={menuItem}>
-                <span className="text-lg">📦</span> Stock & Inventory
+                <span className="text-lg">ðŸ“¦</span> Stock & Inventory
               </Link>
               <Link href="/customers" className={menuItem}>
-                <span className="text-lg">👥</span> All Customers
+                <span className="text-lg">ðŸ‘¥</span> All Customers
               </Link>
               <Link
                 href="/profit"
                 className="flex items-center gap-3 px-4 py-3 bg-blue-600/30 text-blue-300 font-medium rounded-lg border border-blue-500/40"
               >
-                <span className="text-lg">📊</span> Profit
+                <span className="text-lg">ðŸ“Š</span> Profit
               </Link>
             </nav>
           </div>
@@ -357,12 +361,12 @@ export default function ProfitPage() {
                 onClick={() => setMobileMenuOpen(true)}
                 className="md:hidden bg-white/10 hover:bg-white/20 border border-white/15 px-3 py-2 rounded-lg text-sm font-bold"
               >
-                ☰
+                â˜°
               </button>
               <div>
                 <h2 className="text-lg sm:text-xl font-bold text-white">Profit</h2>
                 <p className="text-xs sm:text-sm text-gray-300">
-                  কাস্টমারভিত্তিক বিক্রয়, ক্রয় মূল্য ও লাভের হিসাব
+                  à¦•à¦¾à¦¸à§à¦Ÿà¦®à¦¾à¦°à¦­à¦¿à¦¤à§à¦¤à¦¿à¦• à¦¬à¦¿à¦•à§à¦°à§Ÿ, à¦•à§à¦°à§Ÿ à¦®à§‚à¦²à§à¦¯ à¦“ à¦²à¦¾à¦­à§‡à¦° à¦¹à¦¿à¦¸à¦¾à¦¬
                 </p>
               </div>
             </div>
@@ -371,7 +375,7 @@ export default function ProfitPage() {
               href="/dashboard"
               className="bg-gray-700/80 hover:bg-gray-600 text-white px-3.5 py-2 rounded-lg text-xs sm:text-sm font-medium transition"
             >
-              ড্যাশবোর্ডে ফিরুন
+              à¦¡à§à¦¯à¦¾à¦¶à¦¬à§‹à¦°à§à¦¡à§‡ à¦«à¦¿à¦°à§à¦¨
             </Link>
           </header>
 
@@ -379,14 +383,14 @@ export default function ProfitPage() {
             <div className="max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-5">
               <div className={`lg:col-span-4 ${glass} rounded-xl p-4 flex flex-col max-h-[68vh]`}>
                 <h3 className="text-base font-bold text-white mb-3">
-                  কাস্টমার তালিকা ({customerNames.length})
+                  à¦•à¦¾à¦¸à§à¦Ÿà¦®à¦¾à¦° à¦¤à¦¾à¦²à¦¿à¦•à¦¾ ({customerNames.length})
                 </h3>
 
                 <input
                   type="text"
                   value={searchCustomer}
                   onChange={(e) => setSearchCustomer(e.target.value)}
-                  placeholder="কাস্টমারের নাম খুঁজুন..."
+                  placeholder="à¦•à¦¾à¦¸à§à¦Ÿà¦®à¦¾à¦°à§‡à¦° à¦¨à¦¾à¦® à¦–à§à¦à¦œà§à¦¨..."
                   className="w-full bg-black/35 border border-white/15 rounded-lg py-2 px-3 text-sm text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500 mb-3"
                 />
 
@@ -400,7 +404,7 @@ export default function ProfitPage() {
                         : 'bg-black/20 text-gray-200 hover:bg-white/10'
                     }`}
                   >
-                    সব কাস্টমার (All Customers)
+                    à¦¸à¦¬ à¦•à¦¾à¦¸à§à¦Ÿà¦®à¦¾à¦° (All Customers)
                   </button>
 
                   {filteredCustomers.map((name) => (
@@ -426,11 +430,11 @@ export default function ProfitPage() {
                     <div>
                       <h3 className="text-base sm:text-lg font-bold text-white">
                         {selectedCustomer === 'ALL'
-                          ? 'সব কাস্টমারের বিক্রয় ও লাভের বিবরণ'
-                          : `${selectedCustomer}-এর বিক্রয় ও লাভের বিবরণ`}
+                          ? 'à¦¸à¦¬ à¦•à¦¾à¦¸à§à¦Ÿà¦®à¦¾à¦°à§‡à¦° à¦¬à¦¿à¦•à§à¦°à§Ÿ à¦“ à¦²à¦¾à¦­à§‡à¦° à¦¬à¦¿à¦¬à¦°à¦£'
+                          : `${selectedCustomer}-à¦à¦° à¦¬à¦¿à¦•à§à¦°à§Ÿ à¦“ à¦²à¦¾à¦­à§‡à¦° à¦¬à¦¿à¦¬à¦°à¦£`}
                       </h3>
                       <p className="text-xs text-gray-300">
-                        মোট বিক্রিত আইটেম: {visibleItems.length} টি
+                        à¦®à§‹à¦Ÿ à¦¬à¦¿à¦•à§à¦°à¦¿à¦¤ à¦†à¦‡à¦Ÿà§‡à¦®: {visibleItems.length} à¦Ÿà¦¿
                       </p>
                     </div>
                   </div>
@@ -442,10 +446,10 @@ export default function ProfitPage() {
                   )}
 
                   {loading ? (
-                    <p className="text-gray-200 py-8 text-center">লোড হচ্ছে...</p>
+                    <p className="text-gray-200 py-8 text-center">à¦²à§‹à¦¡ à¦¹à¦šà§à¦›à§‡...</p>
                   ) : visibleItems.length === 0 ? (
                     <p className="text-gray-300 py-8 text-center">
-                      এই কাস্টমারের কোনো বিক্রয় তথ্য পাওয়া যায়নি।
+                      à¦à¦‡ à¦•à¦¾à¦¸à§à¦Ÿà¦®à¦¾à¦°à§‡à¦° à¦•à§‹à¦¨à§‹ à¦¬à¦¿à¦•à§à¦°à§Ÿ à¦¤à¦¥à§à¦¯ à¦ªà¦¾à¦“à§Ÿà¦¾ à¦¯à¦¾à§Ÿà¦¨à¦¿à¥¤
                     </p>
                   ) : (
                     <div className="space-y-3 max-h-[52vh] overflow-y-auto pr-1">
@@ -468,33 +472,33 @@ export default function ProfitPage() {
                               <p className="text-amber-300">
                                 Product Cost :{' '}
                                 <strong className="text-white">
-                                  ৳ {item.productCost.toLocaleString()}
+                                  à§³ {item.productCost.toLocaleString()}
                                 </strong>
                               </p>
                               <p className="text-blue-300">
                                 Product Sell :{' '}
                                 <strong className="text-white">
-                                  ৳ {item.productSell.toLocaleString()}
+                                  à§³ {item.productSell.toLocaleString()}
                                 </strong>
                               </p>
                               {item.discountShare > 0 && (
                                 <p className="text-yellow-300">
                                   Discount :{' '}
                                   <strong className="text-white">
-                                    - ৳ {item.discountShare.toLocaleString()}
+                                    - à§³ {item.discountShare.toLocaleString()}
                                   </strong>
                                 </p>
                               )}
                             </div>
 
                             <div className="sm:text-right pt-2 sm:pt-0 border-t sm:border-t-0 border-white/10">
-                              <span className="text-xs text-gray-300 block">এই আইটেমে লাভ</span>
+                              <span className="text-xs text-gray-300 block">à¦à¦‡ à¦†à¦‡à¦Ÿà§‡à¦®à§‡ à¦²à¦¾à¦­</span>
                               <span
                                 className={`text-base font-bold ${
                                   item.itemProfit >= 0 ? 'text-emerald-400' : 'text-rose-400'
                                 }`}
                               >
-                                {item.itemProfit >= 0 ? '+' : ''}৳ {item.itemProfit.toLocaleString()}
+                                {item.itemProfit >= 0 ? '+' : ''}à§³ {item.itemProfit.toLocaleString()}
                               </span>
                             </div>
                           </div>
@@ -508,21 +512,21 @@ export default function ProfitPage() {
                   <div className="flex justify-between items-center text-sm sm:text-base">
                     <span className="text-amber-300 font-semibold">Total Cost</span>
                     <span className="font-bold text-white">
-                      ৳ {totals.totalCost.toLocaleString()}
+                      à§³ {totals.totalCost.toLocaleString()}
                     </span>
                   </div>
 
                   <div className="flex justify-between items-center text-sm sm:text-base">
                     <span className="text-blue-300 font-semibold">Total Sell</span>
                     <span className="font-bold text-white">
-                      ৳ {totals.totalSell.toLocaleString()}
+                      à§³ {totals.totalSell.toLocaleString()}
                     </span>
                   </div>
 
                   <div className="flex justify-between items-center text-sm sm:text-base">
                     <span className="text-yellow-300 font-semibold">Total Discount</span>
                     <span className="font-bold text-white">
-                      - ৳ {totals.totalDiscount.toLocaleString()}
+                      - à§³ {totals.totalDiscount.toLocaleString()}
                     </span>
                   </div>
 
@@ -533,7 +537,7 @@ export default function ProfitPage() {
                         totals.totalProfit >= 0 ? 'text-emerald-400' : 'text-rose-400'
                       }`}
                     >
-                      ৳ {totals.totalProfit.toLocaleString()}
+                      à§³ {totals.totalProfit.toLocaleString()}
                     </span>
                   </div>
                 </div>
@@ -547,6 +551,11 @@ export default function ProfitPage() {
     </div>
   );
 }
+
+
+
+
+
 
 
 

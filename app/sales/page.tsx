@@ -1,4 +1,5 @@
-﻿'use client';
+﻿import { fetchReturnAdjustmentsBySaleIds } from '../../lib/returnAdjustments';
+'use client';
 
 import SalesModeToolbar from '../../components/SalesModeToolbar';
 
@@ -147,8 +148,9 @@ export default function SalesHistory() {
         productNames,
       };
     });
-
-    setSales(enrichedSales);
+    const retMap = await fetchReturnAdjustmentsBySaleIds(salesData.map((x: any) => x.id));
+    const adjustedSales = enrichedSales.map((row: any) => { const adj = retMap[String(row.id)]; if (!adj) return row; const netProfit = Number(row.profit || 0) - (adj.returnedSellTotal - adj.returnedCostTotal) + adj.extraAmountTotal; return { ...row, profit: netProfit, returnAdjustment: adj }; });
+    setSales(adjustedSales);
     setLoading(false);
   };
 
@@ -355,5 +357,8 @@ export default function SalesHistory() {
     </div>
   );
 }
+
+
+
 
 

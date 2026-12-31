@@ -1,4 +1,5 @@
-﻿'use client';
+﻿import { fetchReturnAdjustmentsBySaleIds } from '../../lib/returnAdjustments';
+'use client';
 
 import { useState, useEffect, useMemo } from 'react';
 import Link from 'next/link';
@@ -33,6 +34,7 @@ export default function CustomersPage() {
   const [selectedCustomerId, setSelectedCustomerId] = useState<string>('');
   const [searchTerm, setSearchTerm] = useState('');
   const [customerSales, setCustomerSales] = useState<any[]>([]);
+  const [custReturnAdjMap, setCustReturnAdjMap] = useState<Record<string, any>>({});
   const [loadingCustomers, setLoadingCustomers] = useState(true);
   const [loadingSales, setLoadingSales] = useState(false);
   const [collectSaleId, setCollectSaleId] = useState<string | null>(null);
@@ -111,6 +113,9 @@ export default function CustomersPage() {
 
       if (!error && data) {
         setCustomerSales(data);
+        const ids = data.map((s: any) => s.id).filter(Boolean);
+        const rm = await fetchReturnAdjustmentsBySaleIds(ids);
+        setCustReturnAdjMap(rm);
       } else {
         setCustomerSales([]);
       }
@@ -277,7 +282,7 @@ export default function CustomersPage() {
       totalBill,
       totalPaid,
       totalDue,
-      totalProfit,
+      totalProfit: totalProfit + Object.keys(custReturnAdjMap).reduce((acc, sid) => { if (!customerSales.some((s: any) => String(s.id) === sid)) return acc; const a = custReturnAdjMap[sid]; return acc - (Number(a?.returnedSellTotal || 0) - Number(a?.returnedCostTotal || 0)) + Number(a?.extraAmountTotal || 0); }, 0),
       soldItems,
       paymentMethodsText: methods.size > 0 ? Array.from(methods).join(', ') : 'N/A',
     };
@@ -817,3 +822,5 @@ export default function CustomersPage() {
     </div>
   );
 }
+
+

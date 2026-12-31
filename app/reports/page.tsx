@@ -1,4 +1,5 @@
-﻿'use client';
+﻿import { fetchReturnAdjustmentsBySaleIds } from '../../lib/returnAdjustments';
+'use client';
 
 import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
@@ -21,6 +22,7 @@ export default function ProfitReportPage() {
   const [searchCustomer, setSearchCustomer] = useState<string>('');
   const [mobileMenuOpen, setMobileMenuOpen] = useState<boolean>(false);
   const [loading, setLoading] = useState<boolean>(true);
+  const [repReturnAdjMap, setRepReturnAdjMap] = useState<Record<string, any>>({});
   const [errorMsg, setErrorMsg] = useState<string>('');
 
   useEffect(() => {
@@ -71,6 +73,8 @@ export default function ProfitReportPage() {
     }
 
     setRows(data || []);
+    const sIds = Array.from(new Set(((typeof rows !== 'undefined' ? rows : []) as any[]).map((x: any) => String(x?.sale_id ?? x?.id ?? '')).filter(Boolean)));
+    if (sIds.length) { const m = await fetchReturnAdjustmentsBySaleIds(sIds as Array<string | number>); setRepReturnAdjMap(m); }
     setLoading(false);
   };
 
@@ -128,7 +132,7 @@ export default function ProfitReportPage() {
   const totals = useMemo(() => {
     const totalCost = visibleItems.reduce((sum, r) => sum + r.productCost, 0);
     const totalSell = visibleItems.reduce((sum, r) => sum + r.productSell, 0);
-    const totalProfit = totalSell - totalCost;
+    let rDelta = 0; const seen = new Set<string>(); for (const it of (typeof visibleItems !== 'undefined' ? visibleItems : [])) { const sid = String((it as any)?.sale_id ?? ''); if (!sid || seen.has(sid)) continue; seen.add(sid); const a = repReturnAdjMap[sid]; if (!a) continue; rDelta += -(Number(a.returnedSellTotal || 0) - Number(a.returnedCostTotal || 0)) + Number(a.extraAmountTotal || 0); } const totalProfit = totalSell - totalCost + rDelta;
     return { totalCost, totalSell, totalProfit };
   }, [visibleItems]);
 
