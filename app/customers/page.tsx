@@ -1,5 +1,5 @@
-﻿import { fetchReturnAdjustmentsBySaleIds } from '../../lib/returnAdjustments';
-'use client';
+﻿'use client';
+import { fetchReturnAdjustmentsBySaleIds } from '../../lib/returnAdjustments';
 
 import { useState, useEffect, useMemo } from 'react';
 import Link from 'next/link';
@@ -822,5 +822,6 @@ export default function CustomersPage() {
     </div>
   );
 }
+
 
 

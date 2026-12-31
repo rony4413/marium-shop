@@ -1,5 +1,5 @@
-﻿import { fetchReturnAdjustmentsBySaleIds } from '../../lib/returnAdjustments';
-'use client';
+﻿'use client';
+import { fetchReturnAdjustmentsBySaleIds } from '../../lib/returnAdjustments';
 
 import SalesModeToolbar from '../../components/SalesModeToolbar';
 
@@ -357,6 +357,7 @@ export default function SalesHistory() {
     </div>
   );
 }
+
 
 
 

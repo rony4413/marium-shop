@@ -1,5 +1,5 @@
-﻿import { fetchReturnAdjustmentsBySaleIds } from '../../lib/returnAdjustments';
-'use client';
+﻿'use client';
+import { fetchReturnAdjustmentsBySaleIds } from '../../lib/returnAdjustments';
 
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
@@ -1428,6 +1428,7 @@ export default function Dashboard() {
     </div>
   );
 }
+
 
 
 
