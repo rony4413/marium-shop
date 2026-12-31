@@ -1,4 +1,4 @@
-﻿'use client';
+'use client';
 import { fetchReturnAdjustmentsBySaleIds } from '../../lib/returnAdjustments';
 
 import { useState, useEffect } from 'react';
@@ -38,7 +38,7 @@ const getLocalDate = () => {
 export default function Dashboard() {
   const router = useRouter();
 
-  // à¦²à¦—à¦‡à¦¨ à¦“ à¦ªà¦¾à¦¸à¦“à¦¯à¦¼à¦¾à¦°à§à¦¡ à¦¸à§à¦Ÿà§‡à¦Ÿ
+  // লগইন ও পাসওয়ার্ড স্টেট
   const [authChecked, setAuthChecked] = useState(false);
   const [unlocked, setUnlocked] = useState(false);
   const [authMode, setAuthMode] = useState<'create' | 'login' | 'forgot'>('login');
@@ -48,7 +48,7 @@ export default function Dashboard() {
   const [newPassInput, setNewPassInput] = useState('');
   const [authMsg, setAuthMsg] = useState('');
 
-  // à¦®à§‹à¦¬à¦¾à¦‡à¦² à¦®à§‡à¦¨à§ à¦¸à§à¦Ÿà§‡à¦Ÿ
+  // মোবাইল মেনু স্টেট
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   const [showScanner, setShowScanner] = useState(false);
@@ -86,7 +86,7 @@ export default function Dashboard() {
     return () => document.removeEventListener('wheel', onWheel);
   }, []);
   const [paidAmount, setPaidAmount] = useState('');
-  const [paymentMethod, setPaymentMethod] = useState('à¦•à§à¦¯à¦¾à¦¶');
+  const [paymentMethod, setPaymentMethod] = useState('ক্যাশ');
   const [warranty, setWarranty] = useState('');
   const [itemWarranties, setItemWarranties] = useState<Record<string, string>>({});
   const [selectedWarrantyKey, setSelectedWarrantyKey] = useState<string>('');
@@ -123,8 +123,8 @@ export default function Dashboard() {
   const [dueDate, setDueDate] = useState('');
   const [specialNote, setSpecialNote] = useState('');
 
-  // à¦ªà§‡à¦œ à¦–à§‹à¦²à¦¾à¦° à¦¸à¦®à¦¯à¦¼ à¦²à¦—à¦‡à¦¨ à¦šà§‡à¦•: à¦†à¦—à§‡ à¦²à¦—à¦‡à¦¨ à¦•à¦°à¦¾ à¦¥à¦¾à¦•à¦²à§‡ à¦¸à¦°à¦¾à¦¸à¦°à¦¿ à¦¢à§à¦•à¦¬à§‡,
-  // à¦¨à¦¾ à¦¥à¦¾à¦•à¦²à§‡ Supabase à¦¥à§‡à¦•à§‡ à¦ªà¦¾à¦¸à¦“à¦¯à¦¼à¦¾à¦°à§à¦¡ à¦†à¦›à§‡ à¦•à¦¿à¦¨à¦¾ à¦¦à§‡à¦–à¦¬à§‡
+  // পেজ খোলার সময় লগইন চেক: আগে লগইন করা থাকলে সরাসরি ঢুকবে,
+  // না থাকলে Supabase থেকে পাসওয়ার্ড আছে কিনা দেখবে
   useEffect(() => {
     const initAuth = async () => {
       const isLoggedIn = localStorage.getItem(AUTH_KEY) === 'yes';
@@ -148,7 +148,7 @@ export default function Dashboard() {
         const localPass = localStorage.getItem(PASS_KEY);
         const localSecret = localStorage.getItem(SECRET_KEY);
         if (localPass) {
-          // à¦à¦‡ à¦¬à§à¦°à¦¾à¦‰à¦œà¦¾à¦°à§‡ à¦†à¦—à§‡à¦° à¦ªà¦¾à¦¸à¦“à¦¯à¦¼à¦¾à¦°à§à¦¡ à¦¥à¦¾à¦•à¦²à§‡ à¦¸à§‡à¦Ÿà¦¾ Supabase-à¦ à¦¤à§à¦²à§‡ à¦¦à¦¿à¦šà§à¦›à¦¿
+          // এই ব্রাউজারে আগের পাসওয়ার্ড থাকলে সেটা Supabase-এ তুলে দিচ্ছি
           await supabase
             .from('app_settings')
             .upsert({ id: 1, pass_hash: localPass, secret: localSecret || '' });
@@ -167,15 +167,15 @@ export default function Dashboard() {
     e.preventDefault();
     setAuthMsg('');
     if (passInput.trim().length < 4) {
-      setAuthMsg('à¦ªà¦¾à¦¸à¦“à¦¯à¦¼à¦¾à¦°à§à¦¡ à¦…à¦¨à§à¦¤à¦¤ à§ª à¦…à¦•à§à¦·à¦°à§‡à¦° à¦¦à¦¿à¦¨à¥¤');
+      setAuthMsg('পাসওয়ার্ড অন্তত ৪ অক্ষরের দিন।');
       return;
     }
     if (passInput !== passConfirm) {
-      setAuthMsg('à¦¦à§à¦Ÿà¦¿ à¦ªà¦¾à¦¸à¦“à¦¯à¦¼à¦¾à¦°à§à¦¡ à¦à¦• à¦¹à¦¯à¦¼à¦¨à¦¿à¥¤');
+      setAuthMsg('দুটি পাসওয়ার্ড এক হয়নি।');
       return;
     }
     if (!secretInput.trim()) {
-      setAuthMsg('à¦­à§à¦²à§‡ à¦—à§‡à¦²à§‡ à¦°à¦¿à¦¸à§‡à¦Ÿà§‡à¦° à¦œà¦¨à§à¦¯ à¦à¦•à¦Ÿà¦¿ à¦¸à¦¿à¦•à§à¦°à§‡à¦Ÿ à¦¶à¦¬à§à¦¦ à¦¦à¦¿à¦¨ (à¦¯à§‡à¦®à¦¨: Joypurhat)à¥¤');
+      setAuthMsg('ভুলে গেলে রিসেটের জন্য একটি সিক্রেট শব্দ দিন (যেমন: Joypurhat)।');
       return;
     }
 
@@ -187,7 +187,7 @@ export default function Dashboard() {
       .upsert({ id: 1, pass_hash: passHash, secret });
 
     if (error) {
-      setAuthMsg(`à¦¸à¦¾à¦°à§à¦­à¦¾à¦°à§‡ à¦¸à§‡à¦­ à¦•à¦°à¦¾ à¦¯à¦¾à¦¯à¦¼à¦¨à¦¿: ${error.message}`);
+      setAuthMsg(`সার্ভারে সেভ করা যায়নি: ${error.message}`);
       return;
     }
 
@@ -213,7 +213,7 @@ export default function Dashboard() {
       setUnlocked(true);
       setPassInput('');
     } else {
-      setAuthMsg('à¦ªà¦¾à¦¸à¦“à¦¯à¦¼à¦¾à¦°à§à¦¡ à¦­à§à¦² à¦¹à¦¯à¦¼à§‡à¦›à§‡!');
+      setAuthMsg('পাসওয়ার্ড ভুল হয়েছে!');
     }
   };
 
@@ -222,11 +222,11 @@ export default function Dashboard() {
     setAuthMsg('');
     const savedSecret = localStorage.getItem(SECRET_KEY);
     if (!savedSecret || secretInput.trim().toLowerCase() !== savedSecret) {
-      setAuthMsg('à¦¸à¦¿à¦•à§à¦°à§‡à¦Ÿ à¦¶à¦¬à§à¦¦ à¦®à¦¿à¦²à¦›à§‡ à¦¨à¦¾!');
+      setAuthMsg('সিক্রেট শব্দ মিলছে না!');
       return;
     }
     if (newPassInput.trim().length < 4) {
-      setAuthMsg('à¦¨à¦¤à§à¦¨ à¦ªà¦¾à¦¸à¦“à¦¯à¦¼à¦¾à¦°à§à¦¡ à¦…à¦¨à§à¦¤à¦¤ à§ª à¦…à¦•à§à¦·à¦°à§‡à¦° à¦¦à¦¿à¦¨à¥¤');
+      setAuthMsg('নতুন পাসওয়ার্ড অন্তত ৪ অক্ষরের দিন।');
       return;
     }
 
@@ -237,7 +237,7 @@ export default function Dashboard() {
       .upsert({ id: 1, pass_hash: passHash, secret: savedSecret });
 
     if (error) {
-      setAuthMsg(`à¦¸à¦¾à¦°à§à¦­à¦¾à¦°à§‡ à¦¸à§‡à¦­ à¦•à¦°à¦¾ à¦¯à¦¾à¦¯à¦¼à¦¨à¦¿: ${error.message}`);
+      setAuthMsg(`সার্ভারে সেভ করা যায়নি: ${error.message}`);
       return;
     }
 
@@ -304,7 +304,7 @@ export default function Dashboard() {
   const fetchDashboardData = async () => {
     const { data: stockData } = await supabase.from('products').select('stock_qty');
     if (stockData) {
-      const total = stockData.length; // à¦®à§‹à¦Ÿ à¦ªà¦£à§à¦¯ à¦¸à¦‚à¦–à§à¦¯à¦¾ (products COUNT)
+      const total = stockData.length; // মোট পণ্য সংখ্যা (products COUNT)
       setTotalStock(total);
     }
 
@@ -431,9 +431,9 @@ export default function Dashboard() {
     if (!product) return;
 
     if (product.type === 'serial') {
-      if (product.status === 'sold') return alert('à¦à¦‡ à¦¸à¦¿à¦°à¦¿à¦¯à¦¼à¦¾à¦²à¦Ÿà¦¿ à¦‡à¦¤à¦¿à¦®à¦§à§à¦¯à§‡ à¦¬à¦¿à¦•à§à¦°à¦¿ à¦¹à¦¯à¦¼à§‡ à¦—à§‡à¦›à§‡!');
+      if (product.status === 'sold') return alert('এই সিরিয়ালটি ইতিমধ্যে বিক্রি হয়ে গেছে!');
       if (cart.some((item) => item.serial_no === product.serial_no))
-        return alert('à¦à¦‡ à¦¸à¦¿à¦°à¦¿à¦¯à¦¼à¦¾à¦²à¦Ÿà¦¿ à¦‡à¦¤à¦¿à¦®à¦§à§à¦¯à§‡ à¦•à¦¾à¦°à§à¦Ÿà§‡ à¦†à¦›à§‡!');
+        return alert('এই সিরিয়ালটি ইতিমধ্যে কার্টে আছে!');
 
       setCart((prev) => [
         ...prev,
@@ -455,7 +455,7 @@ export default function Dashboard() {
     const currentQty = inCart ? inCart.qty : 0;
 
     if (product.stock_qty !== undefined && currentQty + 1 > product.stock_qty) {
-      return alert('à¦¸à§à¦Ÿà¦•à§‡ à¦à¦° à¦¬à§‡à¦¶à¦¿ à¦ªà¦£à§à¦¯ à¦¨à§‡à¦‡!');
+      return alert('স্টকে এর বেশি পণ্য নেই!');
     }
 
     if (inCart) {
@@ -496,7 +496,7 @@ export default function Dashboard() {
       setExtraChargeAmount('0');
       setExtraLines([]);
     setPaidAmount('');
-    setPaymentMethod('à¦•à§à¦¯à¦¾à¦¶');
+    setPaymentMethod('ক্যাশ');
     setWarranty('');
     setItemWarranties({});
     setWarrantyInput('');
@@ -510,8 +510,8 @@ export default function Dashboard() {
 
   const handleSale = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (cart.length === 0 && !(extraChargeNum > 0)) { setSaleStatus('error'); return alert('à¦•à¦¾à¦°à§à¦Ÿà§‡ à¦•à§‹à¦¨à§‹ à¦ªà¦£à§à¦¯ à¦¨à§‡à¦‡!'); }
-    if (due > 0 && !dueDate) { setSaleStatus('error'); return alert('à¦¬à¦¾à¦•à¦¿ à¦Ÿà¦¾à¦•à¦¾ à¦¥à¦¾à¦•à¦²à§‡ à¦ªà¦°à¦¿à¦¶à§‹à¦§à§‡à¦° à¦¤à¦¾à¦°à¦¿à¦– à¦¦à§‡à¦“à¦¯à¦¼à¦¾ à¦¬à¦¾à¦§à§à¦¯à¦¤à¦¾à¦®à§‚à¦²à¦•!'); }
+    if (cart.length === 0 && !(extraChargeNum > 0)) { setSaleStatus('error'); return alert('কার্টে কোনো পণ্য নেই!'); }
+    if (due > 0 && !dueDate) { setSaleStatus('error'); return alert('বাকি টাকা থাকলে পরিশোধের তারিখ দেওয়া বাধ্যতামূলক!'); }
 
     setLoading(true);
     setSaleStatus('loading');
@@ -638,7 +638,7 @@ export default function Dashboard() {
             .eq('id', pid);
         }
       }
-      alert('à¦¬à¦¿à¦•à§à¦°à¦¯à¦¼ à¦¸à¦«à¦²à¦­à¦¾à¦¬à§‡ à¦¸à¦®à§à¦ªà¦¨à§à¦¨ à¦¹à¦¯à¦¼à§‡à¦›à§‡!');
+      alert('বিক্রয় সফলভাবে সম্পন্ন হয়েছে!');
       localStorage.removeItem('marium_cart');
       localStorage.setItem('warranty', warranty);
       setSaleStatus('success');
@@ -687,12 +687,12 @@ export default function Dashboard() {
   if (!authChecked) {
     return (
       <div className="min-h-screen bg-[#0f172a] text-white flex items-center justify-center">
-        à¦²à§‹à¦¡ à¦¹à¦šà§à¦›à§‡...
+        লোড হচ্ছে...
       </div>
     );
   }
 
-  // à¦ªà¦¾à¦¸à¦“à¦¯à¦¼à¦¾à¦°à§à¦¡ à¦²à¦—à¦‡à¦¨ / à¦¤à§ˆà¦°à¦¿ / à¦°à¦¿à¦¸à§‡à¦Ÿ à¦¸à§à¦•à§à¦°à¦¿à¦¨
+  // পাসওয়ার্ড লগইন / তৈরি / রিসেট স্ক্রিন
   if (!unlocked) {
     return (
       <div className="min-h-screen bg-[#0f172a] text-white flex items-center justify-center p-4 relative font-sans">
@@ -724,52 +724,52 @@ export default function Dashboard() {
 
           {authMode === 'create' && (
             <form onSubmit={handleCreatePass} className="space-y-3">
-              <h2 className="font-bold text-blue-300 text-base">à¦¨à¦¤à§à¦¨ à¦ªà¦¾à¦¸à¦“à¦¯à¦¼à¦¾à¦°à§à¦¡ à¦¤à§ˆà¦°à¦¿ à¦•à¦°à§à¦¨</h2>
+              <h2 className="font-bold text-blue-300 text-base">নতুন পাসওয়ার্ড তৈরি করুন</h2>
               <input
                 type="password"
                 value={passInput}
                 onChange={(e) => setPassInput(e.target.value)}
-                placeholder="à¦ªà¦¾à¦¸à¦“à¦¯à¦¼à¦¾à¦°à§à¦¡ (à¦•à¦®à¦ªà¦•à§à¦·à§‡ à§ª à¦…à¦•à§à¦·à¦°)"
+                placeholder="পাসওয়ার্ড (কমপক্ষে ৪ অক্ষর)"
                 className="w-full bg-black/40 border border-white/15 rounded-lg px-3 py-2.5 text-sm text-white"
               />
               <input
                 type="password"
                 value={passConfirm}
                 onChange={(e) => setPassConfirm(e.target.value)}
-                placeholder="à¦ªà¦¾à¦¸à¦“à¦¯à¦¼à¦¾à¦°à§à¦¡ à¦†à¦¬à¦¾à¦° à¦²à¦¿à¦–à§à¦¨"
+                placeholder="পাসওয়ার্ড আবার লিখুন"
                 className="w-full bg-black/40 border border-white/15 rounded-lg px-3 py-2.5 text-sm text-white"
               />
               <input
                 type="text"
                 value={secretInput}
                 onChange={(e) => setSecretInput(e.target.value)}
-                placeholder="à¦°à¦¿à¦•à¦­à¦¾à¦°à¦¿ à¦¶à¦¬à§à¦¦ (à¦¯à§‡à¦®à¦¨: Joypurhat)"
+                placeholder="রিকভারি শব্দ (যেমন: Joypurhat)"
                 className="w-full bg-black/40 border border-white/15 rounded-lg px-3 py-2.5 text-sm text-white"
               />
               <button
                 type="submit"
                 className="w-full bg-blue-600 hover:bg-blue-700 py-2.5 rounded-lg font-bold text-sm"
               >
-                à¦¸à§‡à¦­ à¦•à¦°à§‡ à¦¢à§à¦•à§à¦¨
+                সেভ করে ঢুকুন
               </button>
             </form>
           )}
 
           {authMode === 'login' && (
             <form onSubmit={handleLoginSubmit} className="space-y-3">
-              <h2 className="font-bold text-white text-base">à¦ªà¦¾à¦¸à¦“à¦¯à¦¼à¦¾à¦°à§à¦¡ à¦¦à¦¿à¦¨</h2>
+              <h2 className="font-bold text-white text-base">পাসওয়ার্ড দিন</h2>
               <input
                 type="password"
                 value={passInput}
                 onChange={(e) => setPassInput(e.target.value)}
-                placeholder="à¦†à¦ªà¦¨à¦¾à¦° à¦ªà¦¾à¦¸à¦“à¦¯à¦¼à¦¾à¦°à§à¦¡ à¦²à¦¿à¦–à§à¦¨"
+                placeholder="আপনার পাসওয়ার্ড লিখুন"
                 className="w-full bg-black/40 border border-white/15 rounded-lg px-3 py-2.5 text-sm text-white"
               />
               <button
                 type="submit"
                 className="w-full bg-blue-600 hover:bg-blue-700 py-2.5 rounded-lg font-bold text-sm"
               >
-                à¦²à¦—à¦‡à¦¨
+                লগইন
               </button>
               <div className="pt-1 text-right">
                 <button
@@ -788,26 +788,26 @@ export default function Dashboard() {
 
           {authMode === 'forgot' && (
             <form onSubmit={handleResetPass} className="space-y-3">
-              <h2 className="font-bold text-yellow-300 text-base">à¦ªà¦¾à¦¸à¦“à¦¯à¦¼à¦¾à¦°à§à¦¡ à¦°à¦¿à¦¸à§‡à¦Ÿ</h2>
+              <h2 className="font-bold text-yellow-300 text-base">পাসওয়ার্ড রিসেট</h2>
               <input
                 type="text"
                 value={secretInput}
                 onChange={(e) => setSecretInput(e.target.value)}
-                placeholder="à¦†à¦—à§‡à¦° à¦°à¦¿à¦•à¦­à¦¾à¦°à¦¿ à¦¶à¦¬à§à¦¦ à¦²à¦¿à¦–à§à¦¨"
+                placeholder="আগের রিকভারি শব্দ লিখুন"
                 className="w-full bg-black/40 border border-white/15 rounded-lg px-3 py-2.5 text-sm text-white"
               />
               <input
                 type="password"
                 value={newPassInput}
                 onChange={(e) => setNewPassInput(e.target.value)}
-                placeholder="à¦¨à¦¤à§à¦¨ à¦ªà¦¾à¦¸à¦“à¦¯à¦¼à¦¾à¦°à§à¦¡ à¦¦à¦¿à¦¨"
+                placeholder="নতুন পাসওয়ার্ড দিন"
                 className="w-full bg-black/40 border border-white/15 rounded-lg px-3 py-2.5 text-sm text-white"
               />
               <button
                 type="submit"
                 className="w-full bg-green-600 hover:bg-green-700 py-2.5 rounded-lg font-bold text-sm"
               >
-                à¦°à¦¿à¦¸à§‡à¦Ÿ à¦“ à¦²à¦—à¦‡à¦¨
+                রিসেট ও লগইন
               </button>
               <div className="pt-1 text-center">
                 <button
@@ -818,7 +818,7 @@ export default function Dashboard() {
                   }}
                   className="text-xs text-gray-300 hover:underline"
                 >
-                  â† à¦²à¦—à¦‡à¦¨à§‡ à¦«à¦¿à¦°à§à¦¨
+                  ← লগইনে ফিরুন
                 </button>
               </div>
             </form>
@@ -847,7 +847,7 @@ export default function Dashboard() {
         }}
       ></div>
 
-      {/* à¦®à§‹à¦¬à¦¾à¦‡à¦² à¦®à§‡à¦¨à§ à¦¡à§à¦°à¦¯à¦¼à¦¾à¦° */}
+      {/* মোবাইল মেনু ড্রয়ার */}
       {mobileMenuOpen && (
         <div className="fixed inset-0 z-40 md:hidden flex">
           <div className="fixed inset-0 bg-black/60" onClick={() => setMobileMenuOpen(false)}></div>
@@ -867,7 +867,7 @@ export default function Dashboard() {
                 onClick={() => setMobileMenuOpen(false)}
                 className="px-2 py-1 rounded bg-white/10 text-xs"
               >
-                âœ•
+                ✕
               </button>
             </div>
             <div className="flex-1 overflow-y-auto py-4 px-2">
@@ -877,22 +877,22 @@ export default function Dashboard() {
                   onClick={() => setMobileMenuOpen(false)}
                   className="flex items-center gap-3 px-4 py-3 bg-blue-600/30 text-blue-300 font-medium rounded-lg border border-blue-500/40"
                 >
-                  <span className="text-lg">ðŸ </span> Dashboard
+                  <span className="text-lg">🏠</span> Dashboard
                 </Link>
                 <Link href="/sales" onClick={() => setMobileMenuOpen(false)} className={menuItem}>
-                  <span className="text-lg">ðŸ§¾</span> Sales History
+                  <span className="text-lg">🧾</span> Sales History
                 </Link>
                 <Link href="/items" onClick={() => setMobileMenuOpen(false)} className={menuItem}>
-                  <span className="text-lg">ðŸ“‹</span> Total Items
+                  <span className="text-lg">📋</span> Total Items
                 </Link>
                 <Link href="/stock" onClick={() => setMobileMenuOpen(false)} className={menuItem}>
-                  <span className="text-lg">ðŸ“¦</span> Stock & Inventory
+                  <span className="text-lg">📦</span> Stock & Inventory
                 </Link>
                 <Link href="/customers" onClick={() => setMobileMenuOpen(false)} className={menuItem}>
-                  <span className="text-lg">ðŸ‘¥</span> All Customers
+                  <span className="text-lg">👥</span> All Customers
                 </Link>
                 <Link href="/profit" onClick={() => setMobileMenuOpen(false)} className={menuItem}>
-                  <span className="text-lg">ðŸ“Š</span> Profit
+                  <span className="text-lg">📊</span> Profit
                 </Link>
               </nav>
             </div>
@@ -901,7 +901,7 @@ export default function Dashboard() {
       )}
 
       <div className="relative z-10 flex flex-1 min-h-0">
-        {/* à¦¡à§‡à¦¸à§à¦•à¦Ÿà¦ª à¦¸à¦¾à¦‡à¦¡à¦¬à¦¾à¦° */}
+        {/* ডেস্কটপ সাইডবার */}
         <aside className={`hidden md:flex w-64 ${glass} border-y-0 border-l-0 flex-col shadow-2xl shrink-0`}>
           <div className="p-5 border-b border-white/10 flex items-center gap-3">
             <div className="w-10 h-10 bg-blue-600 rounded-lg flex items-center justify-center text-white font-bold text-xl shadow-lg">
@@ -919,22 +919,22 @@ export default function Dashboard() {
                 href="/dashboard"
                 className="flex items-center gap-3 px-4 py-3 bg-blue-600/30 text-blue-300 font-medium rounded-lg border border-blue-500/40"
               >
-                <span className="text-lg">ðŸ </span> Dashboard
+                <span className="text-lg">🏠</span> Dashboard
               </Link>
               <Link href="/sales" className={menuItem}>
-                <span className="text-lg">ðŸ§¾</span> Sales History
+                <span className="text-lg">🧾</span> Sales History
               </Link>
               <Link href="/items" className={menuItem}>
-                <span className="text-lg">ðŸ“‹</span> Total Items
+                <span className="text-lg">📋</span> Total Items
               </Link>
               <Link href="/stock" className={menuItem}>
-                <span className="text-lg">ðŸ“¦</span> Stock & Inventory
+                <span className="text-lg">📦</span> Stock & Inventory
               </Link>
               <Link href="/customers" className={menuItem}>
-                <span className="text-lg">ðŸ‘¥</span> All Customers
+                <span className="text-lg">👥</span> All Customers
               </Link>
               <Link href="/profit" className={menuItem}>
-                <span className="text-lg">ðŸ“Š</span> Profit
+                <span className="text-lg">📊</span> Profit
               </Link>
             </nav>
           </div>
@@ -948,17 +948,17 @@ export default function Dashboard() {
                 onClick={() => setMobileMenuOpen(true)}
                 className="md:hidden bg-white/10 hover:bg-white/20 border border-white/15 px-3 py-2 rounded-lg text-sm font-bold"
               >
-                â˜°
+                ☰
               </button>
               <div className="relative flex-1">
                 <input
                   type="text"
                   value={searchQuery}
                   onChange={(e) => handleSearch(e.target.value)}
-                  placeholder="à¦‡à¦¨à¦­à¦¯à¦¼à§‡à¦¸ à¦¨à¦®à§à¦¬à¦°, à¦•à¦¾à¦¸à§à¦Ÿà¦®à¦¾à¦° à¦¨à¦¾à¦® à¦¬à¦¾ à¦¬à¦¾à¦°à¦•à§‹à¦¡ à¦¦à¦¿à¦¯à¦¼à§‡ à¦–à§à¦à¦œà§à¦¨..."
+                  placeholder="ইনভয়েস নম্বর, কাস্টমার নাম বা বারকোড দিয়ে খুঁজুন..."
                   className="w-full bg-black/30 border border-white/15 rounded-lg py-2 sm:py-2.5 px-4 pl-10 text-sm sm:text-base text-white placeholder-gray-300 focus:outline-none focus:ring-2 focus:ring-blue-500"
                 />
-                <span className="absolute left-3 top-2.5 sm:top-3 text-gray-300">ðŸ”</span>
+                <span className="absolute left-3 top-2.5 sm:top-3 text-gray-300">🔍</span>
               </div>
             </div>
 
@@ -969,7 +969,7 @@ export default function Dashboard() {
                 onClick={handleLockApp}
                 className="bg-red-600/30 hover:bg-red-600/50 border border-red-400/40 text-red-200 px-3 py-1.5 rounded-lg text-xs font-semibold"
               >
-                ðŸ”’ Lock
+                🔒 Lock
               </button>
             </div>
           </header>
@@ -981,21 +981,21 @@ export default function Dashboard() {
                 className={`${glass} rounded-xl p-4 sm:p-5 shadow-xl hover:bg-black/40 transition-colors cursor-pointer flex items-center gap-4`}
               >
                 <div className="w-12 h-12 bg-blue-500/30 rounded-full flex items-center justify-center text-blue-300 text-2xl shrink-0">
-                  ðŸ“¦
+                  📦
                 </div>
                 <div>
-                  <p className="text-sm text-gray-300">à¦®à§‹à¦Ÿ à¦¸à§à¦Ÿà¦• / à¦†à¦‡à¦Ÿà§‡à¦®</p>
-                  <p className="text-xl sm:text-2xl font-bold text-white">{totalStock} à¦†à¦‡à¦Ÿà§‡à¦®</p>
+                  <p className="text-sm text-gray-300">মোট স্টক / আইটেম</p>
+                  <p className="text-xl sm:text-2xl font-bold text-white">{totalStock} আইটেম</p>
                 </div>
               </Link>
 
               <div className={`${glass} rounded-xl p-4 sm:p-5 shadow-xl flex items-center gap-4`}>
                 <div className="w-12 h-12 bg-green-500/30 rounded-full flex items-center justify-center text-green-300 text-2xl shrink-0">
-                  ðŸ’µ
+                  💵
                 </div>
                 <div>
-                  <p className="text-sm text-gray-300">à¦†à¦œà¦•à§‡à¦° à¦®à§‹à¦Ÿ à¦¸à§‡à¦²à¦¸</p>
-                  <p className="text-xl sm:text-2xl font-bold text-white">à§³ {todaySales}</p>
+                  <p className="text-sm text-gray-300">আজকের মোট সেলস</p>
+                  <p className="text-xl sm:text-2xl font-bold text-white">৳ {todaySales}</p>
                 </div>
               </div>
 
@@ -1004,11 +1004,11 @@ export default function Dashboard() {
                 className={`${glass} !border-orange-500/40 rounded-xl p-4 sm:p-5 shadow-xl hover:bg-black/40 transition-colors cursor-pointer flex items-center gap-4`}
               >
                 <div className="w-12 h-12 bg-orange-500/30 rounded-full flex items-center justify-center text-orange-300 text-2xl shrink-0">
-                  âš ï¸
+                  ⚠️
                 </div>
                 <div>
-                  <p className="text-sm text-gray-300">à¦®à§‹à¦Ÿ à¦¬à¦¾à¦•à¦¿</p>
-                  <p className="text-xl sm:text-2xl font-bold text-orange-400">à§³ {totalDue}</p>
+                  <p className="text-sm text-gray-300">মোট বাকি</p>
+                  <p className="text-xl sm:text-2xl font-bold text-orange-400">৳ {totalDue}</p>
                 </div>
               </Link>
             </div>
@@ -1017,7 +1017,7 @@ export default function Dashboard() {
               <div className="lg:col-span-7">
                 <div className={`${glass} rounded-xl p-4 sm:p-5 shadow-xl h-full flex flex-col`}>
                   <h2 className="font-bold text-base sm:text-lg text-white mb-4">
-                    à¦ªà¦£à§à¦¯ à¦–à§à¦à¦œà§à¦¨ à¦¬à¦¾ à¦¬à¦¾à¦°à¦•à§‹à¦¡ à¦¸à§à¦•à§à¦¯à¦¾à¦¨ à¦•à¦°à§à¦¨
+                    পণ্য খুঁজুন বা বারকোড স্ক্যান করুন
                   </h2>
 
                   <div className="flex flex-col sm:flex-row gap-2 mb-4">
@@ -1027,23 +1027,23 @@ export default function Dashboard() {
                         value={searchQuery}
                         onChange={(e) => handleSearch(e.target.value)}
                         className="w-full bg-black/30 border border-white/15 p-3 pl-10 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 text-white placeholder-gray-300 text-sm sm:text-base"
-                        placeholder="à¦ªà¦£à§à¦¯à§‡à¦° à¦¨à¦¾à¦® à¦¬à¦¾ à¦¸à¦¿à¦°à¦¿à¦¯à¦¼à¦¾à¦²/à¦¬à¦¾à¦°à¦•à§‹à¦¡ à¦¨à¦®à§à¦¬à¦° à¦²à¦¿à¦–à§à¦¨..."
+                        placeholder="পণ্যের নাম বা সিরিয়াল/বারকোড নম্বর লিখুন..."
                       />
-                      <span className="absolute left-3 top-3.5 text-gray-300">ðŸ”</span>
+                      <span className="absolute left-3 top-3.5 text-gray-300">🔍</span>
                     </div>
                     <button
                       type="button"
                       onClick={startScanner}
                       className="bg-blue-600 hover:bg-blue-700 text-white px-5 py-3 rounded-lg flex items-center justify-center font-bold whitespace-nowrap shadow-lg shadow-blue-500/30"
                     >
-                      ðŸ“· à¦¸à§à¦•à§à¦¯à¦¾à¦¨
+                      📷 স্ক্যান
                     </button>
                   </div>
 
                   <div className="space-y-3 overflow-y-auto flex-1 pr-1 sm:pr-2">
                     {searchQuery.trim() !== '' && searchResults.length === 0 && (
                       <p className="text-center py-6 text-sm text-gray-300">
-                        à¦•à§‹à¦¨à§‹ à¦®à§à¦¯à¦¾à¦š à¦•à¦°à¦¾ à¦ªà¦£à§à¦¯ à¦ªà¦¾à¦“à¦¯à¦¼à¦¾ à¦¯à¦¾à¦¯à¦¼à¦¨à¦¿à¥¤
+                        কোনো ম্যাচ করা পণ্য পাওয়া যায়নি।
                       </p>
                     )}
 
@@ -1054,22 +1054,22 @@ export default function Dashboard() {
                       >
                         <div className="flex items-center gap-3 sm:gap-4">
                           <div className="w-10 h-10 bg-white/10 rounded-lg flex items-center justify-center text-xl shrink-0">
-                            ðŸ’»
+                            💻
                           </div>
                           <div>
                             <p className="font-bold text-white text-sm sm:text-base">{res.name}</p>
-                            <p className="text-xs text-gray-300">à¦¸à¦¿à¦°à¦¿à¦¯à¦¼à¦¾à¦²: {res.serial_no || 'N/A'}</p>
-                            <p className="text-xs text-gray-300">à¦¸à§à¦Ÿà¦•: {Number(res.stock_qty ?? 0)} à¦Ÿà¦¿</p>
+                            <p className="text-xs text-gray-300">সিরিয়াল: {res.serial_no || 'N/A'}</p>
+                            <p className="text-xs text-gray-300">স্টক: {Number(res.stock_qty ?? 0)} টি</p>
                           </div>
                         </div>
                         <div className="flex items-center justify-between sm:justify-end gap-4">
-                          <p className="font-bold text-blue-300 text-base sm:text-lg">à§³ {res.sell_price}</p>
+                          <p className="font-bold text-blue-300 text-base sm:text-lg">৳ {res.sell_price}</p>
                           <button
                             type="button"
                             onClick={() => addToCart(res)}
                             className="px-3 py-1.5 bg-blue-600/30 text-blue-200 border border-blue-500/40 rounded-lg text-xs sm:text-sm font-semibold hover:bg-blue-600/50 active:scale-95 transition"
                           >
-                            + à¦•à¦¾à¦°à§à¦Ÿà§‡ à¦¯à§‹à¦— à¦•à¦°à§à¦¨
+                            + কার্টে যোগ করুন
                           </button>
                         </div>
                       </div>
@@ -1081,7 +1081,7 @@ export default function Dashboard() {
               <div className="lg:col-span-5">
                 <div className={`${glass} rounded-xl shadow-xl h-full flex flex-col`}>
                   <div className="p-4 sm:p-5 border-b border-white/10 flex justify-between items-center">
-                    <h2 className="font-bold text-base sm:text-lg text-white">à¦¶à¦°à§à¦ªà¦¿à¦‚ à¦•à¦¾à¦°à§à¦Ÿ</h2>
+                    <h2 className="font-bold text-base sm:text-lg text-white">শর্পিং কার্ট</h2>
                     {cart.length > 0 && (
                       <button
                         type="button"
@@ -1089,7 +1089,7 @@ export default function Dashboard() {
                         disabled={cart.length === 0}
                         className="text-red-400 hover:text-red-300 text-xs sm:text-sm font-semibold disabled:opacity-40 disabled:cursor-not-allowed"
                       >
-                        ðŸ—‘ï¸ à¦¸à¦¬ à¦®à§à¦›à§à¦¨
+                        🗑️ সব মুছুন
                       </button>
                     )}
                   </div>
@@ -1097,8 +1097,8 @@ export default function Dashboard() {
                   <div className="flex-1 overflow-y-auto p-4 sm:p-5">
                     {cart.length === 0 ? (
                       <div className="text-center py-10 text-gray-300">
-                        <div className="text-5xl mb-4">ðŸ›’</div>
-                        <p>à¦•à¦¾à¦°à§à¦Ÿ à¦–à¦¾à¦²à¦¿</p>
+                        <div className="text-5xl mb-4">🛒</div>
+                        <p>কার্ট খালি</p>
                       </div>
                     ) : (
                       <div className="space-y-3">
@@ -1110,17 +1110,17 @@ export default function Dashboard() {
                             <div>
                               <p className="font-bold text-white text-sm">{item.name}</p>
                               <p className="text-xs text-gray-300">
-                                {item.serial_no || `à§³ ${item.sell_price} x ${item.qty}`}
+                                {item.serial_no || `৳ ${item.sell_price} x ${item.qty}`}
                               </p>
                             </div>
                             <div className="text-right">
-                              <p className="font-bold text-blue-300">à§³ {item.sell_price * item.qty}</p>
+                              <p className="font-bold text-blue-300">৳ {item.sell_price * item.qty}</p>
                               <button
                                 type="button"
                                 onClick={() => removeFromCart(index)}
                                 className="text-xs text-red-400 hover:text-red-300"
                               >
-                                à¦®à§à¦›à§à¦¨
+                                মুছুন
                               </button>
                             </div>
                           </div>
@@ -1177,7 +1177,7 @@ export default function Dashboard() {
                       className="px-3 py-2 rounded-lg bg-red-600/70 hover:bg-red-600 text-white text-sm font-bold"
                       title="Remove this line"
                     >
-                      âœ•
+                      ✕
                     </button>
                   </div>
                 </div>
@@ -1187,7 +1187,7 @@ export default function Dashboard() {
                 onClick={() => setExtraLines((prev) => [...prev, { label: '', amount: '0' }])}
                 className="w-full md:w-auto px-4 py-2 rounded-lg border border-blue-400/60 bg-blue-600/30 hover:bg-blue-600/50 text-blue-100 text-sm font-bold"
               >
-                âž• à¦†à¦°à§‡à¦•à¦Ÿà¦¿ Extra Charge à¦²à¦¾à¦‡à¦¨ à¦¯à§‹à¦— à¦•à¦°à§à¦¨
+                ➕ আরেকটি Extra Charge লাইন যোগ করুন
               </button>
             </div>
 </div>
@@ -1196,19 +1196,19 @@ export default function Dashboard() {
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4 mb-3">
                       <div>
                         <label className="block text-xs font-semibold text-gray-200 mb-1">
-                          à¦°à¦¨à¦¿ à¦­à¦¾à¦‡ à¦•à¦¾à¦¸à§à¦Ÿà¦®à¦¾à¦°à§‡à¦° à¦¨à¦¾à¦® à¦•à¦¿?
+                          রনি ভাই কাস্টমারের নাম কি?
                         </label>
                         <input
                           type="text"
                           value={customerName}
                           onChange={(e) => setCustomerName(e.target.value)}
                           className="w-full bg-black/30 border border-white/15 p-2 rounded-lg text-sm text-white focus:outline-none focus:border-blue-500"
-                          placeholder="à¦¯à§‡à¦®à¦¨: à¦°à¦¾à¦¸à§‡à¦²"
+                          placeholder="যেমন: রাসেল"
                         />
                       </div>
                       <div>
                         <label className="block text-xs font-semibold text-gray-200 mb-1">
-                          à¦°à¦¨à¦¿ à¦­à¦¾à¦‡ à¦•à¦¾à¦¸à§à¦Ÿà¦®à¦¾à¦°à§‡à¦° à¦®à§‹à¦¬à¦¾à¦‡à¦² à¦¨à¦¾à¦®à§à¦¬à¦¾à¦°?
+                          রনি ভাই কাস্টমারের মোবাইল নাম্বার?
                         </label>
                         <input
                           type="text"
@@ -1222,21 +1222,21 @@ export default function Dashboard() {
 
                     <div className="mb-4">
                       <label className="block text-xs font-semibold text-gray-200 mb-1">
-                        à¦•à¦¾à¦¸à§à¦Ÿà¦®à¦¾à¦°à§‡à¦° à¦…à§à¦¯à¦¾à¦¡à§à¦°à§‡à¦¸
+                        কাস্টমারের অ্যাড্রেস
                       </label>
                       <input
                         type="text"
                         value={customerAddress}
                         onChange={(e) => setCustomerAddress(e.target.value)}
                         className="w-full bg-black/30 border border-white/15 p-2 rounded-lg text-sm text-white focus:outline-none focus:border-blue-500"
-                        placeholder="à¦¯à§‡à¦®à¦¨: à¦œà¦¯à¦¼à¦ªà§à¦°à¦¹à¦¾à¦Ÿ à¦¸à¦¦à¦° / à¦ à¦¿à¦•à¦¾à¦¨à¦¾..."
+                        placeholder="যেমন: জয়পুরহাট সদর / ঠিকানা..."
                       />
                     </div>
 
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4 mb-4">
                       <div>
                         <label className="block text-xs font-semibold text-gray-200 mb-1">
-                          à¦°à¦¨à¦¿ à¦­à¦¾à¦‡ à¦•à§‹à¦¨à§‹ à¦¡à¦¿à¦¸à¦•à¦¾à¦‰à¦¨à§à¦Ÿ à¦¦à¦¿à¦¬à§‡à¦¨ à¦•à¦¿?
+                          রনি ভাই কোনো ডিসকাউন্ট দিবেন কি?
                         </label>
                         <input
                           type="number"
@@ -1245,31 +1245,31 @@ export default function Dashboard() {
                           onWheel={(e) => { e.preventDefault(); e.currentTarget.blur(); }}
                           onChange={(e) => setDiscount(e.target.value)}
                           className={`w-full bg-black/30 border border-white/15 p-2 rounded-lg text-sm text-white focus:outline-none focus:border-blue-500 ${noSpinnerClass}`}
-                          placeholder="à§³ à§¦"
+                          placeholder="৳ ০"
                         />
                       </div>
           {/* EXTRA_CHARGE_BOX_START */}
           {/* EXTRA_CHARGE_BOX_END */}
                       <div>
                         <label className="block text-xs font-semibold text-gray-200 mb-1">
-                          à¦­à¦¾à¦‡ à¦ªà§‡à¦®à§‡à¦¨à§à¦Ÿà¦Ÿà¦¾ à¦•à¦¿à¦¸à§‡ à¦¨à¦¿à¦šà§à¦›à§‡à¦¨?
+                          ভাই পেমেন্টটা কিসে নিচ্ছেন?
                         </label>
                         <select
                           value={paymentMethod}
                           onChange={(e) => setPaymentMethod(e.target.value)}
                           className="w-full bg-black/30 border border-white/15 p-2 rounded-lg text-sm text-white focus:outline-none focus:border-blue-500"
                         >
-                          <option className="text-black" value="à¦•à§à¦¯à¦¾à¦¶">
-                            à¦•à§à¦¯à¦¾à¦¶
+                          <option className="text-black" value="ক্যাশ">
+                            ক্যাশ
                           </option>
-                          <option className="text-black" value="à¦¬à¦¿à¦•à¦¾à¦¶">
-                            à¦¬à¦¿à¦•à¦¾à¦¶
+                          <option className="text-black" value="বিকাশ">
+                            বিকাশ
                           </option>
-                          <option className="text-black" value="à¦¨à¦—à¦¦">
-                            à¦¨à¦—à¦¦
+                          <option className="text-black" value="নগদ">
+                            নগদ
                           </option>
-                          <option className="text-black" value="à¦¬à§à¦¯à¦¾à¦‚à¦•">
-                            à¦¬à§à¦¯à¦¾à¦‚à¦•
+                          <option className="text-black" value="ব্যাংক">
+                            ব্যাংক
                           </option>
                           <option className="text-black" value="Cash on Delivery (COD)">
                             Cash on Delivery (COD)
@@ -1281,7 +1281,7 @@ export default function Dashboard() {
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4 mb-4">
                       <div>
                         <label className="block text-xs font-semibold text-gray-200 mb-1">
-                          à¦“à¦¯à¦¼à¦¾à¦°à§‡à¦¨à§à¦Ÿà¦¿ / à¦—à§à¦¯à¦¾à¦°à¦¾à¦¨à§à¦Ÿà¦¿
+                          ওয়ারেন্টি / গ্যারান্টি
                         </label>
 <div data-warranty-chip-ui className="space-y-2 mb-2">
   {Object.keys(itemWarranties).length > 0 && (
@@ -1292,7 +1292,7 @@ export default function Dashboard() {
         return (
           <span key={k} className="inline-flex items-center gap-1.5 rounded-full bg-slate-700 px-2.5 py-1 text-xs text-white">
             <span>{label}: <strong>{v}</strong></span>
-            <button type="button" onClick={() => handleRemoveItemWarranty(k)} className="text-red-300 hover:text-white">Ã—</button>
+            <button type="button" onClick={() => handleRemoveItemWarranty(k)} className="text-red-300 hover:text-white">×</button>
           </span>
         );
       })}
@@ -1300,20 +1300,20 @@ export default function Dashboard() {
   )}
   <div className="grid grid-cols-1 sm:grid-cols-[150px_minmax(0,1fr)_auto] items-center gap-2 min-w-0">
     <select value={selectedWarrantyKey} onChange={(e) => setSelectedWarrantyKey(e.target.value)} disabled={availableWarrantyItems.length === 0} className="w-full sm:w-36 shrink-0 min-w-0 rounded border border-slate-600 bg-slate-800 px-2.5 py-2 text-sm text-white disabled:opacity-50">
-      <option value="">{availableWarrantyItems.length === 0 ? 'à¦¸à¦¬ à¦†à¦‡à¦Ÿà§‡à¦®à§‡à¦° à¦“à§Ÿà¦¾à¦°à§‡à¦¨à§à¦Ÿà¦¿ à¦¦à§‡à¦“à§Ÿà¦¾ à¦¹à§Ÿà§‡à¦›à§‡' : 'à¦†à¦‡à¦Ÿà§‡à¦® à¦¸à¦¿à¦²à§‡à¦•à§à¦Ÿ à¦•à¦°à§à¦¨'}</option>
+      <option value="">{availableWarrantyItems.length === 0 ? 'সব আইটেমের ওয়ারেন্টি দেওয়া হয়েছে' : 'আইটেম সিলেক্ট করুন'}</option>
       {availableWarrantyItems.map((it: any, i: number) => {
         const k = getWarrantyItemKey(it, i);
         return <option key={k} value={k}>{it?.name || it?.title || ('Item ' + (i + 1))}</option>;
       })}
     </select>
-    <input type="text" value={warrantyInput} onChange={(e) => setWarrantyInput(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && (e.preventDefault(), handleAddItemWarranty())} placeholder="à¦¯à§‡à¦®à¦¨: 1 Month" disabled={availableWarrantyItems.length === 0} className="flex-1 rounded border border-slate-600 bg-slate-800 px-2.5 py-2 text-sm text-white disabled:opacity-50" />
-    <button type="button" onClick={handleAddItemWarranty} disabled={availableWarrantyItems.length === 0 || !warrantyInput.trim()} className="rounded bg-blue-600 px-3 py-2 text-sm font-medium text-white disabled:opacity-50">à¦¯à§‹à¦—</button>
+    <input type="text" value={warrantyInput} onChange={(e) => setWarrantyInput(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && (e.preventDefault(), handleAddItemWarranty())} placeholder="যেমন: 1 Month" disabled={availableWarrantyItems.length === 0} className="flex-1 rounded border border-slate-600 bg-slate-800 px-2.5 py-2 text-sm text-white disabled:opacity-50" />
+    <button type="button" onClick={handleAddItemWarranty} disabled={availableWarrantyItems.length === 0 || !warrantyInput.trim()} className="rounded bg-blue-600 px-3 py-2 text-sm font-medium text-white disabled:opacity-50">যোগ</button>
   </div>
 </div>
                       </div>
                       <div>
                         <label className="block text-xs font-semibold text-gray-200 mb-1">
-                          à¦•à¦¾à¦¸à§à¦Ÿà¦®à¦¾à¦° à¦•à¦¤ à¦Ÿà¦¾à¦•à¦¾ à¦œà¦®à¦¾ à¦¦à¦¿à¦šà§à¦›à§‡?
+                          কাস্টমার কত টাকা জমা দিচ্ছে?
                         </label>
                         <input
                           type="number"
@@ -1322,7 +1322,7 @@ export default function Dashboard() {
                           onWheel={(e) => { e.preventDefault(); e.currentTarget.blur(); }}
                           onChange={(e) => setPaidAmount(e.target.value)}
                           className={`w-full bg-black/30 border border-white/15 p-2 rounded-lg text-sm text-white focus:outline-none focus:border-blue-500 ${noSpinnerClass}`}
-                          placeholder="à§³ à§¦"
+                          placeholder="৳ ০"
                         />
                       </div>
                     </div>
@@ -1330,7 +1330,7 @@ export default function Dashboard() {
                     {due > 0 && (
                       <div className="mb-4 p-3 bg-red-500/15 border border-red-500/40 rounded-lg">
                         <label className="block text-xs font-bold text-red-300 mb-1">
-                          à¦¬à¦¾à¦•à¦¿ à¦ªà¦°à¦¿à¦¶à§‹à¦§à§‡à¦° à¦¤à¦¾à¦°à¦¿à¦– (à¦†à¦¬à¦¶à§à¦¯à¦•)
+                          বাকি পরিশোধের তারিখ (আবশ্যক)
                         </label>
                         <input
                           type="date"
@@ -1343,36 +1343,36 @@ export default function Dashboard() {
                     )}
 
                     <div className="mb-4">
-                      <label className="block text-xs font-semibold text-gray-200 mb-1">à¦¬à¦¿à¦¶à§‡à¦· à¦¨à§‹à¦Ÿ</label>
+                      <label className="block text-xs font-semibold text-gray-200 mb-1">বিশেষ নোট</label>
                       <input
                         type="text"
                         value={specialNote}
                         onChange={(e) => setSpecialNote(e.target.value)}
                         className="w-full bg-black/30 border border-white/15 p-2 rounded-lg text-sm text-white focus:outline-none focus:border-blue-500"
-                        placeholder="à¦¯à§‡à¦®à¦¨:..."
+                        placeholder="যেমন:..."
                       />
                     </div>
 
                     <div className="mt-4 p-4 bg-red-900/50 rounded-xl border border-red-500/40 text-white shadow-inner">
                       <div className="flex justify-between text-sm mb-1 text-gray-200">
-                        <span>à¦¸à¦¾à¦¬-à¦Ÿà§‹à¦Ÿà¦¾à¦²:</span>
-                        <span>à§³ {subTotal}</span>
+                        <span>সাব-টোটাল:</span>
+                        <span>৳ {subTotal}</span>
                       </div>
                       <div className="flex justify-between text-sm mb-1 text-yellow-300">
-                        <span>à¦¡à¦¿à¦¸à¦•à¦¾à¦‰à¦¨à§à¦Ÿ:</span>
-                        <span>- à§³ {discountAmount}</span>
+                        <span>ডিসকাউন্ট:</span>
+                        <span>- ৳ {discountAmount}</span>
                       </div>
                       <div className="flex justify-between font-bold text-lg border-t border-red-500/30 pt-2 mt-2 text-white">
-                        <span>à¦¸à¦°à§à¦¬à¦®à§‹à¦Ÿ:</span>
-                        <span>à§³ {grandTotal}</span>
+                        <span>সর্বমোট:</span>
+                        <span>৳ {grandTotal}</span>
                       </div>
                       <div className="flex justify-between text-sm mt-1 text-green-300">
-                        <span>à¦œà¦®à¦¾:</span>
-                        <span>à§³ {paid}</span>
+                        <span>জমা:</span>
+                        <span>৳ {paid}</span>
                       </div>
                       <div className="flex justify-between text-sm mt-1 text-red-300 font-bold">
-                        <span>à¦¬à¦¾à¦•à¦¿:</span>
-                        <span>à§³ {due}</span>
+                        <span>বাকি:</span>
+                        <span>৳ {due}</span>
                       </div>
                     </div>
 
@@ -1393,12 +1393,12 @@ export default function Dashboard() {
                       }`}
                     >
                       {saleStatus === 'loading' || loading
-                        ? 'â³ à¦ªà§à¦°à¦¸à§‡à¦¸ à¦¹à¦šà§à¦›à§‡...'
+                        ? '⏳ প্রসেস হচ্ছে...'
                         : saleStatus === 'success'
-                        ? 'âœ… à¦¬à¦¿à¦•à§à¦°à¦¯à¦¼ à¦¸à¦®à§à¦ªà¦¨à§à¦¨ à¦¹à¦¯à¦¼à§‡à¦›à§‡!'
+                        ? '✅ বিক্রয় সম্পন্ন হয়েছে!'
                         : saleStatus === 'error'
-                        ? 'âŒ à¦¸à¦®à¦¸à§à¦¯à¦¾ à¦¹à¦¯à¦¼à§‡à¦›à§‡ â€” à¦†à¦¬à¦¾à¦° à¦šà§‡à¦·à§à¦Ÿà¦¾ à¦•à¦°à§à¦¨'
-                        : 'âœ”ï¸ à¦¬à¦¿à¦•à§à¦°à¦¯à¦¼ à¦¸à¦®à§à¦ªà¦¨à§à¦¨ à¦•à¦°à§à¦¨'}
+                        ? '❌ সমস্যা হয়েছে — আবার চেষ্টা করুন'
+                        : '✔️ বিক্রয় সম্পন্ন করুন'}
                     </button>
                   </div>
                 </div>
@@ -1413,14 +1413,14 @@ export default function Dashboard() {
       {showScanner && (
         <div className="fixed inset-0 bg-black bg-opacity-75 flex items-center justify-center p-4 z-50">
           <div className="bg-white p-4 rounded-lg w-full max-w-md">
-            <h3 className="text-lg font-bold mb-4 text-center text-black">à¦¸à§à¦•à§à¦¯à¦¾à¦¨ à¦•à¦°à§à¦¨</h3>
+            <h3 className="text-lg font-bold mb-4 text-center text-black">স্ক্যান করুন</h3>
             <div id="reader" className="w-full"></div>
             <button
               type="button"
               onClick={() => setShowScanner(false)}
               className="w-full mt-4 bg-red-500 text-white py-2 rounded"
             >
-              à¦¬à¦¾à¦¤à¦¿à¦²
+              বাতিল
             </button>
           </div>
         </div>
