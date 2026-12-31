@@ -1,0 +1,231 @@
+﻿
+
+===== 1. FILES IN APP/ =====
+app\favicon.ico
+app\globals.css
+app\layout.tsx
+app\manifest.json
+app\page.tsx
+app\supabase.js
+app\components\Footer.tsx
+app\customers\page.tsx
+app\dashboard\page.tsx
+app\items\page.tsx
+app\items\[id]\page.tsx
+app\items\[id]\supabase.js
+app\profit\page.tsx
+app\receipt\page.tsx
+app\reports\page.tsx
+app\sales\page.tsx
+app\sales\[id]\page.tsx
+app\stock\page.tsx
+
+===== 2. TYPESCRIPT CHECK (npx tsc --noEmit) =====
+
+
+===== 3. STOCK / SERIAL / SALE UPDATE LOGIC =====
+app\customers\page.tsx:105: product_serials ( serial_no, status )
+app\customers\page.tsx:259: serialNo: it?.product_serials?.serial_no || '',
+app\customers\page.tsx:303: .update({
+app\customers\page.tsx:353: .from('product_serials')
+app\customers\page.tsx:354: .update({ status: 'in_stock' })
+app\customers\page.tsx:360: .delete()
+app\customers\page.tsx:366: .delete()
+app\customers\page.tsx:373: .delete()
+app\dashboard\page.tsx:276: const { data: stockData } = await supabase.from('products').select('stock_qty');
+app\dashboard\page.tsx:278: const total = stockData.reduce((sum, item) => sum + (item.stock_qty || 0), 0);
+app\dashboard\page.tsx:305: .from('product_serials')
+app\dashboard\page.tsx:306: .select(`id, serial_no, status, products ( id, name, sell_price, purchase_price, stock_qty, track_serial )`)
+app\dashboard\page.tsx:308: .neq('status', 'sold')
+app\dashboard\page.tsx:313: .select(`id, name, sell_price, purchase_price, stock_qty, track_serial, product_serials ( id, serial_no, status )`)
+app\dashboard\page.tsx:315: .gt('stock_qty', 0)
+app\dashboard\page.tsx:323: const inStockCount = (p.product_serials || []).filter((s: any) => s.status === 'in_stock').length;
+app\dashboard\page.tsx:331: if (!prod || s.status === 'sold') return;
+app\dashboard\page.tsx:332: if (prod.stock_qty !== undefined && Number(prod.stock_qty) <= 0) return;
+app\dashboard\page.tsx:335: const effectiveStock = prod.track_serial
+app\dashboard\page.tsx:336: ? (mappedCount !== undefined ? mappedCount : Number(prod.stock_qty ?? 0))
+app\dashboard\page.tsx:337: : Number(prod.stock_qty ?? 0);
+app\dashboard\page.tsx:349: stock_qty: effectiveStock,
+app\dashboard\page.tsx:357: const inStockCount = (p.product_serials || []).filter((s: any) => s.status === 'in_stock').length;
+app\dashboard\page.tsx:358: const effectiveStock = p.track_serial ? inStockCount : Number(p.stock_qty ?? 0);
+app\dashboard\page.tsx:361: if (p.track_serial) {
+app\dashboard\page.tsx:362: (p.product_serials || []).forEach((s: any) => {
+app\dashboard\page.tsx:363: if (s.status === 'in_stock' && !combinedResults.find((r) => r.serial_no === s.serial_no)) {
+app\dashboard\page.tsx:372: stock_qty: effectiveStock,
+app\dashboard\page.tsx:385: stock_qty: effectiveStock,
+app\dashboard\page.tsx:399: if (product.status === 'sold') return alert('এই সিরিয়ালটি ইতিমধ্যে বিক্রি হয়ে গেছে!');
+app\dashboard\page.tsx:422: if (product.stock_qty !== undefined && currentQty + 1 > product.stock_qty) {
+app\dashboard\page.tsx:495: .insert([customerPayload])
+app\dashboard\page.tsx:502: .insert([{ name: customerPayload.name, phone: customerPayload.phone }])
+app\dashboard\page.tsx:515: .insert([
+app\dashboard\page.tsx:544: await supabase.from('sale_items').insert(saleItems);
+app\dashboard\page.tsx:558: .from('product_serials')
+app\dashboard\page.tsx:559: .update({ status: 'sold', sale_id: saleData.id })
+app\dashboard\page.tsx:565: .select('stock_qty')
+app\dashboard\page.tsx:569: const nextStock = Math.max(0, Number(product.stock_qty || 0) - Number(item.qty || 0));
+app\dashboard\page.tsx:572: .update({ stock_qty: nextStock })
+app\dashboard\page.tsx:995: <p className="text-xs text-gray-300">স্টক: {res.stock_qty || 1} টি</p>
+app\items\page.tsx:42: .select(`*, product_serials ( id, serial_no, status )`)
+app\items\page.tsx:58: const total = products.reduce((sum, p) => sum + (p.stock_qty || 0), 0);
+app\items\page.tsx:271: const serials = (p.product_serials || []).filter((s: any) => s.status === 'in_stock');
+app\items\page.tsx:272: const mismatch = p.track_serial && serials.length !== (p.stock_qty || 0);
+app\items\page.tsx:273: const out = (p.stock_qty || 0) <= 0;
+app\items\page.tsx:293: {out ? <span className="font-bold text-red-300">স্টক আউট</span> : `${p.stock_qty} টি`}
+app\items\page.tsx:296: {p.track_serial
+app\profit\page.tsx:52: product_serials ( serial_no ),
+app\receipt\page.tsx:168: product_serials ( serial_no )
+app\receipt\page.tsx:361: {(Array.isArray(item.product_serials) ? item.product_serials[0]?.serial_no : item.product_serials?.serial_no) || item.serial_no || item.serial || 'N/A'}
+app\receipt\page.tsx:363: <td className="py-1.5 px-2.5 text-center">{itemWarrantyMap[String(item.serial_id ?? '')] || itemWarrantyMap[String((Array.isArray(item.product_serials) ? item.product_serials[0]?.serial_no : item.product_serials?.serial_no) || item.serial_no || '')] || itemWarrantyMap[String(item.product_id ?? '')] || itemWarrantyMap[String(index)] || itemWarrantyMap[String(startIndex + index)] || item.warranty || item.products?.warranty || 'N/A'}</td>
+app\reports\page.tsx:57: product_serials ( serial_no ),
+app\reports\page.tsx:82: const serialNo = item.product_serials?.serial_no || '';
+app\stock\page.tsx:107: .insert([
+app\stock\page.tsx:113: stock_qty: Number(stockQty),
+app\stock\page.tsx:114: track_serial: entryType === 'serial',
+app\stock\page.tsx:128: const { error: serialError } = await supabase.from('product_serials').insert([
+app\stock\page.tsx:132: status: 'in_stock',
+app\stock\page.tsx:151: .insert(rowsToInsert);
+
+===== 4. WARRANTY & LOCALSTORAGE =====
+app\dashboard\page.tsx:73: const [warranty, setWarranty] = useState('');
+app\dashboard\page.tsx:75: const [selectedWarrantyKey, setSelectedWarrantyKey] = useState<string>('');
+app\dashboard\page.tsx:76: const [warrantyInput, setWarrantyInput] = useState<string>('');
+app\dashboard\page.tsx:78: const getWarrantyItemKey = (item: any, idx: number) =>
+app\dashboard\page.tsx:81: const availableWarrantyItems = (cart || []).filter((item: any, idx: number) => {
+app\dashboard\page.tsx:82: const key = getWarrantyItemKey(item, idx);
+app\dashboard\page.tsx:86: const handleAddItemWarranty = () => {
+app\dashboard\page.tsx:87: const trimmed = warrantyInput.trim();
+app\dashboard\page.tsx:88: if (!selectedWarrantyKey || !trimmed) return;
+app\dashboard\page.tsx:89: setItemWarranties(prev => ({ ...prev, [selectedWarrantyKey]: trimmed }));
+app\dashboard\page.tsx:90: setWarrantyInput('');
+app\dashboard\page.tsx:92: const k = getWarrantyItemKey(item, idx);
+app\dashboard\page.tsx:93: return k !== selectedWarrantyKey && !Object.prototype.hasOwnProperty.call(itemWarranties, k);
+app\dashboard\page.tsx:95: setSelectedWarrantyKey(nextItem ? getWarrantyItemKey(nextItem, 0) : '');
+app\dashboard\page.tsx:98: const handleRemoveItemWarranty = (key: string) => {
+app\dashboard\page.tsx:104: setSelectedWarrantyKey(key);
+app\dashboard\page.tsx:113: const isLoggedIn = localStorage.getItem(AUTH_KEY) === 'yes';
+app\dashboard\page.tsx:127: localStorage.setItem(PASS_KEY, data.pass_hash);
+app\dashboard\page.tsx:128: localStorage.setItem(SECRET_KEY, data.secret || '');
+app\dashboard\page.tsx:131: const localPass = localStorage.getItem(PASS_KEY);
+app\dashboard\page.tsx:132: const localSecret = localStorage.getItem(SECRET_KEY);
+app\dashboard\page.tsx:177: localStorage.setItem(PASS_KEY, passHash);
+app\dashboard\page.tsx:178: localStorage.setItem(SECRET_KEY, secret);
+app\dashboard\page.tsx:179: localStorage.setItem(AUTH_KEY, 'yes');
+app\dashboard\page.tsx:189: const saved = localStorage.getItem(PASS_KEY);
+app\dashboard\page.tsx:195: localStorage.setItem(AUTH_KEY, 'yes');
+app\dashboard\page.tsx:206: const savedSecret = localStorage.getItem(SECRET_KEY);
+app\dashboard\page.tsx:227: localStorage.setItem(PASS_KEY, passHash);
+app\dashboard\page.tsx:228: localStorage.setItem(AUTH_KEY, 'yes');
+app\dashboard\page.tsx:236: localStorage.setItem(AUTH_KEY, 'no');
+app\dashboard\page.tsx:250: const savedCart = localStorage.getItem('marium_cart');
+app\dashboard\page.tsx:262: localStorage.setItem('marium_cart', JSON.stringify(cart));
+app\dashboard\page.tsx:455: localStorage.setItem('marium_cart', JSON.stringify([]));
+app\dashboard\page.tsx:462: setWarranty('');
+app\dashboard\page.tsx:464: setWarrantyInput('');
+app\dashboard\page.tsx:548: const key = getWarrantyItemKey(it, idx);
+app\dashboard\page.tsx:552: localStorage.setItem('item_warranties_' + String(saleData.id), JSON.stringify(wMap));
+app\dashboard\page.tsx:578: localStorage.removeItem('marium_cart');
+app\dashboard\page.tsx:579: localStorage.setItem('warranty', warranty);
+app\dashboard\page.tsx:1154: <div data-warranty-chip-ui className="space-y-2 mb-2">
+app\dashboard\page.tsx:1158: const found = (cart || []).find((it: any, i: number) => getWarrantyItemKey(it, i) === k);
+app\dashboard\page.tsx:1163: <button type="button" onClick={() => handleRemoveItemWarranty(k)} className="text-red-300 hover:text-white">×</button>
+app\dashboard\page.tsx:1170: <select value={selectedWarrantyKey} onChange={(e) => setSelectedWarrantyKey(e.target.value)} disabled={availableWarrantyItems.length === 0} className="w-1/2 rounded border border-slate-600 bg-slate-800 px-2.5 py-2 text-sm text-white disabled:opacity-50">
+app\dashboard\page.tsx:1171: <option value="">{availableWarrantyItems.length === 0 ? 'সব আইটেমের ওয়ারেন্টি দেওয়া হয়েছে' : 'আইটেম সিলেক্ট করুন'}</option>
+app\dashboard\page.tsx:1172: {availableWarrantyItems.map((it: any, i: number) => {
+app\dashboard\page.tsx:1173: const k = getWarrantyItemKey(it, i);
+app\dashboard\page.tsx:1177: <input type="text" value={warrantyInput} onChange={(e) => setWarrantyInput(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && (e.preventDefault(), handleAddItemWarranty())} placeholder="যেমন: 1 Month" disabled={availableWarrantyItems.length === 0} className="flex-1 rounded border border-slate-600 bg-slate-800 px-2.5 py-2 text-sm text-white disabled:opacity-50" />
+app\dashboard\page.tsx:1178: <button type="button" onClick={handleAddItemWarranty} disabled={availableWarrantyItems.length === 0 || !warrantyInput.trim()} className="rounded bg-blue-600 px-3 py-2 text-sm font-medium text-white disabled:opacity-50">যোগ</button>
+app\items\page.tsx:31: const savedPass = localStorage.getItem(PASS_KEY);
+app\items\page.tsx:32: const isLoggedIn = localStorage.getItem(AUTH_KEY) === 'yes';
+app\profit\page.tsx:27: const savedPass = localStorage.getItem(PASS_KEY);
+app\profit\page.tsx:28: const isLoggedIn = localStorage.getItem(AUTH_KEY) === 'yes';
+app\receipt\page.tsx:21: const [warranty, setWarranty] = useState('');
+app\receipt\page.tsx:22: const [itemWarrantyMap, setItemWarrantyMap] = useState<Record<string, string>>({});
+app\receipt\page.tsx:27: const savedWarranty = localStorage.getItem('warranty');
+app\receipt\page.tsx:28: if (savedWarranty) setWarranty(savedWarranty);
+app\receipt\page.tsx:178: const raw = localStorage.getItem('item_warranties_' + String(data.id));
+app\receipt\page.tsx:179: if (raw) setItemWarrantyMap(JSON.parse(raw));
+app\receipt\page.tsx:334: <th className="py-1.5 px-2.5 border border-[#0b3b60] text-center">Warranty</th>
+app\receipt\page.tsx:363: <td className="py-1.5 px-2.5 text-center">{itemWarrantyMap[String(item.serial_id ?? '')] || itemWarrantyMap[String((Array.isArray(item.product_serials) ? item.product_serials[0]?.serial_no : item.product_serials?.serial_no) || item.serial_no || '')] || itemWarrantyMap[String(item.product_id ?? '')] || itemWarrantyMap[String(index)] || itemWarrantyMap[String(startIndex + index)] || item.warranty || item.products?.warranty || 'N/A'}</td>
+app\receipt\page.tsx:387: {sub.warranty || '-'}
+app\reports\page.tsx:27: const savedPass = localStorage.getItem(PASS_KEY);
+app\reports\page.tsx:28: const isLoggedIn = localStorage.getItem(AUTH_KEY) === 'yes';
+app\sales\page.tsx:36: const savedPass = localStorage.getItem(PASS_KEY);
+app\sales\page.tsx:37: const isLoggedIn = localStorage.getItem(AUTH_KEY) === 'yes';
+app\stock\page.tsx:16: warranty: string;
+app\stock\page.tsx:38: const [warrantyInfo, setWarrantyInfo] = useState('');
+app\stock\page.tsx:47: { item_name: '', serial_no: '', warranty: '', qty: '1', unit_price: '' },
+app\stock\page.tsx:51: const savedPass = localStorage.getItem(PASS_KEY);
+app\stock\page.tsx:52: const isLoggedIn = localStorage.getItem(AUTH_KEY) === 'yes';
+app\stock\page.tsx:61: { item_name: '', serial_no: '', warranty: '', qty: '1', unit_price: '' },
+app\stock\page.tsx:118: warranty_info: warrantyInfo.trim() || null,
+app\stock\page.tsx:143: warranty: item.warranty.trim() || null,
+app\stock\page.tsx:157: setWarrantyInfo('');
+app\stock\page.tsx:164: setComboItems([{ item_name: '', serial_no: '', warranty: '', qty: '1', unit_price: '' }]);
+app\stock\page.tsx:362: value={row.warranty}
+app\stock\page.tsx:363: onChange={(e) => updateComboRow(idx, 'warranty', e.target.value)}
+app\stock\page.tsx:364: placeholder="ওয়ারেন্টি"
+app\stock\page.tsx:434: <label className="block text-sm font-medium text-gray-300 mb-1">ওয়ারেন্টি তথ্য</label>
+app\stock\page.tsx:437: value={warrantyInfo}
+app\stock\page.tsx:438: onChange={(e) => setWarrantyInfo(e.target.value)}
+app\stock\page.tsx:440: placeholder="যেমন: 1 Year / ওয়ারেন্টি নেই"
+
+===== 5. POTENTIAL RISK PATTERNS (?? 1, TODO, FIXME, alert, console.error) =====
+app\customers\page.tsx:316: } catch (err: any) {
+app\customers\page.tsx:390: } catch (err: any) {
+app\dashboard\page.tsx:586: } catch (error: any) {
+app\stock\page.tsx:165: } catch (error: any) {
+
+===== 6. RESPONSIVE / OVERFLOW / FIXED WIDTHS =====
+app\components\Footer.tsx:5: <footer className="relative z-10 w-full bg-black/60 backdrop-blur-md border-t border-white/10 mt-auto py-2 overflow-hidden flex items-center">
+app\components\Footer.tsx:6: <div className="w-full overflow-hidden whitespace-nowrap flex">
+app\customers\page.tsx:398: <div className="min-h-screen flex flex-col bg-[#0f172a] text-white relative font-sans">
+app\customers\page.tsx:507: <div className="flex-1 flex flex-col min-w-0">
+app\customers\page.tsx:613: <div className="min-w-0">
+app\dashboard\page.tsx:622: <div className="min-h-screen bg-[#0f172a] text-white flex items-center justify-center">
+app\dashboard\page.tsx:631: <div className="min-h-screen bg-[#0f172a] text-white flex items-center justify-center p-4 relative font-sans">
+app\dashboard\page.tsx:765: <div className="min-h-screen md:h-screen flex flex-col md:overflow-hidden bg-[#0f172a] text-white relative font-sans">
+app\dashboard\page.tsx:876: <div className="flex-1 flex flex-col min-w-0 h-full md:overflow-hidden">
+app\dashboard\page.tsx:878: <div className="flex items-center gap-2 flex-1 min-w-[220px] max-w-2xl">
+app\dashboard\page.tsx:970: className="bg-blue-600 hover:bg-blue-700 text-white px-5 py-3 rounded-lg flex items-center justify-center font-bold whitespace-nowrap shadow-lg shadow-blue-500/30"
+app\items\page.tsx:82: <div className="min-h-screen bg-[#0f172a] text-white flex items-center justify-center">
+app\items\page.tsx:90: <div className="min-h-screen bg-[#0f172a] text-white flex items-center justify-center p-4">
+app\items\page.tsx:108: <div className="min-h-screen md:h-screen flex flex-col md:overflow-hidden bg-[#0f172a] text-white relative font-sans">
+app\items\page.tsx:219: <div className="flex-1 flex flex-col min-w-0 h-full md:overflow-hidden">
+app\items\page.tsx:258: <table className="w-full min-w-[740px] text-left text-white text-xs sm:text-sm">
+app\items\page.tsx:291: <td className="p-3 text-cyan-300 whitespace-nowrap">{supplierName}</td>
+app\items\page.tsx:292: <td className="p-3 whitespace-nowrap">
+app\items\page.tsx:305: <td className="p-3 whitespace-nowrap">৳ {p.purchase_price}</td>
+app\items\page.tsx:306: <td className="p-3 text-blue-300 font-semibold whitespace-nowrap">৳ {p.sell_price}</td>
+app\profit\page.tsx:149: <div className="min-h-screen bg-[#0f172a] text-white flex items-center justify-center">
+app\profit\page.tsx:157: <div className="min-h-screen bg-[#0f172a] text-white flex items-center justify-center p-4">
+app\profit\page.tsx:175: <div className="min-h-screen flex flex-col bg-[#0f172a] text-white relative font-sans">
+app\profit\page.tsx:282: <div className="flex-1 flex flex-col min-w-0">
+app\receipt\page.tsx:238: className="notranslate min-h-screen bg-gray-100 py-6 flex flex-col items-center print:bg-white print:py-0 receipt-wrapper"
+app\receipt\page.tsx:281: <div className="flex-1 min-w-0 space-y-0.5">
+app\receipt\page.tsx:283: <h1 className="text-sm font-bold text-[#0b3b60] leading-tight whitespace-nowrap">
+app\receipt\page.tsx:286: <p className="text-xs font-bold text-gray-800 leading-tight whitespace-nowrap text-right shrink-0">
+app\receipt\page.tsx:291: <p className="text-xs font-semibold text-blue-600 leading-tight whitespace-nowrap">
+app\receipt\page.tsx:294: <p className="text-xs font-bold text-gray-800 leading-tight whitespace-nowrap text-right shrink-0">
+app\receipt\page.tsx:303: <div className="bg-gray-50 px-2.5 py-1.5 rounded w-[49%] border border-gray-200 text-[13px] leading-snug">
+app\receipt\page.tsx:317: <div className="bg-gray-50 px-2.5 py-1.5 rounded w-[49%] border border-gray-200 text-[13px] leading-snug">
+app\receipt\page.tsx:423: <div className="w-[48%] text-[11px] border border-gray-300 rounded overflow-hidden">
+app\receipt\page.tsx:457: <div className="w-[64%] bg-gray-50 px-2.5 py-1.5 rounded border border-gray-200 text-[10px] leading-snug">
+app\reports\page.tsx:137: <div className="min-h-screen bg-[#0f172a] text-white flex items-center justify-center">
+app\reports\page.tsx:145: <div className="min-h-screen bg-[#0f172a] text-white flex items-center justify-center p-4">
+app\reports\page.tsx:163: <div className="min-h-screen flex flex-col bg-[#0f172a] text-white relative font-sans">
+app\reports\page.tsx:273: <div className="flex-1 flex flex-col min-w-0">
+app\sales\page.tsx:176: <div className="min-h-screen bg-[#0f172a] text-white flex items-center justify-center">
+app\sales\page.tsx:184: <div className="min-h-screen bg-[#0f172a] text-white flex items-center justify-center p-4">
+app\sales\page.tsx:204: <div className="min-h-screen bg-[#0f172a] p-3 sm:p-4 relative text-white flex flex-col font-sans">
+app\sales\page.tsx:253: className="px-3.5 py-2 rounded-lg bg-white/10 hover:bg-white/20 text-xs font-semibold text-gray-200 whitespace-nowrap"
+app\sales\page.tsx:261: <table className="w-full min-w-[780px] text-left border-collapse">
+app\sales\page.tsx:299: <td className="p-3 sm:p-4 text-gray-300 whitespace-nowrap">
+app\sales\page.tsx:302: <td className="p-3 sm:p-4 font-mono text-blue-300 whitespace-nowrap">
+app\sales\page.tsx:315: <td className="p-3 sm:p-4 text-gray-200 max-w-[220px]">
+app\sales\page.tsx:318: <td className="p-3 sm:p-4 text-gray-300 whitespace-nowrap">
+app\sales\page.tsx:322: className={`p-3 sm:p-4 font-bold whitespace-nowrap ${
+app\sales\page.tsx:329: className={`p-3 sm:p-4 font-bold whitespace-nowrap ${
+app\sales\page.tsx:335: <td className="p-3 sm:p-4 text-center whitespace-nowrap">
+app\stock\page.tsx:174: <div className="min-h-screen bg-[#0f172a] text-white flex items-center justify-center">
+app\stock\page.tsx:182: <div className="min-h-screen bg-[#0f172a] text-white flex items-center justify-center p-4">
+app\stock\page.tsx:200: <div className="min-h-screen bg-[#0f172a] p-3 sm:p-4 relative text-white flex flex-col font-sans">
