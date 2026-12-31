@@ -1,6 +1,7 @@
 ﻿'use client';
 
 import { useState } from 'react';
+import { useRouter } from 'next/navigation';
 import SalesReturnModal from './SalesReturnModal';
 
 export default function SalesModeToolbar({
@@ -12,6 +13,7 @@ export default function SalesModeToolbar({
   onNewSale?: () => void;
   onCompleted?: () => void;
 }) {
+  const router = useRouter();
   const [mode, setMode] = useState<'sale' | 'return' | 'exchange'>('sale');
   const [modalOpen, setModalOpen] = useState(false);
   const [selectedSaleId, setSelectedSaleId] = useState<string>('');
@@ -21,7 +23,10 @@ export default function SalesModeToolbar({
   const openMode = (nextMode: 'sale' | 'return' | 'exchange') => {
     setMode(nextMode);
     if (nextMode === 'sale') {
+      setModalOpen(false);
+      setSelectedSaleId('');
       onNewSale?.();
+      router.push('/');
       return;
     }
     setModalOpen(true);

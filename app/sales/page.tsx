@@ -260,7 +260,8 @@ export default function SalesHistory() {
         </div>
 
         <div className="bg-white/5 backdrop-blur-md rounded-lg shadow-lg border border-white/10 overflow-x-auto">
-          <table className="w-full min-w-[780px] text-left border-collapse">
+          <div className="max-w-7xl mx-auto px-4"><SalesModeToolbar sales={sales} onCompleted={fetchSales} /></div>
+      <table className="w-full min-w-[780px] text-left border-collapse">
             <thead>
               <tr className="bg-white/10 border-b border-white/10 text-xs sm:text-sm">
                 <th className="p-3 sm:p-4 font-semibold">তারিখ</th>
@@ -350,10 +351,9 @@ export default function SalesHistory() {
           </table>
         </div>
       </div>
-
-      <div className="max-w-7xl mx-auto px-4"><SalesModeToolbar sales={sales} onCompleted={fetchSales} /></div>
-      <Footer />
+<Footer />
     </div>
   );
 }
+
 
