@@ -1,5 +1,7 @@
 ﻿'use client';
 
+import SalesModeToolbar from '../../components/SalesModeToolbar';
+
 import { useState, useEffect, useMemo } from 'react';
 import Link from 'next/link';
 import { supabase } from '../supabase';
@@ -349,7 +351,9 @@ export default function SalesHistory() {
         </div>
       </div>
 
+      <div className="max-w-7xl mx-auto px-4"><SalesModeToolbar sales={sales} onCompleted={fetchSales} /></div>
       <Footer />
     </div>
   );
 }
+
